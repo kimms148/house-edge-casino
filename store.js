@@ -32,7 +32,8 @@ function pgStore(url) {
   // Render 내부 주소(호스트에 점 없음)와 localhost 는 SSL 없이, 외부 주소는 SSL 로 연결
   const host = new URL(url).hostname;
   const plain = !host.includes('.') || host === '127.0.0.1' || host === 'localhost';
-  const pool = new Pool({ connectionString: url, ssl: plain ? false : { rejectUnauthorized: false }, max: 4 });
+  const pool = new Pool({ connectionString: url, ssl: plain ? false : { rejectUnauthorized: false }, max: 4, connectionTimeoutMillis: 10000 });
+  pool.on('error', e => console.error('[db pool]', e.message));
   const pending = new Map(); // key -> fn
   let timer = null;
   const flush = async () => {
@@ -62,4 +63,21 @@ function pgStore(url) {
   };
 }
 
-module.exports = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : fileStore();
+// DB에 연결이 안 되면(예: 무료 DB 만료) 파일 저장소로 대신 켠다. 사이트가 멈추는 것보다 낫다.
+function resilient() {
+  let cur = process.env.DATABASE_URL ? pgStore(process.env.DATABASE_URL) : fileStore();
+  const api = { get kind() { return cur.kind; } };
+  api.load = async () => {
+    if (cur.kind !== 'postgres') return cur.load();
+    try {
+      return await Promise.race([cur.load(), new Promise((_, rej) => setTimeout(() => rej(new Error('DB 연결 시간 초과')), 15000))]);
+    } catch (e) {
+      console.error('[db] Postgres 연결 실패, 파일 저장소로 전환:', e.message);
+      const bad = cur; cur = fileStore(); cur.kind = 'file (DB 연결 실패)'; bad.close().catch(() => {});
+      return cur.load();
+    }
+  };
+  for (const k of ['saveUser', 'deleteUser', 'saveMail', 'deleteMail', 'saveMeta', 'close']) api[k] = (...a) => cur[k](...a);
+  return api;
+}
+module.exports = resilient();
