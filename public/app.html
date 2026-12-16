@@ -448,10 +448,6 @@ details.more[open] summary{color:var(--cyan)}
 .bk-card.ok{border-color:#2a6b3a}.bk-card textarea{width:100%;min-height:54px;resize:vertical;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:7px;font:inherit}
 .bk-card .btn{justify-self:start;background:#8a1f1f}
 
-.notify-dl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;font-size:12.5px}
-.notify-dl>div{flex:1;min-width:210px}
-.notify-dl img{flex:none;background:#fff;border-radius:8px;padding:4px}
-.notify-dl .btn{display:inline-block;text-decoration:none}
 
 /* 당첨 소식 띠 */
 .ticker{display:flex;align-items:center;gap:10px;height:60px;padding:0 14px;background:linear-gradient(90deg,#4a120c,#2a1608 50%,#4a120c);border-top:1px solid #8a3a1c;border-bottom:2px solid #c9a560;overflow:hidden;font-size:16px;font-weight:500;color:#f3e3c0;position:relative;box-shadow:0 4px 18px rgba(255,120,40,.25)}
@@ -883,18 +879,9 @@ details.more[open] summary{color:var(--cyan)}
         </div>
         <div class="abox">
           <h3>📱 알리미 앱 다운로드</h3>
-          <div class="notify-dl">
-            <img src="/notify-qr.svg" alt="알리미 앱 QR 코드" width="112" height="112" loading="lazy">
-            <div>
-              <div class="hint" style="margin-bottom:6px">파산 신청 · 가입 신청 · 대출 연체를 휴대폰 알림으로 받는 관리자 전용 앱입니다. 휴대폰 카메라로 QR을 찍어 여세요.</div>
-              <a class="btn primary" href="/notify" target="_blank" rel="noopener">알리미 열기 / 설치</a>
-              <ol class="hint" style="margin:8px 0 0;padding-left:17px;line-height:1.55">
-                <li><b>안드로이드</b>: 크롬에서 열고 ⋮ 메뉴 → <b>홈 화면에 추가</b>(앱 설치)</li>
-                <li><b>아이폰</b>: 사파리에서 열고 공유 버튼 → <b>홈 화면에 추가</b></li>
-                <li>설치한 앱에서 관리자로 로그인 → <b>알림 켜기</b> → <b>시험</b></li>
-              </ol>
-            </div>
-          </div>
+          <div class="hint" style="margin-bottom:10px">파산 신청 · 가입 신청 · 대출 연체를 휴대폰 알림으로 받고, 바로 승인·거절할 수 있는 관리자 전용 앱입니다.</div>
+          <a class="btn primary" href="/notify?install=1" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;padding:10px 16px;font-size:15px">📲 알리미 앱 다운로드</a>
+          <div class="hint" style="margin-top:8px">휴대폰에서 이 콘솔을 열고 누르세요. 열린 화면에서 <b>앱으로 설치</b>를 누르면 홈 화면에 아이콘이 생깁니다. (아이폰은 사파리 공유 버튼 → 홈 화면에 추가)</div>
         </div>
         <div class="abox">
           <h3>💾 데이터 백업</h3>
@@ -2873,7 +2860,7 @@ $('#reportDown').addEventListener('click',async()=>{const b=$('#reportDown');b.d
 
 /* ---------- 운영 설정: 미끼 기능 켜고 끄기 ---------- */
 const _buildOps=buildOps;buildOps=function(){_buildOps();
-  $('#opsList').insertAdjacentHTML('beforeend',`<div style="border-top:1px solid var(--sline);padding-top:10px"><label>도박 사이트 수법</label><div class="sub">실제 불법 도박 사이트가 쓰는 미끼입니다. 학생 화면에는 아무 설명 없이 나옵니다.</div></div>
+  $('#opsList').insertAdjacentHTML('beforeend',`<div style="border-top:1px solid var(--sline)"></div>
   <div class="toggle"><span><label for="opTicker">가짜 당첨 소식</label><div class="sub">화면 위에 "김*수 님이 슬롯에서 +482,000P 당첨!" 같은 소식이 계속 흐릅니다. 대부분 지어낸 이름과 금액이고, 진짜 큰 당첨도 섞입니다.</div></span><input type="checkbox" id="opTicker"></div>
   <div class="toggle"><span><label for="opDun">대출 독촉 메시지</label><div class="sub">빚이 있으면 대출소 이름으로 문자가 와서 게임 화면을 가립니다 (기한 6시간). 처음 2시간은 100초마다 문자, 2시간이 넘으면 60초마다 큰 창, 4시간 30분이 넘으면 35초마다, 연체되면 30초마다 빨간 추심 통보가 옵니다. 몇 초 동안은 닫을 수 없습니다.</div></span><input type="checkbox" id="opDun"></div>
   <div><label for="opDaily">출석 보너스 (첫날 포인트)</label><div class="abtns" style="margin-top:4px"><input type="number" id="opDaily" min="0" step="500"><button type="button" class="abtn" id="opDailySave">저장</button></div><div class="sub">하루 처음 접속하면 지급합니다. 연속으로 오면 하루마다 50%씩 커져서 7일째에 4배가 됩니다. 하루 빠지면 처음부터. 0이면 끕니다.</div></div>

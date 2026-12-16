@@ -797,7 +797,7 @@ $('#reportDown').addEventListener('click',async()=>{const b=$('#reportDown');b.d
 
 /* ---------- 운영 설정: 미끼 기능 켜고 끄기 ---------- */
 const _buildOps=buildOps;buildOps=function(){_buildOps();
-  $('#opsList').insertAdjacentHTML('beforeend',`<div style="border-top:1px solid var(--sline);padding-top:10px"><label>도박 사이트 수법</label><div class="sub">실제 불법 도박 사이트가 쓰는 미끼입니다. 학생 화면에는 아무 설명 없이 나옵니다.</div></div>
+  $('#opsList').insertAdjacentHTML('beforeend',`<div style="border-top:1px solid var(--sline)"></div>
   <div class="toggle"><span><label for="opTicker">가짜 당첨 소식</label><div class="sub">화면 위에 "김*수 님이 슬롯에서 +482,000P 당첨!" 같은 소식이 계속 흐릅니다. 대부분 지어낸 이름과 금액이고, 진짜 큰 당첨도 섞입니다.</div></span><input type="checkbox" id="opTicker"></div>
   <div class="toggle"><span><label for="opDun">대출 독촉 메시지</label><div class="sub">빚이 있으면 대출소 이름으로 문자가 와서 게임 화면을 가립니다 (기한 6시간). 처음 2시간은 100초마다 문자, 2시간이 넘으면 60초마다 큰 창, 4시간 30분이 넘으면 35초마다, 연체되면 30초마다 빨간 추심 통보가 옵니다. 몇 초 동안은 닫을 수 없습니다.</div></span><input type="checkbox" id="opDun"></div>
   <div><label for="opDaily">출석 보너스 (첫날 포인트)</label><div class="abtns" style="margin-top:4px"><input type="number" id="opDaily" min="0" step="500"><button type="button" class="abtn" id="opDailySave">저장</button></div><div class="sub">하루 처음 접속하면 지급합니다. 연속으로 오면 하루마다 50%씩 커져서 7일째에 4배가 됩니다. 하루 빠지면 처음부터. 0이면 끕니다.</div></div>

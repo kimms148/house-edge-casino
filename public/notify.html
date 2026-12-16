@@ -70,6 +70,10 @@ body:has(#login:not([hidden])){background:radial-gradient(120% 70% at 50% 0%,#3a
 .acts{display:flex;gap:8px;margin-top:9px}.acts button{flex:1;padding:9px 10px;font-weight:700}
 button.ok{background:rgba(90,192,138,.18);border-color:var(--green);color:var(--green)}button.no{background:rgba(224,90,90,.14);border-color:var(--red);color:#ff8a8a}
 button:disabled{opacity:.45}
+.inst{text-align:center}.inst-btn{width:100%;padding:12px;font-size:16px;font-weight:800;border-radius:10px;background:rgba(224,180,90,.12);border:1.5px solid var(--gold);color:var(--gold)}
+.inst.hot .inst-btn{background:var(--gold);color:#1a1214;animation:instPulse 1.2s ease-in-out infinite}
+@keyframes instPulse{50%{transform:scale(1.03)}}
+.inst-help{margin-top:8px;font-size:13px;line-height:1.55;color:#cdb8a8;text-align:left}.inst-help b{color:#f3ebe6}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:#000c;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;display:none;z-index:9}
 </style>
 </head>
@@ -104,6 +108,7 @@ button:disabled{opacity:.45}
     <div class="err" id="lerr"></div>
     <button class="pri" id="lgo">들어가기</button>
   </div>
+  <div class="inst" data-inst hidden><button type="button" class="inst-btn">📲 앱으로 설치</button><div class="inst-help" hidden></div></div>
   <div class="cv-foot">🔒 관리자 전용 · 알림을 켜면 앱을 닫아 두어도 바로 알려 줍니다</div>
 </div>
 
@@ -114,6 +119,7 @@ button:disabled{opacity:.45}
     <button id="out" title="로그아웃">나가기</button>
   </header>
   <main>
+    <div class="inst bar" data-inst hidden style="display:block"><button type="button" class="inst-btn">📲 알리미를 앱으로 설치</button><div class="inst-help" hidden></div></div>
     <div class="bar" id="pushBar"><span class="grow" id="pushTxt">알림 상태 확인 중…</span><button id="pushBtn" hidden>알림 켜기</button><button id="pushTest" hidden>시험</button></div>
     <section id="t-bk"></section>
     <section id="t-req" hidden></section>
@@ -242,6 +248,21 @@ async function subscribe(){
 async function unsub(){try{reg=reg||await navigator.serviceWorker.getRegistration('/');const sub=reg&&await reg.pushManager.getSubscription();if(sub){send({t:'adm',op:'pushunsub',endpoint:sub.endpoint});await sub.unsubscribe();}}catch(e){}}
 $('#pushBtn').onclick=async()=>{if($('#pushBtn').textContent==='끄기'){await unsub();pushState();}else subscribe();};
 $('#pushTest').onclick=()=>send({t:'adm',op:'pushtest'});
+
+/* ---------- 앱으로 설치 ---------- */
+let instEvt=null;
+const wantInstall=/[?&]install=1/.test(location.search);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').then(r=>{reg=reg||r;}).catch(()=>{});
+function paintInst(){document.querySelectorAll('[data-inst]').forEach(el=>{el.hidden=standalone;el.classList.toggle('hot',!!instEvt||wantInstall);});}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;paintInst();});
+window.addEventListener('appinstalled',()=>{instEvt=null;toast('알리미 앱을 설치했습니다. 홈 화면 아이콘으로 여세요.');document.querySelectorAll('[data-inst]').forEach(el=>el.hidden=true);});
+document.querySelectorAll('.inst-btn').forEach(b=>b.onclick=async()=>{
+  if(instEvt){instEvt.prompt();try{await instEvt.userChoice;}catch(e){}instEvt=null;paintInst();return;}
+  const h=b.parentNode.querySelector('.inst-help');h.hidden=false;
+  h.innerHTML=isIOS?'아이폰·아이패드: <b>사파리</b>에서 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b> → <b>추가</b>를 누르세요.<br>홈 화면에 생긴 <b>HE 알리미</b> 아이콘으로 열어야 알림을 받을 수 있습니다.'
+    :/android/i.test(navigator.userAgent)?'<b>크롬</b>에서 오른쪽 위 <b>⋮ 메뉴</b> → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)를 누르세요. 삼성 인터넷은 아래 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b>.'
+    :'주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 누르거나, 브라우저 메뉴 → <b>앱 설치</b>를 누르세요. 휴대폰에서 받으려면 휴대폰으로 이 페이지를 여세요.';});
+paintInst();
 
 show(!!token);connect();
 })();

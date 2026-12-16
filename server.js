@@ -54,15 +54,6 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
     res.end(page()); return;
   }
-  if (url === '/notify-qr.svg') {
-    const host = /^[\w.-]+(:\d+)?$/.test(req.headers.host || '') ? req.headers.host : 'house-edge-casino.onrender.com';
-    const proto = /^(localhost|127.0.0.1)(:|$)/.test(host) ? 'http' : 'https';
-    require('qrcode').toString(proto + '://' + host + '/notify', { type: 'svg', margin: 1, color: { dark: '#110c0d', light: '#ffffff' } }, (err, svg) => {
-      if (err) { res.writeHead(500); res.end(); return; }
-      res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' }); res.end(svg);
-    });
-    return;
-  }
   if (url === '/notify' || url === '/notify/') {
     fs.readFile(path.join(__dirname, 'public', 'notify.html'), (err, buf) => {
       if (err) { res.writeHead(404); res.end(); return; }

@@ -444,10 +444,6 @@ details.more[open] summary{color:var(--cyan)}
 .bk-card.ok{border-color:#2a6b3a}.bk-card textarea{width:100%;min-height:54px;resize:vertical;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:7px;font:inherit}
 .bk-card .btn{justify-self:start;background:#8a1f1f}
 
-.notify-dl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;font-size:12.5px}
-.notify-dl>div{flex:1;min-width:210px}
-.notify-dl img{flex:none;background:#fff;border-radius:8px;padding:4px}
-.notify-dl .btn{display:inline-block;text-decoration:none}
 
 /* 당첨 소식 띠 */
 .ticker{display:flex;align-items:center;gap:10px;height:60px;padding:0 14px;background:linear-gradient(90deg,#4a120c,#2a1608 50%,#4a120c);border-top:1px solid #8a3a1c;border-bottom:2px solid #c9a560;overflow:hidden;font-size:16px;font-weight:500;color:#f3e3c0;position:relative;box-shadow:0 4px 18px rgba(255,120,40,.25)}
