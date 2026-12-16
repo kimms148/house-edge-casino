@@ -1,6 +1,6 @@
 // 하우스 엣지 알리미 서비스 워커: 앱 설치 + 웹 푸시 알림
 const CACHE = 'he-notify-v1';
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png'])).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/manifest.webmanifest', '/icons/bell-icon-192.png'])).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -10,7 +10,7 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || '하우스 엣지 알리미', { body: d.body || '', tag: d.tag || 'he', renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png' }));
+  e.waitUntil(self.registration.showNotification(d.title || '하우스 엣지 알리미', { body: d.body || '', tag: d.tag || 'he', renotify: true, icon: '/icons/bell-icon-192.png', badge: '/icons/bell-icon-192.png' }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

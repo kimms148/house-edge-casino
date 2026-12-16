@@ -11,17 +11,20 @@ fs.mkdirSync(path.join(out, 'icons'), { recursive: true });
 
 let html = fs.readFileSync(path.join(root, 'public', 'notify.html'), 'utf8');
 html = html.replace('<link rel="manifest" href="/notify.webmanifest">', '<link rel="manifest" href="/manifest.webmanifest">\n<script>window.HE_API=' + JSON.stringify(API) + ';</script>');
+html = html.split('/notify-icons/').join('/icons/bell-');
 fs.writeFileSync(path.join(out, 'index.html'), html);
 
 const mf = JSON.parse(fs.readFileSync(path.join(root, 'public', 'notify.webmanifest'), 'utf8'));
 Object.assign(mf, { id: '/', start_url: '/', scope: '/' });
+mf.icons = mf.icons.map(i => ({ ...i, src: i.src.replace('/notify-icons/', '/icons/bell-') }));
 fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify(mf, null, 2));
 
-for (const f of fs.readdirSync(path.join(root, 'public', 'icons'))) fs.copyFileSync(path.join(root, 'public', 'icons', f), path.join(out, 'icons', f));
+// 알리미 전용 종 아이콘 (scripts/make-notify-icons.js). 이름을 bell-* 로 바꿔 이미 설치된 앱도 새 아이콘을 받게 한다.
+for (const f of fs.readdirSync(path.join(root, 'public', 'notify-icons'))) fs.copyFileSync(path.join(root, 'public', 'notify-icons', f), path.join(out, 'icons', 'bell-' + f));
 
 fs.writeFileSync(path.join(out, 'sw.js'), `// 하우스 엣지 알리미 서비스 워커: 앱 설치 + 웹 푸시 알림
 const CACHE = 'he-notify-v1';
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png'])).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/manifest.webmanifest', '/icons/bell-icon-192.png'])).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -31,7 +34,7 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || '하우스 엣지 알리미', { body: d.body || '', tag: d.tag || 'he', renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png' }));
+  e.waitUntil(self.registration.showNotification(d.title || '하우스 엣지 알리미', { body: d.body || '', tag: d.tag || 'he', renotify: true, icon: '/icons/bell-icon-192.png', badge: '/icons/bell-icon-192.png' }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
