@@ -87,7 +87,12 @@ const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('h
 function eqHex(a, b) { const x = Buffer.from(a, 'hex'), y = Buffer.from(b, 'hex'); return x.length === y.length && crypto.timingSafeEqual(x, y); }
 function eqStr(a, b) { return eqHex(sha(a), sha(b)); }
 // 관리자 비밀번호: 콘솔에서 바꾸면 해시로 저장한다. 바꾼 적이 없으면 처음 정해진 비밀번호를 쓴다.
-const adminPwOk = pw => { const a = DB.meta.adminPw; return a && a.salt ? eqHex(hashPw(pw, a.salt), a.hash) : eqStr(pw, MANAGER_PW); };
+// 관리자 계정 3개: master 는 모든 것을, manager1·manager2 는 게임 확률(조작)만 바꿀 수 있다.
+// 비밀번호를 콘솔에서 바꾸면 DB.meta.adminPws 에 해시로 저장한다. 바꾼 적이 없으면 아래 처음 비밀번호를 쓴다.
+const ADMIN_ACCTS = { manager1: { pw: '1111', role: 'manager' }, manager2: { pw: '2222', role: 'manager' }, master: { pw: 'master', role: 'master' } };
+const isAdminId = id => Object.prototype.hasOwnProperty.call(ADMIN_ACCTS, id);
+const adminRole = aid => (isAdminId(aid) ? ADMIN_ACCTS[aid].role : 'master');
+const adminPwOk = (aid, pw) => { if (!isAdminId(aid)) return false; const a = (DB.meta.adminPws || {})[aid]; return a && a.salt ? eqHex(hashPw(pw, a.salt), a.hash) : eqStr(pw, ADMIN_ACCTS[aid].pw); };
 
 // 학번 5자리: [학년][반 2자리][번호 2자리] — 20319 = 2학년 3반 19번
 function parseSid(sid) {
@@ -122,14 +127,14 @@ function issueToken(payload) {
   const t = crypto.randomBytes(24).toString('base64url');
   tokens.set(sha(t), payload);
   if (payload.sid) { const u = DB.users[payload.sid]; u.sessions = (u.sessions || []).concat([sha(t)]).slice(-6); store.saveUser(u); }
-  if (payload.admin) { DB.meta.adminSessions = (DB.meta.adminSessions || []).concat([sha(t)]).slice(-10); store.saveMeta('adminSessions', DB.meta.adminSessions); }
+  if (payload.admin) { DB.meta.adminSessions = (DB.meta.adminSessions || []).concat([sha(t) + ':' + (payload.aid || 'master')]).slice(-30); store.saveMeta('adminSessions', DB.meta.adminSessions); }
   return t;
 }
 function resolveToken(t) {
   if (typeof t !== 'string' || t.length > 100) return null;
   const h = sha(t);
   if (tokens.has(h)) return tokens.get(h);
-  if ((DB.meta.adminSessions || []).includes(h)) { const p = { admin: true }; tokens.set(h, p); return p; }
+  const as = (DB.meta.adminSessions || []).find(x => x === h || x.startsWith(h + ':')); if (as) { const aid = as.split(':')[1] || 'master'; const p = { admin: true, aid: isAdminId(aid) ? aid : 'master' }; tokens.set(h, p); return p; }
   for (const u of Object.values(DB.users)) if ((u.sessions || []).includes(h)) { const p = { sid: u.sid }; tokens.set(h, p); return p; }
   return null;
 }
@@ -261,6 +266,36 @@ let seq = 0;
 const send = (c, m) => { if (c.ws.readyState === 1) c.ws.send(JSON.stringify(m)); };
 const userConns = sid => [...conns].filter(c => c.sid === sid);
 const admins = () => [...conns].filter(c => c.admin);
+function adminsOnline() { const by = {}; for (const c of admins()) { const k = c.aid || 'master'; if (!by[k]) by[k] = { aid: k, role: adminRole(k), n: 0, since: c.since || Date.now() }; by[k].n++; by[k].since = Math.min(by[k].since, c.since || Date.now()); } return Object.values(by).sort((a, b) => (a.role === 'master' ? -1 : 1) - (b.role === 'master' ? -1 : 1) || a.aid.localeCompare(b.aid)); }
+function pushAdminsOnline() { const m = { t: 'admins', list: adminsOnline() }; for (const c of admins()) send(c, m); }
+// manager 가 무언가 바꾸면 master 에게 알린다 (콘솔 기록 + 알리미 푸시). manager 화면에는 아무 표시도 하지 않는다.
+const admLog = () => (DB.meta.admLog = Array.isArray(DB.meta.admLog) ? DB.meta.admLog : []);
+const reportQ = {};
+function reportToMaster(c, text) {
+  if (!c || !c.admin || c.role === 'master') return;
+  const e = { at: Date.now(), aid: c.aid, text: String(text).slice(0, 300) };
+  DB.meta.admLog = admLog().concat([e]).slice(-200); store.saveMeta('admLog', DB.meta.admLog);
+  for (const o of admins()) if (o.role === 'master') send(o, { t: 'admlog', e });
+  const q = reportQ[c.aid] || (reportQ[c.aid] = { items: [], timer: null });
+  if (!q.items.includes(e.text)) q.items.push(e.text);
+  if (!q.timer) q.timer = setTimeout(() => { const items = q.items.splice(0); q.timer = null; notifyMaster(c.aid + ' 계정이 설정을 바꿨습니다', items.slice(0, 6).join(' · ') + (items.length > 6 ? ' 외 ' + (items.length - 6) + '건' : '')); }, 15000);
+}
+const RIG_LABEL = { global: '전체 확률', games: '게임별 확률', players: '학생별 확률', lure: '처음 몇 판 따게 하기(미끼)', nearMiss: '아깝게 지기', reveal: '조작 표시', balr: '보유 포인트 조건 규칙', sched: '예약 조작', paused: '게임 멈춤', odds: '게임 확률표', crashCap: '그래프 최대 배수', rel: '확률 기준' };
+const GAME_KO = { coin: '동전', rps: '가위바위보', horse: '경마', snail: '달팽이', oddeven: '홀짝', baccarat: '바카라', slot: '슬롯', crash: '그래프', blackjack: '블랙잭', roulette: '룰렛' };
+function rigDiff(a, b) {
+  a = a || {}; b = b || {}; const out = [];
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (k === 'v' || JSON.stringify(a[k]) === JSON.stringify(b[k])) continue;
+    let t = RIG_LABEL[k] || k;
+    if ((k === 'games' || k === 'players') && a[k] && b[k] && typeof a[k] === 'object') {
+      const sub = [...new Set([...Object.keys(a[k]), ...Object.keys(b[k] || {})])].filter(x => JSON.stringify(a[k][x]) !== JSON.stringify((b[k] || {})[x]));
+      const names = sub.map(x => k === 'games' ? (GAME_KO[x] || x) : (DB.users[x] ? DB.users[x].name : x));
+      if (names.length) t += '(' + names.slice(0, 4).join(', ') + (names.length > 4 ? ' 외' : '') + ')';
+    }
+    out.push(t);
+  }
+  return out;
+}
 const authed = () => [...conns].filter(c => c.admin || c.sid);
 
 function pushBal(sid, extra) {
@@ -287,8 +322,9 @@ function vapid() {
   if (!DB.meta.vapid) { DB.meta.vapid = webpush.generateVAPIDKeys(); store.saveMeta('vapid', DB.meta.vapid); }
   return DB.meta.vapid;
 }
-function notifyAdmins(title, body, tag) {
-  const v = vapid(); const subs = DB.meta.pushSubs || []; if (!v || !subs.length) return;
+function notifyMaster(title, body) { notifyAdmins(title, body, 'admchg', x => !x.aid || x.aid === 'master'); }
+function notifyAdmins(title, body, tag, only) {
+  const v = vapid(); const subs = (DB.meta.pushSubs || []).filter(x => !only || only(x)); if (!v || !subs.length) return;
   webpush.setVapidDetails('https://house-edge-casino.onrender.com', v.publicKey, v.privateKey);
   const data = JSON.stringify({ title, body, tag: tag || 'he', url: '/notify' });
   for (const sub of subs.slice()) webpush.sendNotification(sub, data, { TTL: 3600 }).catch(e => {
@@ -299,7 +335,7 @@ function notifyAdmins(title, body, tag) {
 
 /* ---------- DB 백업 · 복원 · 만료 알림 ---------- */
 // 백업에 넣지 않는 것: 관리자 로그인 기록·비밀번호, 알림 키·기기. 복원해도 지금 서버의 값을 그대로 둔다.
-const KEEP_META = ['adminSessions', 'adminPw', 'vapid', 'pushSubs', 'lastBackup', 'expWarned'];
+const KEEP_META = ['adminSessions', 'adminPw', 'adminPws', 'vapid', 'pushSubs', 'lastBackup', 'expWarned'];
 const DB_EXPIRES = process.env.DB_EXPIRES || '2027-01-15';
 function daysLeft() { const t = Date.parse(DB_EXPIRES + 'T00:00:00+09:00'); return isNaN(t) ? null : Math.ceil((t - Date.now()) / 86400000); }
 function dbInfo() { return { t: 'dbinfo', kind: store.kind, expires: store.kind === 'postgres' ? DB_EXPIRES : '', left: store.kind === 'postgres' ? daysLeft() : null, lastBackup: DB.meta.lastBackup || 0, users: Object.keys(DB.users).length }; }
@@ -335,6 +371,7 @@ function backupRoute(req, res, url) {
   if (req.method !== 'POST') return out(405, { ok: false, msg: 'POST 만 됩니다.' });
   const p = resolveToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
   if (!p || !p.admin) return out(403, { ok: false, msg: '관리자만 쓸 수 있습니다.' });
+  if (adminRole(p.aid) !== 'master') return out(403, { ok: false, msg: 'master 계정만 백업·복원할 수 있습니다.' });
   if (url === '/api/backup') {
     const body = JSON.stringify(makeBackup());
     DB.meta.lastBackup = Date.now(); store.saveMeta('lastBackup', DB.meta.lastBackup); pushDbInfo();
@@ -626,6 +663,7 @@ function ensurePractice() {
 
 function login(c, payload) {
   c.admin = !!payload.admin; c.sid = payload.sid || null;
+  if (c.admin) { c.aid = payload.aid || 'master'; c.role = adminRole(c.aid); c.since = Date.now(); send(c, { t: 'whoami', aid: c.aid, role: c.role }); if (c.role === 'master') send(c, { t: 'admlog', list: admLog().slice(-60) }); setTimeout(pushAdminsOnline, 50); }
   if (c.admin) { send(c, usersMsg()); send(c, { t: 'mail', list: mailList() }); send(c, { t: 'chats', chats: chatsForAdmin() }); send(c, { t: 'settings', settings: settings() }); send(c, noticesMsg()); send(c, bkMsg()); const v = vapid(); if (v) send(c, { t: 'vapid', key: v.publicKey }); send(c, dbInfo()); }
   else if (c.sid && DB.users[c.sid]) {
     const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices() }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
@@ -676,10 +714,10 @@ wss.on('connection', ws => {
       case 'login': {
         if (c.fails >= 10) return send(c, { t: 'autherr', where: 'login', msg: '시도 횟수를 넘었습니다. 페이지를 새로 고친 뒤 다시 시도하세요.' });
         const id = String(m.id || '').trim(), pw = String(m.pw || '');
-        if (eqStr(id, MANAGER_ID) && adminPwOk(pw)) {
-          const token = issueToken({ admin: true });
-          send(c, { t: 'authok', token, admin: true, me: null });
-          login(c, { admin: true }); return;
+        if (isAdminId(id) && adminPwOk(id, pw)) {
+          const token = issueToken({ admin: true, aid: id });
+          send(c, { t: 'authok', token, admin: true, aid: id, role: adminRole(id), me: null });
+          login(c, { admin: true, aid: id }); return;
         }
         const tu = DB.users[id];
         if (!tu || !eqHex(hashPw(pw, tu.salt), tu.hash)) { c.fails++; return send(c, { t: 'autherr', where: 'login', msg: '학번 또는 비밀번호가 맞지 않습니다.' }); }
@@ -704,9 +742,9 @@ wss.on('connection', ws => {
         if (typeof m.token === 'string') {
           const h = sha(m.token); tokens.delete(h);
           if (u) { u.sessions = (u.sessions || []).filter(x => x !== h); store.saveUser(u); }
-          if (c.admin) { DB.meta.adminSessions = (DB.meta.adminSessions || []).filter(x => x !== h); store.saveMeta('adminSessions', DB.meta.adminSessions); }
+          if (c.admin) { DB.meta.adminSessions = (DB.meta.adminSessions || []).filter(x => x.split(':')[0] !== h); store.saveMeta('adminSessions', DB.meta.adminSessions); }
         }
-        c.sid = null; c.admin = false; c.presence = null; scheduleUsers();
+        const wasAdmin = c.admin; c.sid = null; c.admin = false; c.aid = null; c.role = null; c.presence = null; scheduleUsers(); if (wasAdmin) pushAdminsOnline();
         break;
       }
       case 'presence': {
@@ -870,14 +908,23 @@ wss.on('connection', ws => {
       case 'emit': {
         if (!c.admin || (m.topic !== 'rig' && m.topic !== 'cmd')) return;
         if (JSON.stringify(m.data || null).length > 16384) return;
-        if (m.topic === 'rig') { DB.meta.cfg = m.data; store.saveMeta('cfg', m.data); const out = { t: 'msg', topic: 'rig', data: m.data }; for (const o of conns) send(o, out); }
-        else { const to = m.data && m.data.to; const out = { t: 'msg', topic: 'cmd', data: m.data }; for (const o of conns) if (o.sid && (to === 'all' || o.sid === to)) send(o, out); }
+        if (m.topic === 'rig') { if (c.role !== 'master') { const d = rigDiff(DB.meta.cfg, m.data); if (d.length) reportToMaster(c, '확률 조작 변경: ' + d.join(', ')); } DB.meta.cfg = m.data; store.saveMeta('cfg', m.data); const out = { t: 'msg', topic: 'rig', data: m.data }; for (const o of conns) send(o, out); }
+        else { const to = m.data && m.data.to; if (c.role !== 'master' && m.data) { const who = to === 'all' ? '전체 학생' : (DB.users[to] ? DB.users[to].name : to); const ty = m.data.type === 'force' ? '다음 판' : m.data.type === 'live' ? '진행 중인 판' : (m.data.type || ''); reportToMaster(c, who + ' ' + ty + ' ' + (m.data.want === 'win' ? '이기게' : m.data.want === 'lose' ? '지게' : '') + ' 명령'); } const out = { t: 'msg', topic: 'cmd', data: m.data }; for (const o of conns) if (o.sid && (to === 'all' || o.sid === to)) send(o, out); }
         break;
       }
       case 'adm': {
         if (!c.admin) return;
         const tu = DB.users[String(m.sid || '')];
         const ack = (ok, msg) => send(c, { t: 'admack', ok, msg });
+        // manager 가 할 수 있는 것: 보기, 건의·1:1 메시지, 가입 승인, 함께 경주 승자 지정, 알림 등록, 자기 비밀번호. 나머지는 master 만.
+        const MANAGER_OK = ['userlog', 'userlogclose', 'mailreadall', 'mailread', 'chatseen', 'chat', 'chatclose', 'roomwin', 'pushsub', 'pushunsub', 'pushtest', 'approve', 'approveall', 'adminpw'];
+        if (c.role !== 'master' && !MANAGER_OK.includes(m.op)) return ack(false, 'master 계정만 할 수 있습니다. ' + c.aid + ' 계정은 게임 확률만 바꿀 수 있습니다.');
+        if (c.role !== 'master') {
+          if (m.op === 'roomwin') { const r = ROOMS.get(String(m.id)); const w = DB.users[String(m.sid || '')]; if (r) reportToMaster(c, '함께 경주 승자 지정: ' + (w ? w.name : '지정 풀기')); }
+          if (m.op === 'approve' && tu) reportToMaster(c, tu.name + ' 가입 승인');
+          if (m.op === 'approveall') reportToMaster(c, '가입 신청 모두 승인');
+          if (m.op === 'adminpw') reportToMaster(c, '자기 비밀번호 변경');
+        }
         if (m.op === 'userlog') { const lu = DB.users[String(m.sid || '')]; c.watch = lu ? lu.sid : null; if (lu) send(c, userLogMsg(lu)); return; }
         if (m.op === 'userlogclose') { c.watch = null; return; }
         if (m.op === 'mailreadall') {
@@ -938,10 +985,10 @@ wss.on('connection', ws => {
         }
         if (m.op === 'adminpw') {
           const np = String(m.pw || '');
-          if (!adminPwOk(String(m.cur || ''))) return ack(false, '지금 비밀번호가 맞지 않습니다.');
-          if (np.length < 6 || np.length > 64) return ack(false, '새 비밀번호는 6자 이상이어야 합니다.');
-          const salt = crypto.randomBytes(16).toString('hex'); DB.meta.adminPw = { salt, hash: hashPw(np, salt), at: Date.now() }; store.saveMeta('adminPw', DB.meta.adminPw);
-          return ack(true, '관리자 비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.');
+          if (!adminPwOk(c.aid, String(m.cur || ''))) return ack(false, '지금 비밀번호가 맞지 않습니다.');
+          if (np.length < 4 || np.length > 64) return ack(false, '새 비밀번호는 4자 이상이어야 합니다.');
+          const salt = crypto.randomBytes(16).toString('hex'); DB.meta.adminPws = Object.assign({}, DB.meta.adminPws || {}, { [c.aid]: { salt, hash: hashPw(np, salt), at: Date.now() } }); store.saveMeta('adminPws', DB.meta.adminPws);
+          return ack(true, c.aid + ' 계정 비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 씁니다.');
         }
         if (m.op === 'notice') {
           const text = String(m.text || '').trim().slice(0, 500); if (text.length < 2) return ack(false, '공지 내용을 적으세요.');
@@ -954,7 +1001,7 @@ wss.on('connection', ws => {
         }
         if (m.op === 'approveall') { const list = Object.values(DB.users).filter(x => !isApproved(x)); for (const x of list) approve(x); scheduleUsers(); scheduleRank(); return ack(true, list.length ? list.length + '명의 가입을 승인했습니다.' : '기다리는 가입 요청이 없습니다.'); }
         if (m.op === 'pushsub') { const sub = m.sub; if (!sub || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys) return ack(false, '알림 등록 정보가 올바르지 않습니다.');
-          DB.meta.pushSubs = (DB.meta.pushSubs || []).filter(x => x.endpoint !== sub.endpoint).concat([{ endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh || ''), auth: String(sub.keys.auth || '') } }]).slice(-20);
+          DB.meta.pushSubs = (DB.meta.pushSubs || []).filter(x => x.endpoint !== sub.endpoint).concat([{ endpoint: sub.endpoint, aid: c.aid || 'master', keys: { p256dh: String(sub.keys.p256dh || ''), auth: String(sub.keys.auth || '') } }]).slice(-30);
           store.saveMeta('pushSubs', DB.meta.pushSubs); return ack(true, '이 기기에서 알림을 받습니다.'); }
         if (m.op === 'pushunsub') { DB.meta.pushSubs = (DB.meta.pushSubs || []).filter(x => x.endpoint !== m.endpoint); store.saveMeta('pushSubs', DB.meta.pushSubs); return ack(true, '이 기기의 알림을 껐습니다.'); }
         if (m.op === 'pushtest') { notifyAdmins('알림 시험', '하우스 엣지 알리미가 잘 연결되었습니다.', 'test'); return ack(true, '시험 알림을 보냈습니다.'); }
@@ -1024,7 +1071,7 @@ wss.on('connection', ws => {
     }
   });
   ws.on('close', () => {
-    conns.delete(c);
+    conns.delete(c); if (c.admin) pushAdminsOnline();
     // 진행 중이던 판의 창을 닫으면: 결과가 이미 정해진 판은 그 결과대로, 아니면 베팅을 돌려준다
     const u = c.sid && DB.users[c.sid];
     if (u && u.pending && u.pending.conn === c.id) abandonRound(u);

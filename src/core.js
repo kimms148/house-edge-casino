@@ -176,6 +176,9 @@ function onServer(m){
     case 'feed':if(S.admin)addFeed(m.e);break;
     case 'userlog':if(S.admin)renderLog(m);break;
     case 'tick':if(S.me)tickPush(m.e);break;
+    case 'whoami':S.aid=m.aid;S.role=m.role;paintRole();break;
+    case 'admins':paintAdminsOnline(m.list||[]);break;
+    case 'admlog':admLogRecv(m);break;
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
     case 'daily':if(S.me)showDaily(m);break;
     case 'dun':if(S.me)showDun(m);break;
@@ -268,13 +271,13 @@ function enterPlayer(me,mymail){
 }
 function paintWho(){const me=S.me;if(!me)return;$('#whoText').innerHTML=`<b>${esc(dispName(me))}</b> · ${esc(clsLabel(me))}`;}
 function enterAdmin(){
-  S.me=null;S.admin=true;reqGreeted=false;NQ=[];enterShell();$('#ticker').hidden=true;$('#whoText').innerHTML='<b>관리자</b>';
+  S.me=null;S.admin=true;reqGreeted=false;NQ=[];enterShell();$('#ticker').hidden=true;$('#whoText').innerHTML='<b>관리자</b>';if(S.aid)paintRole();
   if(!rigBuilt){buildRigPanel();rigBuilt=true;}
   show(['admin','inbox','rank'].includes(view)?view:'admin');setConn();
 }
 function doLogout(local){
   if(!local)svSend({t:'logout',token:LS.get('he.token',null)});
-  $('#ticker').hidden=true;LS.del('he.token');busy=false;playing=false;cur=null;view='lobby';USERS=[];INBOX=[];REQS=[];NQ=[];S.admin=false;$('#noticeModal').hidden=true;$('#reqAlert').innerHTML='';document.title=BASE_TITLE;
+  $('#ticker').hidden=true;S.aid=null;S.role=null;document.body.classList.remove('role-manager');LS.del('he.token');busy=false;playing=false;cur=null;view='lobby';USERS=[];INBOX=[];REQS=[];NQ=[];S.admin=false;$('#noticeModal').hidden=true;$('#reqAlert').innerHTML='';document.title=BASE_TITLE;
   $('#liId').value='';setSeg(false);showGate();
 }
 $('#logoutBtn').onclick=()=>{if(busy){toast('판이 끝난 뒤에 로그아웃할 수 있습니다');return;}doLogout(false);};

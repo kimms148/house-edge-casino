@@ -913,3 +913,19 @@ function adsPaint(){const on=!!(S.me&&!S.admin&&S.me.ads!==false&&!$('#appShell'
   if(on!==adsOn){adsOn=on;document.body.classList.toggle('ads-on',on);}
   if(on){const h=($('.top')||{}).offsetHeight||60;document.documentElement.style.setProperty('--ad-top',h+'px');}}
 setInterval(adsPaint,1000);window.addEventListener('resize',adsPaint);
+
+
+/* ---------- 관리자 계정 3개 (master · manager1 · manager2) ---------- */
+function paintRole(){const r=S.role||'master',a=S.aid||'master';
+  document.body.classList.toggle('role-manager',r==='manager');
+  $('#whoText').innerHTML='<b>'+esc(a)+'</b> <span class="role-tag '+r+'">'+(r==='master'?'MASTER':'MANAGER')+'</span>';
+  const n=$('#roleNote');if(n){n.hidden=r==='master';n.innerHTML='<b>'+esc(a)+'</b> 계정은 <b>게임 확률 조작</b>, 가입 승인, 1:1 메시지·건의함만 쓸 수 있습니다. 포인트·계정·대출·파산·운영 설정·공지·백업은 master 계정만 바꿀 수 있습니다.';}}
+function paintAdminsOnline(list){const el=$('#admOnline');if(!el)return;
+  if(!list.length){el.innerHTML='<span class="hint">아무도 없습니다.</span>';return;}
+  el.innerHTML=list.map(x=>{const me=x.aid===S.aid,mins=Math.max(0,Math.round((Date.now()-x.since)/60000));
+    return '<span class="adm-chip '+x.role+(me?' me':'')+'"><i></i><b>'+esc(x.aid)+'</b>'+(me?' (나)':'')+'<small>'+(mins<1?'방금 접속':mins<60?mins+'분째':Math.floor(mins/60)+'시간째')+(x.n>1?' · 창 '+x.n+'개':'')+'</small></span>';}).join('');}
+let ADMLOG=[];
+function admLogRecv(m){if(m.list)ADMLOG=m.list.slice();if(m.e){ADMLOG.push(m.e);if(S.role==='master'){toast('🕵 '+m.e.aid+': '+m.e.text);}}
+  if(ADMLOG.length>60)ADMLOG=ADMLOG.slice(-60);const el=$('#admLogList');if(!el)return;
+  if(!ADMLOG.length){el.innerHTML='<span class="hint" style="color:var(--smute)">아직 manager 계정이 바꾼 것이 없습니다.</span>';return;}
+  el.innerHTML=ADMLOG.slice().reverse().map(e=>{const d=new Date(e.at);return '<div class="adm-log-row"><span class="t">'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'</span><b>'+esc(e.aid)+'</b><span>'+esc(e.text)+'</span></div>';}).join('');}

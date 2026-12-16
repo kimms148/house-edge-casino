@@ -548,6 +548,19 @@ details.more[open] summary{color:var(--cyan)}
 .ad-mc{flex:none;font-size:11.5px;font-weight:900;padding:6px 7px;border-radius:999px;border:2px solid #fff;animation:adBob 1s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.ad-bar-roll,.ad-m,.ad-mc{animation:none}}
 
+/* 관리자 계정 */
+body.role-manager .master-only{display:none!important}
+.role-tag{font-size:10px;font-weight:800;letter-spacing:.5px;padding:1px 5px;border-radius:3px;margin-left:2px;vertical-align:1px}
+.role-tag.master{background:#e0b45a;color:#1a1206}.role-tag.manager{background:#3a4a6a;color:#cfe0ff}
+.adm-online{display:flex;flex-wrap:wrap;gap:6px}
+.adm-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--steel,#1d1a1b);border:1px solid var(--sline,#333);font-size:13px}
+.adm-chip i{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 6px #3ddc84}
+.adm-chip.master{border-color:#e0b45a}.adm-chip.me{outline:2px solid rgba(224,180,90,.35)}
+.adm-chip small{color:var(--smute,#999);font-size:11.5px}
+.adm-log{display:grid;gap:4px;max-height:220px;overflow:auto;font-size:12.5px}
+.adm-log-row{display:grid;grid-template-columns:78px 74px 1fr;gap:6px;padding:5px 6px;border-bottom:1px solid var(--sline,#333)}
+.adm-log-row .t{color:var(--smute,#999);font-family:var(--mono,monospace)}
+
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
 .coin{width:170px;height:170px;position:relative;transform-style:preserve-3d;transition:transform 1.8s cubic-bezier(.2,.8,.25,1)}
@@ -908,6 +921,15 @@ details.more[open] summary{color:var(--cyan)}
       </div>
       <div class="hint" id="netState" style="color:var(--smute)"></div>
     </div>
+    <div class="abox adm-who" style="margin-top:12px">
+      <h3>👥 접속 중인 관리자</h3>
+      <div id="admOnline" class="adm-online"><span class="hint">불러오는 중…</span></div>
+      <div id="roleNote" class="hint" hidden style="margin-top:8px"></div>
+    </div>
+    <div class="abox master-only" id="admLogBox" style="margin-top:12px">
+      <h3>🕵 manager 계정 활동 <span class="hint" style="font-weight:400">· master 에게만 보이고, manager 는 모릅니다</span></h3>
+      <div id="admLogList" class="adm-log"><span class="hint" style="color:var(--smute)">아직 manager 계정이 바꾼 것이 없습니다.</span></div>
+    </div>
     <div class="akpis" id="akpis"></div>
     <div class="abox" id="reqBox" hidden style="margin-top:12px"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>가입 요청 <span id="reqCount"></span></span><button type="button" class="abtn w" id="reqAll">모두 승인</button></h3><div id="reqList" style="display:grid;gap:6px"></div></div>
     <div class="adm-grid">
@@ -929,7 +951,7 @@ details.more[open] summary{color:var(--cyan)}
           <h3>확률 조작</h3>
           <div class="rig-list" id="rigList"></div>
         </div>
-        <div class="abox">
+        <div class="abox master-only">
           <h3>운영 설정</h3>
           <div class="rig-list" id="opsList"></div>
         </div>
@@ -939,7 +961,7 @@ details.more[open] summary{color:var(--cyan)}
           <button type="button" class="btn primary" id="notifyInstall" style="padding:10px 16px;font-size:15px">📲 알리미 앱 다운로드</button><div class="hint" id="notifyInstallNote" style="margin-top:6px"></div>
           <div class="hint" style="margin-top:8px">알리미는 카지노와 <b>다른 주소의 별개 앱</b>입니다. 누르면 설치 창이 뜨거나, 알리미 사이트가 새 탭으로 열립니다. 거기서 <b>📲 앱으로 설치</b>를 누르세요.</div>
         </div>
-        <div class="abox">
+        <div class="abox master-only">
           <h3>💾 데이터 백업</h3>
           <div id="dbInfo" class="hint" style="margin-bottom:8px;line-height:1.6">불러오는 중…</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -962,7 +984,7 @@ details.more[open] summary{color:var(--cyan)}
           <h3>함께 경주 방</h3>
           <div id="roomsAdm" style="display:grid;gap:6px;font-size:12.5px"><span class="hint" style="color:var(--smute)">열린 방이 없습니다.</span></div>
         </div>
-        <div class="abox">
+        <div class="abox master-only">
           <h3>전체 공지</h3>
           <textarea id="ntText" maxlength="500" rows="3" aria-label="공지 내용" placeholder="모든 학생에게 보낼 공지를 적으세요" style="width:100%;background:var(--steel);border:1px solid var(--sline);color:var(--sink);border-radius:4px;padding:8px;font:inherit;font-size:13px;resize:vertical"></textarea>
           <div class="abtns" style="margin-top:6px;justify-content:space-between"><span class="hint" id="ntCount" style="color:var(--smute)">0 / 500</span><button type="button" class="abtn w" id="ntSend">공지 보내기</button></div>
@@ -1258,6 +1280,9 @@ function onServer(m){
     case 'feed':if(S.admin)addFeed(m.e);break;
     case 'userlog':if(S.admin)renderLog(m);break;
     case 'tick':if(S.me)tickPush(m.e);break;
+    case 'whoami':S.aid=m.aid;S.role=m.role;paintRole();break;
+    case 'admins':paintAdminsOnline(m.list||[]);break;
+    case 'admlog':admLogRecv(m);break;
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
     case 'daily':if(S.me)showDaily(m);break;
     case 'dun':if(S.me)showDun(m);break;
@@ -1350,13 +1375,13 @@ function enterPlayer(me,mymail){
 }
 function paintWho(){const me=S.me;if(!me)return;$('#whoText').innerHTML=`<b>${esc(dispName(me))}</b> · ${esc(clsLabel(me))}`;}
 function enterAdmin(){
-  S.me=null;S.admin=true;reqGreeted=false;NQ=[];enterShell();$('#ticker').hidden=true;$('#whoText').innerHTML='<b>관리자</b>';
+  S.me=null;S.admin=true;reqGreeted=false;NQ=[];enterShell();$('#ticker').hidden=true;$('#whoText').innerHTML='<b>관리자</b>';if(S.aid)paintRole();
   if(!rigBuilt){buildRigPanel();rigBuilt=true;}
   show(['admin','inbox','rank'].includes(view)?view:'admin');setConn();
 }
 function doLogout(local){
   if(!local)svSend({t:'logout',token:LS.get('he.token',null)});
-  $('#ticker').hidden=true;LS.del('he.token');busy=false;playing=false;cur=null;view='lobby';USERS=[];INBOX=[];REQS=[];NQ=[];S.admin=false;$('#noticeModal').hidden=true;$('#reqAlert').innerHTML='';document.title=BASE_TITLE;
+  $('#ticker').hidden=true;S.aid=null;S.role=null;document.body.classList.remove('role-manager');LS.del('he.token');busy=false;playing=false;cur=null;view='lobby';USERS=[];INBOX=[];REQS=[];NQ=[];S.admin=false;$('#noticeModal').hidden=true;$('#reqAlert').innerHTML='';document.title=BASE_TITLE;
   $('#liId').value='';setSeg(false);showGate();
 }
 $('#logoutBtn').onclick=()=>{if(busy){toast('판이 끝난 뒤에 로그아웃할 수 있습니다');return;}doLogout(false);};
@@ -3033,6 +3058,22 @@ function adsPaint(){const on=!!(S.me&&!S.admin&&S.me.ads!==false&&!$('#appShell'
   if(on!==adsOn){adsOn=on;document.body.classList.toggle('ads-on',on);}
   if(on){const h=($('.top')||{}).offsetHeight||60;document.documentElement.style.setProperty('--ad-top',h+'px');}}
 setInterval(adsPaint,1000);window.addEventListener('resize',adsPaint);
+
+
+/* ---------- 관리자 계정 3개 (master · manager1 · manager2) ---------- */
+function paintRole(){const r=S.role||'master',a=S.aid||'master';
+  document.body.classList.toggle('role-manager',r==='manager');
+  $('#whoText').innerHTML='<b>'+esc(a)+'</b> <span class="role-tag '+r+'">'+(r==='master'?'MASTER':'MANAGER')+'</span>';
+  const n=$('#roleNote');if(n){n.hidden=r==='master';n.innerHTML='<b>'+esc(a)+'</b> 계정은 <b>게임 확률 조작</b>, 가입 승인, 1:1 메시지·건의함만 쓸 수 있습니다. 포인트·계정·대출·파산·운영 설정·공지·백업은 master 계정만 바꿀 수 있습니다.';}}
+function paintAdminsOnline(list){const el=$('#admOnline');if(!el)return;
+  if(!list.length){el.innerHTML='<span class="hint">아무도 없습니다.</span>';return;}
+  el.innerHTML=list.map(x=>{const me=x.aid===S.aid,mins=Math.max(0,Math.round((Date.now()-x.since)/60000));
+    return '<span class="adm-chip '+x.role+(me?' me':'')+'"><i></i><b>'+esc(x.aid)+'</b>'+(me?' (나)':'')+'<small>'+(mins<1?'방금 접속':mins<60?mins+'분째':Math.floor(mins/60)+'시간째')+(x.n>1?' · 창 '+x.n+'개':'')+'</small></span>';}).join('');}
+let ADMLOG=[];
+function admLogRecv(m){if(m.list)ADMLOG=m.list.slice();if(m.e){ADMLOG.push(m.e);if(S.role==='master'){toast('🕵 '+m.e.aid+': '+m.e.text);}}
+  if(ADMLOG.length>60)ADMLOG=ADMLOG.slice(-60);const el=$('#admLogList');if(!el)return;
+  if(!ADMLOG.length){el.innerHTML='<span class="hint" style="color:var(--smute)">아직 manager 계정이 바꾼 것이 없습니다.</span>';return;}
+  el.innerHTML=ADMLOG.slice().reverse().map(e=>{const d=new Date(e.at);return '<div class="adm-log-row"><span class="t">'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'</span><b>'+esc(e.aid)+'</b><span>'+esc(e.text)+'</span></div>';}).join('');}
 
 })();
 </script>
