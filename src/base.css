@@ -491,7 +491,7 @@ details.more[open] summary{color:var(--cyan)}
 /* ---------- 양옆 광고 배너 ---------- */
 .ad-rail{display:none}
 @media (min-width:1200px){
-  body.ads-on .ad-rail{display:block;position:fixed;top:var(--ad-top,60px);bottom:0;width:172px;z-index:15;overflow:hidden;background:#000;padding:6px;
+  body.ads-on .ad-side{display:block;position:fixed;top:var(--ad-top,60px);bottom:0;width:172px;z-index:15;overflow:hidden;background:#000;padding:6px;
     font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-mask-image:linear-gradient(180deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
   body.ads-on #adRailL{left:0;border-right:1px solid #2a1a1c}
   body.ads-on #adRailR{right:0;border-left:1px solid #2a1a1c}
@@ -525,3 +525,21 @@ details.more[open] summary{color:var(--cyan)}
 @keyframes adPulse{50%{filter:brightness(1.2) saturate(1.2)}}
 @keyframes adBob{50%{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.ad-roll,.ad-l,.ad-w,.ad-cta,.ad-sh{animation:none}}
+
+/* 폰·세로 태블릿: 화면 아래쪽에 붙는 광고 띠 */
+@media (max-width:1199px){
+  body.ads-on #adBar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:15;height:calc(70px + env(safe-area-inset-bottom,0px));padding:4px 0 env(safe-area-inset-bottom,0px);background:#000;border-top:2px solid #ffcf4a;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+  body.ads-on #adBar::before{content:"AD";position:absolute;top:2px;right:3px;z-index:3;font-size:9px;font-weight:800;color:#000;background:#ffcf4a;padding:0 3px;border-radius:2px}
+  body.ads-on main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  body.ads-on #toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+}
+.ad-bar-roll{display:flex;gap:6px;width:max-content;height:62px;animation:adSlide 46s linear infinite;padding-left:6px}
+#adBar:hover .ad-bar-roll,#adBar:active .ad-bar-roll{animation-play-state:paused}
+@keyframes adSlide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#adBar .ad-w{width:188px;height:62px;flex:none}
+.ad-m{position:relative;overflow:hidden;flex:none;width:250px;height:62px;display:flex;align-items:center;gap:7px;padding:0 7px;border:2px solid;border-radius:5px;cursor:pointer;animation:adPulse 1.4s steps(2) infinite}
+.ad-mr{flex:none;width:40px;height:40px;border-radius:50%;border:3px double;display:grid;place-items:center;font-size:19px}
+.ad-mt{flex:1;min-width:0;display:grid;line-height:1.1;white-space:nowrap}
+.ad-mt small{font-size:10px;font-weight:800}.ad-mt b{font-size:19px;font-weight:900;letter-spacing:-.5px}
+.ad-mc{flex:none;font-size:11.5px;font-weight:900;padding:6px 7px;border-radius:999px;border:2px solid #fff;animation:adBob 1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ad-bar-roll,.ad-m,.ad-mc{animation:none}}

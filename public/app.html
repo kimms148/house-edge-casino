@@ -495,7 +495,7 @@ details.more[open] summary{color:var(--cyan)}
 /* ---------- 양옆 광고 배너 ---------- */
 .ad-rail{display:none}
 @media (min-width:1200px){
-  body.ads-on .ad-rail{display:block;position:fixed;top:var(--ad-top,60px);bottom:0;width:172px;z-index:15;overflow:hidden;background:#000;padding:6px;
+  body.ads-on .ad-side{display:block;position:fixed;top:var(--ad-top,60px);bottom:0;width:172px;z-index:15;overflow:hidden;background:#000;padding:6px;
     font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-mask-image:linear-gradient(180deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
   body.ads-on #adRailL{left:0;border-right:1px solid #2a1a1c}
   body.ads-on #adRailR{right:0;border-left:1px solid #2a1a1c}
@@ -529,6 +529,24 @@ details.more[open] summary{color:var(--cyan)}
 @keyframes adPulse{50%{filter:brightness(1.2) saturate(1.2)}}
 @keyframes adBob{50%{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.ad-roll,.ad-l,.ad-w,.ad-cta,.ad-sh{animation:none}}
+
+/* 폰·세로 태블릿: 화면 아래쪽에 붙는 광고 띠 */
+@media (max-width:1199px){
+  body.ads-on #adBar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:15;height:calc(70px + env(safe-area-inset-bottom,0px));padding:4px 0 env(safe-area-inset-bottom,0px);background:#000;border-top:2px solid #ffcf4a;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+  body.ads-on #adBar::before{content:"AD";position:absolute;top:2px;right:3px;z-index:3;font-size:9px;font-weight:800;color:#000;background:#ffcf4a;padding:0 3px;border-radius:2px}
+  body.ads-on main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  body.ads-on #toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+}
+.ad-bar-roll{display:flex;gap:6px;width:max-content;height:62px;animation:adSlide 46s linear infinite;padding-left:6px}
+#adBar:hover .ad-bar-roll,#adBar:active .ad-bar-roll{animation-play-state:paused}
+@keyframes adSlide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#adBar .ad-w{width:188px;height:62px;flex:none}
+.ad-m{position:relative;overflow:hidden;flex:none;width:250px;height:62px;display:flex;align-items:center;gap:7px;padding:0 7px;border:2px solid;border-radius:5px;cursor:pointer;animation:adPulse 1.4s steps(2) infinite}
+.ad-mr{flex:none;width:40px;height:40px;border-radius:50%;border:3px double;display:grid;place-items:center;font-size:19px}
+.ad-mt{flex:1;min-width:0;display:grid;line-height:1.1;white-space:nowrap}
+.ad-mt small{font-size:10px;font-weight:800}.ad-mt b{font-size:19px;font-weight:900;letter-spacing:-.5px}
+.ad-mc{flex:none;font-size:11.5px;font-weight:900;padding:6px 7px;border-radius:999px;border:2px solid #fff;animation:adBob 1s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ad-bar-roll,.ad-m,.ad-mc{animation:none}}
 
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
@@ -2901,7 +2919,7 @@ $('#reportDown').addEventListener('click',async()=>{const b=$('#reportDown');b.d
 const _buildOps=buildOps;buildOps=function(){_buildOps();
   $('#opsList').insertAdjacentHTML('beforeend',`<div style="border-top:1px solid var(--sline)"></div>
   <div class="toggle"><span><label for="opTicker">가짜 당첨 소식</label><div class="sub">화면 위에 "김*수 님이 슬롯에서 +482,000P 당첨!" 같은 소식이 계속 흐릅니다. 대부분 지어낸 이름과 금액이고, 진짜 큰 당첨도 섞입니다.</div></span><input type="checkbox" id="opTicker"></div>
-  <div class="toggle"><span><label for="opAds">양옆 광고 배너</label><div class="sub">학생 게임 화면 양쪽에 가짜 도박 사이트·대출소 광고가 번쩍이며 붙어 있습니다. 대출소 광고를 누르면 바로 대출 탭으로 갑니다. (화면 너비 1200px 이상에서 보임)</div></span><input type="checkbox" id="opAds"></div>
+  <div class="toggle"><span><label for="opAds">양옆 광고 배너</label><div class="sub">학생 게임 화면 양쪽에 가짜 도박 사이트·대출소 광고가 번쩍이며 붙어 있습니다. 대출소 광고를 누르면 바로 대출 탭으로 갑니다. (넓은 화면은 양옆, 폰·세로 화면은 화면 아래쪽 띠로 나옴)</div></span><input type="checkbox" id="opAds"></div>
   <div class="toggle"><span><label for="opDun">대출 독촉 메시지</label><div class="sub">빚이 있으면 대출소 이름으로 문자가 와서 게임 화면을 가립니다 (기한 6시간). 처음 2시간은 100초마다 문자, 2시간이 넘으면 60초마다 큰 창, 4시간 30분이 넘으면 35초마다, 연체되면 30초마다 빨간 추심 통보가 옵니다. 몇 초 동안은 닫을 수 없습니다.</div></span><input type="checkbox" id="opDun"></div>
   <div><label for="opDaily">출석 보너스 (첫날 포인트)</label><div class="abtns" style="margin-top:4px"><input type="number" id="opDaily" min="0" step="500"><button type="button" class="abtn" id="opDailySave">저장</button></div><div class="sub">하루 처음 접속하면 지급합니다. 연속으로 오면 하루마다 50%씩 커져서 7일째에 4배가 됩니다. 하루 빠지면 처음부터. 0이면 끕니다.</div></div>
   <div><label for="opCash">손실 캐시백 (%)</label><div class="abtns" style="margin-top:4px"><input type="number" id="opCash" min="0" max="100" step="5"><button type="button" class="abtn" id="opCashSave">저장</button></div><div class="sub">지난번 접속한 날 게임에서 잃은 포인트의 이만큼을 다음 출석 때 돌려줍니다. "잃어도 괜찮다"는 느낌을 줘서 다시 하게 만듭니다. 0이면 끕니다.</div></div>`);
@@ -2983,11 +3001,19 @@ function adRail(side){
   const L=side==='l'?[AD_LENDERS.gold,adWall(0),adWall(1),adWall(2),AD_LENDERS.red,adWall(3),adWall(4),adWall(5)]
                     :[AD_LENDERS.moon,adWall(6),adWall(7),adWall(8),AD_LENDERS.gold,adWall(9),adWall(10),adWall(11),AD_LENDERS.red];
   const one=L.join('');return `<div class="ad-roll" style="animation-duration:${side==='l'?70:82}s">${one}${one}</div>`;}
+const AD_MINI={
+gold:'<div class="ad-m" data-go="loan" style="background:#1a1206;border-color:#ffcf4a;color:#ffcf4a"><div class="ad-mr" style="border-color:#ffcf4a;background:#2a1d08">⛩</div><div class="ad-mt"><small style="color:#ffe9a8">골드브릿지 · 신용 B 우대</small><b>이자 10%부터</b></div><div class="ad-mc" style="background:#ffcf4a;color:#1a1206">지금 대출▶</div><div class="ad-sh"></div></div>',
+moon:'<div class="ad-m" data-go="loan" style="background:#0b0b2a;border-color:#8f6bff;color:#fff"><div class="ad-mr" style="border-color:#c9b8ff;background:#1a1450">☾</div><div class="ad-mt"><small style="color:#c9b8ff">블랙문 · 거절자 OK</small><b>심사 없이 <em style="color:#ffe14d;font-style:normal">3초</em></b></div><div class="ad-mc" style="background:#8f6bff;color:#fff">3초 입금▶</div><div class="ad-sh"></div></div>',
+red:'<div class="ad-m" data-go="loan" style="background:#b00012;border-color:#ffef3a;color:#ffef3a"><div class="ad-mr" style="border-color:#ffef3a;background:#111">☎</div><div class="ad-mt"><small style="color:#fff">레드라인 · 연체자 환영</small><b>D등급도 OK</b></div><div class="ad-mc" style="background:#ffef3a;color:#b00012">바로 받기▶</div><div class="ad-sh"></div></div>'};
+function adBarHtml(){const L=[AD_MINI.gold,adWall(0),adWall(7),AD_MINI.moon,adWall(1),adWall(4),AD_MINI.red,adWall(6),adWall(8)].join('');
+  return '<div class="ad-bar-roll">'+L+L+'</div>';}
 function adsBuild(){if($('#adRailL'))return;
-  for(const s of ['l','r']){const r=document.createElement('aside');r.id=s==='l'?'adRailL':'adRailR';r.className='ad-rail ad-'+s;r.setAttribute('aria-label','광고');r.innerHTML=adRail(s);document.body.appendChild(r);
+  {const b=document.createElement('aside');b.id='adBar';b.className='ad-bar ad-rail';b.setAttribute('aria-label','광고');b.innerHTML=adBarHtml();document.body.appendChild(b);}
+  for(const s of ['l','r']){const r=document.createElement('aside');r.id=s==='l'?'adRailL':'adRailR';r.className='ad-rail ad-side ad-side-'+s;r.setAttribute('aria-label','광고');r.innerHTML=adRail(s);document.body.appendChild(r);}
+  for(const r of document.querySelectorAll('.ad-rail'))
     r.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;
       if(busy){toast('판이 끝나면 이동할 수 있습니다');return;}
-      if(b.dataset.go==='loan'){show('loan');toast('💸 대출 탭으로 이동했습니다');}else{show('lobby');toast('🎰 지금 바로 한 판 더!');}});}
+      if(b.dataset.go==='loan'){show('loan');toast('💸 대출 탭으로 이동했습니다');}else{show('lobby');toast('🎰 지금 바로 한 판 더!');}});
   // "오늘 n명 이용" 숫자가 계속 오른다
   setInterval(()=>{document.querySelectorAll('.ad-cnt').forEach(e=>{e.dataset.n=+e.dataset.n+1+Math.floor(Math.random()*3);e.textContent=(+e.dataset.n).toLocaleString();});},4000);}
 let adsOn=null;
