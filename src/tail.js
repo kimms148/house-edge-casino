@@ -816,8 +816,10 @@ const _syncOps=syncOps;syncOps=function(){_syncOps();if(!SETTINGS)return;
    설치된 하우스 엣지 앱 안에서 누르면 알리미도 그 앱 안에서 열려 설치할 수 없다.
    그래서 안드로이드는 크롬 브라우저로, 나머지는 새 탭으로 알리미 설치 화면을 연다. */
 $('#notifyInstall').addEventListener('click',()=>{
-  const ua=navigator.userAgent,url=location.origin+'/notify?install=1';
-  if(/android/i.test(ua)){location.href='intent://'+location.host+'/notify?install=1#Intent;scheme='+location.protocol.replace(':','')+';package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';return;}
-  const w=window.open(url,'_blank','noopener');if(!w)location.href=url;});
+  const url=location.origin+'/notify?install=1';
+  const inApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  // 설치된 하우스 엣지 앱 안(안드로이드)에서만 크롬으로 넘긴다. 일반 브라우저에서는 이 탭에서 바로 알리미 설치 화면으로 간다.
+  if(inApp&&/android/i.test(navigator.userAgent)){location.href='intent://'+location.host+'/notify?install=1#Intent;scheme=https;S.browser_fallback_url='+encodeURIComponent(url)+';end';setTimeout(()=>{location.href=url;},1500);return;}
+  location.href=url;});
 (function(){const n=$('#notifyInstallNote');if(!n)return;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(ios)n.innerHTML='아이폰: 열린 화면에서 사파리 <b>공유 버튼</b> → <b>홈 화면에 추가</b>. 하우스 엣지 앱 안에서 눌렀다면 사파리에서 이 사이트를 열고 눌러 주세요.';})();
