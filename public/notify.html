@@ -256,10 +256,11 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').then(
 // 알리미 앱으로 실행 중이면 설치 버튼을 숨긴다. ?install=1 로 열렸는데 standalone 이면 다른 앱(하우스 엣지) 안에서 열린 것이라 설치 버튼을 보여 준다.
 const inOtherApp=standalone&&wantInstall;
 let nInst=false;try{if(standalone&&!inOtherApp)localStorage.setItem('he.nInstalled','1');nInst=localStorage.getItem('he.nInstalled')==='1';}catch(e){}
+window.addEventListener('storage',e=>{if(e.key==='he.nInstalled'&&e.newValue==='1'){nInst=true;paintInst();}});
 function markInst(){nInst=true;try{localStorage.setItem('he.nInstalled','1');}catch(e){}paintInst();}
 if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(l=>{if(l&&l.length)markInst();}).catch(()=>{});
 function paintInst(){if(nInst&&!standalone){document.querySelectorAll('[data-inst]').forEach(el=>{el.hidden=false;el.classList.remove('hot');el.innerHTML='<div style="font-size:13px;line-height:1.6;color:var(--mute)">✅ <b style="color:var(--green)">알리미 앱이 이 기기에 설치되어 있습니다.</b><br>'+(/android|iphone|ipad/i.test(navigator.userAgent)?'홈 화면이나 앱 목록의 <b>HE 알리미</b>를 여세요.':'윈도우 <b>시작 메뉴</b>에서 <b>HE 알리미</b>를 찾아 여세요. 바탕 화면 아이콘이 필요하면 시작 메뉴의 HE 알리미를 바탕 화면으로 끌어다 놓으세요.')+' <a href="#" class="inst-reset" style="color:var(--mute);font-size:12px">지웠다면 다시 설치</a></div>';el.querySelector('.inst-reset').onclick=e=>{e.preventDefault();try{localStorage.removeItem('he.nInstalled');}catch(x){}location.reload();};});return;}
-  document.querySelectorAll('[data-inst]').forEach(el=>{el.hidden=standalone&&!inOtherApp;el.classList.toggle('hot',!!instEvt||wantInstall);if(inOtherApp)el.querySelector('.inst-btn').textContent=/android/i.test(navigator.userAgent)?'📲 크롬에서 열어 설치하기':'📲 알리미 설치 방법 보기';const st=el.querySelector('.inst-st');if(st)st.textContent=(instEvt||navigator.install)?'● 설치 준비 완료 · 누르면 설치 창이 뜹니다':'';});}
+  document.querySelectorAll('[data-inst]').forEach(el=>{el.hidden=standalone&&!inOtherApp;el.classList.toggle('hot',!!instEvt||wantInstall);if(inOtherApp)el.querySelector('.inst-btn').textContent=/android/i.test(navigator.userAgent)?'📲 크롬에서 열어 설치하기':'📲 알리미 설치 방법 보기';const st=el.querySelector('.inst-st');if(st)st.textContent=instEvt?'● 설치 준비 완료 · 누르면 설치 창이 뜹니다':'';});}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;paintInst();});
 window.addEventListener('appinstalled',()=>{instEvt=null;toast('알리미 앱을 설치했습니다.');markInst();});
 document.querySelectorAll('.inst-btn').forEach(b=>b.onclick=async()=>{
