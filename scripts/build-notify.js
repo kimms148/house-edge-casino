@@ -15,7 +15,7 @@ html = html.split('/notify-icons/').join('/icons/bell-');
 fs.writeFileSync(path.join(out, 'index.html'), html);
 
 const mf = JSON.parse(fs.readFileSync(path.join(root, 'public', 'notify.webmanifest'), 'utf8'));
-Object.assign(mf, { id: '/', start_url: '/', scope: '/' });
+Object.assign(mf, { id: '/', start_url: '/', scope: '/', related_applications: [{ platform: 'webapp', url: 'https://' + (process.env.NOTIFY_HOST || 'house-edge-notify.onrender.com') + '/manifest.webmanifest' }] });
 mf.icons = mf.icons.map(i => ({ ...i, src: i.src.replace('/notify-icons/', '/icons/bell-') }));
 fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify(mf, null, 2));
 

@@ -255,13 +255,17 @@ const wantInstall=/[?&]install=1/.test(location.search);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').then(r=>{reg=reg||r;}).catch(()=>{});
 // 알리미 앱으로 실행 중이면 설치 버튼을 숨긴다. ?install=1 로 열렸는데 standalone 이면 다른 앱(하우스 엣지) 안에서 열린 것이라 설치 버튼을 보여 준다.
 const inOtherApp=standalone&&wantInstall;
-function paintInst(){document.querySelectorAll('[data-inst]').forEach(el=>{el.hidden=standalone&&!inOtherApp;el.classList.toggle('hot',!!instEvt||wantInstall);if(inOtherApp)el.querySelector('.inst-btn').textContent=/android/i.test(navigator.userAgent)?'📲 크롬에서 열어 설치하기':'📲 알리미 설치 방법 보기';const st=el.querySelector('.inst-st');if(st)st.textContent=(instEvt||navigator.install)?'● 설치 준비 완료 · 누르면 설치 창이 뜹니다':'';});}
+let nInst=false;try{if(standalone&&!inOtherApp)localStorage.setItem('he.nInstalled','1');nInst=localStorage.getItem('he.nInstalled')==='1';}catch(e){}
+function markInst(){nInst=true;try{localStorage.setItem('he.nInstalled','1');}catch(e){}paintInst();}
+if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(l=>{if(l&&l.length)markInst();}).catch(()=>{});
+function paintInst(){if(nInst&&!standalone){document.querySelectorAll('[data-inst]').forEach(el=>{el.hidden=false;el.classList.remove('hot');el.innerHTML='<div style="font-size:13px;line-height:1.6;color:var(--mute)">✅ <b style="color:var(--green)">알리미 앱이 이 기기에 설치되어 있습니다.</b><br>'+(/android|iphone|ipad/i.test(navigator.userAgent)?'홈 화면이나 앱 목록의 <b>HE 알리미</b>를 여세요.':'윈도우 <b>시작 메뉴</b>에서 <b>HE 알리미</b>를 찾아 여세요. 바탕 화면 아이콘이 필요하면 시작 메뉴의 HE 알리미를 바탕 화면으로 끌어다 놓으세요.')+' <a href="#" class="inst-reset" style="color:var(--mute);font-size:12px">지웠다면 다시 설치</a></div>';el.querySelector('.inst-reset').onclick=e=>{e.preventDefault();try{localStorage.removeItem('he.nInstalled');}catch(x){}location.reload();};});return;}
+  document.querySelectorAll('[data-inst]').forEach(el=>{el.hidden=standalone&&!inOtherApp;el.classList.toggle('hot',!!instEvt||wantInstall);if(inOtherApp)el.querySelector('.inst-btn').textContent=/android/i.test(navigator.userAgent)?'📲 크롬에서 열어 설치하기':'📲 알리미 설치 방법 보기';const st=el.querySelector('.inst-st');if(st)st.textContent=(instEvt||navigator.install)?'● 설치 준비 완료 · 누르면 설치 창이 뜹니다':'';});}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;paintInst();});
-window.addEventListener('appinstalled',()=>{instEvt=null;toast('알리미 앱을 설치했습니다. 홈 화면 아이콘으로 여세요.');document.querySelectorAll('[data-inst]').forEach(el=>el.hidden=true);});
+window.addEventListener('appinstalled',()=>{instEvt=null;toast('알리미 앱을 설치했습니다.');markInst();});
 document.querySelectorAll('.inst-btn').forEach(b=>b.onclick=async()=>{
   if(inOtherApp&&/android/i.test(navigator.userAgent)){location.href='intent://'+location.host+location.pathname+'?install=1#Intent;scheme=https;end';return;}
   if(instEvt){instEvt.prompt();try{await instEvt.userChoice;}catch(e){}instEvt=null;paintInst();return;}
-  if(navigator.install&&!inOtherApp){try{await navigator.install();toast('알리미 앱을 설치했습니다.');return;}catch(e){toast('설치 창을 열지 못했습니다. 아래 방법으로 설치하세요.');}}
+  if(navigator.install&&!inOtherApp){try{await navigator.install();toast('알리미 앱을 설치했습니다.');markInst();return;}catch(e){toast('설치 창을 열지 못했습니다. 아래 방법으로 설치하세요.');}}
   const h=b.parentNode.querySelector('.inst-help');h.hidden=false;
   h.innerHTML=inOtherApp&&isIOS?'지금은 하우스 엣지 앱 안이라 설치할 수 없습니다. <b>사파리</b>를 열고 주소창에 <b>'+location.host+location.pathname+'</b> 를 입력한 뒤, 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.':isIOS?'아이폰·아이패드: <b>사파리</b>에서 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b> → <b>추가</b>를 누르세요.<br>홈 화면에 생긴 <b>HE 알리미</b> 아이콘으로 열어야 알림을 받을 수 있습니다.'
     :/android/i.test(navigator.userAgent)?'① 주소창 없는 <b>작은 창</b>으로 열렸다면 먼저 오른쪽 위 <b>⋮</b> → <b>Chrome에서 열기</b><br>② 크롬 오른쪽 위 <b>⋮ 메뉴</b> → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b> → <b>설치</b>)<br>삼성 인터넷은 아래 <b>≡ 메뉴</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b>'

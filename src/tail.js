@@ -819,10 +819,15 @@ const _syncOps=syncOps;syncOps=function(){_syncOps();if(!SETTINGS)return;
    그래서 안드로이드는 크롬 브라우저로, 나머지는 새 탭으로 알리미 설치 화면을 연다. */
 // 알리미는 카지노와 다른 주소의 별개 앱이다.
 const NOTIFY_URL=/^(localhost|127.0.0.1)$/.test(location.hostname)?location.origin+'/notify':'https://house-edge-notify.onrender.com';
+function paintNotifyBtn(){const b=$('#notifyInstall');if(!b)return;let d=false;try{d=localStorage.getItem('he.nInstalled')==='1';}catch(e){}
+  b.textContent=d?'✅ 알리미 설치됨 · 열기':'📲 알리미 앱 다운로드';const n=$('#notifyInstallNote');if(n&&d)n.innerHTML='이 기기에 알리미 앱을 설치했습니다. 컴퓨터는 <b>시작 메뉴</b>, 폰·탭은 <b>홈 화면</b>의 <b>HE 알리미</b>로 여세요. <a href="#" id="notifyReset" style="color:var(--mute)">지웠다면 다시 설치</a>';
+  const r=$('#notifyReset');if(r)r.onclick=e=>{e.preventDefault();try{localStorage.removeItem('he.nInstalled');}catch(x){}location.reload();};}
 $('#notifyInstall').addEventListener('click',async()=>{
   const url=NOTIFY_URL+(NOTIFY_URL.endsWith('/notify')?'':'/')+'?install=1';
+  let done=false;try{done=localStorage.getItem('he.nInstalled')==='1';}catch(e){}
+  if(done){const w=window.open(NOTIFY_URL+'/','_blank');if(!w)location.href=NOTIFY_URL+'/';return;}
   // 최신 크롬·엣지: 콘솔에서 바로 알리미 앱 설치 창을 띄운다
-  if(navigator.install&&!NOTIFY_URL.endsWith('/notify')){try{await navigator.install(NOTIFY_URL+'/',NOTIFY_URL+'/');toast('알리미 앱을 설치했습니다. 바탕 화면·홈 화면의 HE 알리미 아이콘으로 여세요.');return;}catch(e){}}
+  if(navigator.install&&!NOTIFY_URL.endsWith('/notify')){try{await navigator.install(NOTIFY_URL+'/',NOTIFY_URL+'/');toast('알리미 앱을 설치했습니다. 시작 메뉴·홈 화면의 HE 알리미로 여세요.');try{localStorage.setItem('he.nInstalled','1');}catch(e){}paintNotifyBtn();return;}catch(e){}}
   // 안 되면 진짜 브라우저에서 알리미 사이트를 연다 (거기서 [앱으로 설치])
   const android=/android/i.test(navigator.userAgent),inApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(android&&inApp){
@@ -832,7 +837,7 @@ $('#notifyInstall').addEventListener('click',async()=>{
   if(android){location.href=url;return;}
   const w=window.open(url,'_blank');if(!w)location.href=url;});
 (function(){const n=$('#notifyInstallNote');if(!n)return;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  if(ios)n.innerHTML='아이폰: 열린 화면에서 사파리 <b>공유 버튼</b> → <b>홈 화면에 추가</b>. 하우스 엣지 앱 안에서 눌렀다면 사파리에서 이 사이트를 열고 눌러 주세요.';})();
+  if(ios)n.innerHTML='아이폰: 열린 화면에서 사파리 <b>공유 버튼</b> → <b>홈 화면에 추가</b>. 하우스 엣지 앱 안에서 눌렀다면 사파리에서 이 사이트를 열고 눌러 주세요.';})(); paintNotifyBtn();
 
 /* ---------- 양옆 광고 배너 (가짜 도박 사이트·대출소) ---------- */
 const AD_LENDERS={
