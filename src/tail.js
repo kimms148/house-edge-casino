@@ -727,3 +727,23 @@ function paintBkAdm(){const el=$('#bkAdm');if(!el)return;const wait=BKLIST.filte
     (b.st==='wait'?'<div style="display:flex;gap:6px;margin-top:5px"><button class="btn primary" data-bk="bkok" data-id="'+b.id+'">받아들이기</button><button class="btn" data-bk="bkno" data-id="'+b.id+'">거절</button></div>':'<div class="hint">'+(b.st==='ok'?'받아들임 (빚 '+fmt(b.cleared||0)+' 없앰, '+fmt(b.lost||0)+' 압류)':'거절함')+'</div>')+'</div>';
   el.innerHTML=BKLIST.length?wait.concat(BKLIST.filter(b=>b.st!=='wait').slice(0,8)).map(row).join(''):'<span class="hint" style="color:var(--smute)">신청이 없습니다.</span>';}
 document.addEventListener('click',e=>{if(!S.admin)return;const b=e.target.closest('[data-bk]');if(!b)return;if(b.dataset.bk==='bkok'&&!confirm('파산을 받아들이면 이 학생의 빚을 모두 없애고, 보유 포인트를 0으로, 신용 점수를 0점으로 만듭니다. 진행할까요?'))return;svSend({t:'adm',op:b.dataset.bk,id:b.dataset.id});});
+
+/* ---------- DB 백업 · 복원 ---------- */
+var DBINFO=null;
+function paintDbInfo(){const el=$('#dbInfo');if(!el||!DBINFO)return;const d=DBINFO;
+  const fmt=t=>{const x=new Date(t);return x.getFullYear()+'.'+(x.getMonth()+1)+'.'+x.getDate()+' '+String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0');};
+  let h='저장소: <b>'+esc(d.kind==='postgres'?'Postgres DB':d.kind)+'</b> · 학생 '+d.users+'명<br>';
+  if(d.expires){const warn=d.left!=null&&d.left<=7;h+='DB 만료일: <b'+(warn?' style="color:var(--bad,#e5484d)"':'')+'>'+esc(d.expires)+(d.left!=null?' ('+(d.left<=0?'만료됨':'D-'+d.left)+')':'')+'</b><br>';}
+  else if(d.kind!=='postgres')h+='<b style="color:var(--bad,#e5484d)">DB에 연결되지 않았습니다. 서버를 다시 켜면 데이터가 사라질 수 있으니 백업을 받아 두세요.</b><br>';
+  h+='마지막 백업: '+(d.lastBackup?'<b>'+fmt(d.lastBackup)+'</b>':'<b>없음</b>');el.innerHTML=h;}
+async function bkFetch(url,body){const r=await fetch(url,{method:'POST',headers:{authorization:'Bearer '+(LS.get('he.token','')||'')},body:body||''});return r;}
+$('#bkDown').addEventListener('click',async()=>{const b=$('#bkDown');b.disabled=true;
+  try{const r=await bkFetch('/api/backup');if(!r.ok){let msg='백업에 실패했습니다.';try{msg=(await r.json()).msg||msg}catch(e){}toast(msg);return;}
+    const cd=r.headers.get('content-disposition')||'';const name=(cd.match(/filename="([^"]+)"/)||[])[1]||'house-edge-backup.json';
+    const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    toast('백업 파일을 받았습니다: '+name);}catch(e){toast('백업에 실패했습니다. 인터넷 연결을 확인하세요.');}finally{b.disabled=false;}});
+$('#bkUp').addEventListener('click',()=>{$('#bkFile').value='';$('#bkFile').click();});
+$('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  let info='';try{const j=JSON.parse(await f.text());if(j.app!=='house-edge')throw 0;const x=new Date(j.at);info='\n\n파일: '+f.name+'\n백업 시각: '+x.toLocaleString()+'\n학생 '+Object.keys(j.users||{}).length+'명';}catch(err){toast('하우스 엣지 백업 파일이 아닙니다.');return;}
+  if(!confirm('이 백업으로 복원할까요?'+info+'\n\n지금 서버의 학생 · 포인트 · 기록이 모두 이 파일 내용으로 바뀝니다. 접속 중인 학생은 로그아웃됩니다.'))return;
+  const b=$('#bkUp');b.disabled=true;try{const r=await bkFetch('/api/restore',f);let j={};try{j=await r.json()}catch(err){}toast(j.msg||(r.ok?'복원했습니다.':'복원에 실패했습니다.'));}catch(err){toast('복원에 실패했습니다. 인터넷 연결을 확인하세요.');}finally{b.disabled=false;}});

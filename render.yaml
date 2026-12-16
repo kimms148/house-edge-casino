@@ -19,3 +19,6 @@ services:
         fromDatabase:
           name: house-edge-db2
           property: connectionString
+      # 무료 DB 만료일. 새 DB를 만들면 이 날짜도 바꾼다. (7·3·1일 전에 알리미로 알림)
+      - key: DB_EXPIRES
+        value: "2027-01-15"

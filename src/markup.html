@@ -192,6 +192,16 @@
           </div>
         </div>
         <div class="abox">
+          <h3>💾 데이터 백업</h3>
+          <div id="dbInfo" class="hint" style="margin-bottom:8px;line-height:1.6">불러오는 중…</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn primary" id="bkDown">백업 파일 받기</button>
+            <button class="btn" id="bkUp">백업 파일로 복원</button>
+            <input type="file" id="bkFile" accept=".json,application/json" hidden>
+          </div>
+          <div class="hint" style="margin-top:8px">학생 계정 · 포인트 · 대출 · 기록 · 건의 · 조작 설정을 한 파일로 받습니다. 무료 DB가 만료되기 전에 받아 두고, 새 DB를 연결한 뒤 복원하면 그대로 돌아옵니다. 관리자 비밀번호와 알리미 기기 등록은 파일에 넣지 않습니다.</div>
+        </div>
+        <div class="abox">
           <h3>파산 신청 <span id="bkAdmCnt" class="hint"></span></h3>
           <div id="bkAdm" style="display:grid;gap:6px;font-size:12.5px"><span class="hint" style="color:var(--smute)">신청이 없습니다.</span></div>
         </div>

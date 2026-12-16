@@ -55,7 +55,7 @@ const server = http.createServer((req, res) => {
     res.end(page()); return;
   }
   if (url === '/notify-qr.svg') {
-    const host = /^[w.-]+(:d+)?$/.test(req.headers.host || '') ? req.headers.host : 'house-edge-casino.onrender.com';
+    const host = /^[\w.-]+(:\d+)?$/.test(req.headers.host || '') ? req.headers.host : 'house-edge-casino.onrender.com';
     const proto = /^(localhost|127.0.0.1)(:|$)/.test(host) ? 'http' : 'https';
     require('qrcode').toString(proto + '://' + host + '/notify', { type: 'svg', margin: 1, color: { dark: '#110c0d', light: '#ffffff' } }, (err, svg) => {
       if (err) { res.writeHead(500); res.end(); return; }
@@ -70,6 +70,7 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (url === '/api/backup' || url === '/api/restore') { backupRoute(req, res, url); return; }
   if (url === '/admin' || url === '/admin/') { res.writeHead(302, { location: '/' }); res.end(); return; }
   if (STATIC[url]) {
     const [file, type] = STATIC[url];
@@ -301,6 +302,68 @@ function notifyAdmins(title, body, tag) {
   });
 }
 
+/* ---------- DB 백업 · 복원 · 만료 알림 ---------- */
+// 백업에 넣지 않는 것: 관리자 로그인 기록·비밀번호, 알림 키·기기. 복원해도 지금 서버의 값을 그대로 둔다.
+const KEEP_META = ['adminSessions', 'adminPw', 'vapid', 'pushSubs', 'lastBackup', 'expWarned'];
+const DB_EXPIRES = process.env.DB_EXPIRES || '2027-01-15';
+function daysLeft() { const t = Date.parse(DB_EXPIRES + 'T00:00:00+09:00'); return isNaN(t) ? null : Math.ceil((t - Date.now()) / 86400000); }
+function dbInfo() { return { t: 'dbinfo', kind: store.kind, expires: store.kind === 'postgres' ? DB_EXPIRES : '', left: store.kind === 'postgres' ? daysLeft() : null, lastBackup: DB.meta.lastBackup || 0, users: Object.keys(DB.users).length }; }
+function pushDbInfo() { const m = dbInfo(); for (const c of admins()) send(c, m); }
+function makeBackup() {
+  const meta = {}; for (const [k, v] of Object.entries(DB.meta)) if (!KEEP_META.includes(k) && v != null) meta[k] = v;
+  return { app: 'house-edge', v: 1, at: Date.now(), users: DB.users, mail: DB.mail, meta };
+}
+function restoreBackup(b) {
+  if (!b || b.app !== 'house-edge' || typeof b.users !== 'object' || typeof b.mail !== 'object' || typeof b.meta !== 'object' || !b.users || !b.mail || !b.meta) throw new Error('하우스 엣지 백업 파일이 아닙니다.');
+  for (const u of Object.values(b.users)) if (!u || typeof u.sid !== 'string') throw new Error('백업 파일의 학생 정보가 망가져 있습니다.');
+  for (const sid of Object.keys(DB.users)) if (!b.users[sid]) store.deleteUser(sid);
+  for (const id of Object.keys(DB.mail)) if (!b.mail[id]) store.deleteMail(id);
+  for (const k of Object.keys(DB.meta)) if (!KEEP_META.includes(k) && !(k in b.meta)) store.saveMeta(k, null);
+  const keep = {}; for (const k of KEEP_META) if (DB.meta[k] != null) keep[k] = DB.meta[k];
+  DB.users = {}; for (const u of Object.values(b.users)) DB.users[u.sid] = u;
+  DB.mail = Object.assign({}, b.mail);
+  DB.meta = {}; for (const [k, v] of Object.entries(b.meta)) if (!KEEP_META.includes(k) && v != null) DB.meta[k] = v;
+  Object.assign(DB.meta, keep);
+  normalizeDB();
+  for (const u of Object.values(DB.users)) store.saveUser(u);
+  for (const mm of Object.values(DB.mail)) store.saveMail(mm);
+  for (const [k, v] of Object.entries(DB.meta)) if (!KEEP_META.includes(k)) store.saveMeta(k, v);
+  for (const [h, p] of tokens) if (p.sid) tokens.delete(h);
+  for (const o of conns) if (o.sid) { send(o, { t: 'kicked' }); o.sid = null; }
+  for (const o of conns) send(o, { t: 'stable', stable: DB.meta.stable });
+  for (const c of admins()) { send(c, usersMsg()); send(c, { t: 'mail', list: mailList() }); send(c, { t: 'chats', chats: chatsForAdmin() }); send(c, { t: 'settings', settings: settings() }); send(c, noticesMsg()); send(c, bkMsg()); }
+  scheduleUsers(); scheduleRank(); pushDbInfo();
+  return Object.keys(DB.users).length;
+}
+function backupRoute(req, res, url) {
+  const out = (code, obj, extra) => { res.writeHead(code, Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, extra || {})); res.end(typeof obj === 'string' ? obj : JSON.stringify(obj)); };
+  if (req.method !== 'POST') return out(405, { ok: false, msg: 'POST 만 됩니다.' });
+  const p = resolveToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+  if (!p || !p.admin) return out(403, { ok: false, msg: '관리자만 쓸 수 있습니다.' });
+  if (url === '/api/backup') {
+    const body = JSON.stringify(makeBackup());
+    DB.meta.lastBackup = Date.now(); store.saveMeta('lastBackup', DB.meta.lastBackup); pushDbInfo();
+    const d = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+    return out(200, body, { 'content-disposition': 'attachment; filename="house-edge-backup-' + d + '.json"' });
+  }
+  const chunks = []; let size = 0, dead = false;
+  req.on('data', ch => { if (dead) return; size += ch.length; if (size > 30 * 1024 * 1024) { dead = true; out(413, { ok: false, msg: '파일이 너무 큽니다 (30MB 이하).' }); req.destroy(); return; } chunks.push(ch); });
+  req.on('end', () => {
+    if (dead) return;
+    let b; try { b = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return out(400, { ok: false, msg: 'JSON 파일을 읽지 못했습니다.' }); }
+    try { const n = restoreBackup(b); console.log('[backup] 복원 완료, 학생', n); out(200, { ok: true, msg: '복원했습니다. 학생 ' + n + '명의 데이터가 돌아왔습니다.' }); }
+    catch (e) { out(400, { ok: false, msg: e.message }); }
+  });
+}
+function checkExpiry() {
+  if (store.kind !== 'postgres') return;
+  const left = daysLeft(); if (left == null || left > 7) return;
+  const step = left <= 1 ? 1 : left <= 3 ? 3 : 7, key = DB_EXPIRES + ':' + step;
+  const warned = DB.meta.expWarned || []; if (warned.includes(key)) return;
+  DB.meta.expWarned = warned.concat([key]).slice(-10); store.saveMeta('expWarned', DB.meta.expWarned);
+  notifyAdmins('DB 만료 ' + (left <= 0 ? '오늘' : 'D-' + left), '무료 DB가 ' + DB_EXPIRES + '에 만료됩니다. 관리자 콘솔 → 데이터 백업에서 백업 파일을 받아 두세요.', 'dbexp');
+}
+
 // ranking: 반별 학생 순위 + 반 평균 수익률 순위
 function rankData(forAdmin) {
   const byClass = {};
@@ -474,7 +537,7 @@ function ensurePractice() {
 
 function login(c, payload) {
   c.admin = !!payload.admin; c.sid = payload.sid || null;
-  if (c.admin) { send(c, usersMsg()); send(c, { t: 'mail', list: mailList() }); send(c, { t: 'chats', chats: chatsForAdmin() }); send(c, { t: 'settings', settings: settings() }); send(c, noticesMsg()); send(c, bkMsg()); const v = vapid(); if (v) send(c, { t: 'vapid', key: v.publicKey }); }
+  if (c.admin) { send(c, usersMsg()); send(c, { t: 'mail', list: mailList() }); send(c, { t: 'chats', chats: chatsForAdmin() }); send(c, { t: 'settings', settings: settings() }); send(c, noticesMsg()); send(c, bkMsg()); const v = vapid(); if (v) send(c, { t: 'vapid', key: v.publicKey }); send(c, dbInfo()); }
   else if (c.sid && DB.users[c.sid]) {
     const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices() }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
     if (lu.inbox && lu.inbox.length) { const l = lu.inbox; lu.inbox = []; store.saveUser(lu); l.forEach((x, i) => setTimeout(() => pushBal(lu.sid, x), 900 + i * 3800)); }
@@ -882,6 +945,12 @@ setInterval(() => {
 
 (async () => {
   DB = await store.load();
+  normalizeDB();
+  server.listen(PORT, () => console.log(`house-edge listening on :${PORT} (storage: ${store.kind}, users: ${Object.keys(DB.users).length})`));
+  setTimeout(checkExpiry, 30000); setInterval(checkExpiry, 3600000);
+})().catch(e => { console.error(e); process.exit(1); });
+
+function normalizeDB() {
   DB.users = DB.users || {}; DB.mail = DB.mail || {}; DB.meta = DB.meta || {};
   { const cfg = DB.meta.cfg; if (cfg && !cfg.rel) { const base = { coin: 50, oddeven: 50, rps: 33 };
       const conv = (g, v) => g === 'roulette' ? 0 : g in base ? Math.round((+v || 0) - base[g]) : v;
@@ -894,7 +963,6 @@ setInterval(() => {
     u.stats = Object.assign(newStats(), u.stats || {}); u.hist = u.hist || []; if (u.pending) abandonRound(u);
     if (u.roomStake > 0) { u.bal += u.roomStake; u.roomStake = 0; store.saveUser(u); } }
   ensurePractice();
-  server.listen(PORT, () => console.log(`house-edge listening on :${PORT} (storage: ${store.kind}, users: ${Object.keys(DB.users).length})`));
-})().catch(e => { console.error(e); process.exit(1); });
+}
 
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { try { await store.close(); } catch (e) {} process.exit(0); });
