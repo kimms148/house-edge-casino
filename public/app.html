@@ -2882,7 +2882,7 @@ $('#notifyInstall').addEventListener('click',async()=>{
   const url=location.origin+'/notify?install=1';
   // 1) 최신 크롬·엣지: 콘솔에서 바로 알리미를 설치한다 (설치 창이 뜨고 [설치]만 누르면 됨)
   if(navigator.install){try{await navigator.install(location.origin+'/notify',location.origin+'/notify');toast('알리미 앱을 설치했습니다. 바탕 화면·홈 화면의 HE 알리미 아이콘으로 여세요.');return;}
-    catch(e){if(e&&e.name==='AbortError'){toast('설치를 취소했습니다');return;}}}
+    catch(e){toast('바로 설치하지 못해 알리미 설치 화면을 엽니다');}}
   // 2) 안 되면 브라우저에서 알리미 설치 화면을 연다. 설치된 하우스 엣지 앱(안드로이드) 안이면 브라우저로 넘긴다.
   const inApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(inApp&&/android/i.test(navigator.userAgent)){location.href='intent://'+location.host+'/notify?install=1#Intent;scheme=https;S.browser_fallback_url='+encodeURIComponent(url)+';end';return;}
