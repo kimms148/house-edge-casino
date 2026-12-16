@@ -473,7 +473,7 @@ setInterval(() => { for (const c of conns) if (c.sid && DB.users[c.sid]) dailyCh
 function reportRoute(req, res) {
   if (req.method !== 'POST') { res.writeHead(405); res.end(); return; }
   const p = resolveToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
-  if (!p || !p.admin) { res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ ok: false, msg: '관리자만 쓸 수 있습니다.' })); return; }
+  if (!p || !p.admin || adminRole(p.aid) !== 'master') { res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ ok: false, msg: 'master 계정만 쓸 수 있습니다.' })); return; }
   const GN = { coin: '동전', rps: '가위바위보', horse: '경마', snail: '달팽이', oddeven: '홀짝', baccarat: '바카라', slot: '슬롯', crash: '크래시', blackjack: '블랙잭', roulette: '룰렛' };
   const head = ['학번', '이름', '닉네임', '학년', '반', '번호', '시작 포인트', '보유 포인트', '남은 빚', '순자산', '수익률(%)', '판 수', '이긴 판', '승률(%)', '총 베팅', '게임 손익', '조작된 판', '조작으로 달라진 금액', '대출 횟수', '빌린 원금 합계', '연체 횟수', '파산', '신용 점수', '출석 일수', '출석 보너스 합계', '캐시백 합계', '받은 독촉 메시지']
     .concat(GAMES.map(g => (GN[g] || g) + ' 손익'));

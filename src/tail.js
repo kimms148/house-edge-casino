@@ -919,7 +919,7 @@ setInterval(adsPaint,1000);window.addEventListener('resize',adsPaint);
 function paintRole(){const r=S.role||'master',a=S.aid||'master';
   document.body.classList.toggle('role-manager',r==='manager');
   $('#whoText').innerHTML='<b>'+esc(a)+'</b> <span class="role-tag '+r+'">'+(r==='master'?'MASTER':'MANAGER')+'</span>';
-  const n=$('#roleNote');if(n){n.hidden=r==='master';n.innerHTML='<b>'+esc(a)+'</b> 계정은 <b>게임 확률 조작</b>, 가입 승인, 1:1 메시지·건의함만 쓸 수 있습니다. 포인트·계정·대출·파산·운영 설정·공지·백업은 master 계정만 바꿀 수 있습니다.';}}
+  const n=$('#roleNote');if(n){n.hidden=r==='master';n.innerHTML='<b>'+esc(a)+'</b> 계정은 <b>게임 확률 조작</b>, 가입 승인, 1:1 메시지·건의함만 쓸 수 있습니다. 포인트·계정·대출·파산·운영 설정·공지·백업·결과 내보내기·알리미 앱은 master 계정만 바꿀 수 있습니다.';}}
 function paintAdminsOnline(list){const el=$('#admOnline');if(!el)return;
   if(!list.length){el.innerHTML='<span class="hint">아무도 없습니다.</span>';return;}
   el.innerHTML=list.map(x=>{const me=x.aid===S.aid,mins=Math.max(0,Math.round((Date.now()-x.since)/60000));
