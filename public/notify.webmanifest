@@ -5,7 +5,7 @@
   "description": "파산 신청 · 가입 신청 · 대출 현황 알림 (관리자 전용)",
   "lang": "ko",
   "start_url": "/notify",
-  "scope": "/notify",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#110c0d",

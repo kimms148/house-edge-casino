@@ -811,3 +811,21 @@ const _syncOps=syncOps;syncOps=function(){_syncOps();if(!SETTINGS)return;
   const t=$('#opTicker');if(t)t.checked=SETTINGS.ticker!==false;const d=$('#opDun');if(d)d.checked=SETTINGS.dun!==false;
   const dl=$('#opDaily');if(dl&&dl!==document.activeElement)dl.value=SETTINGS.daily==null?1000:SETTINGS.daily;
   const cs=$('#opCash');if(cs&&cs!==document.activeElement)cs.value=SETTINGS.cashback==null?10:SETTINGS.cashback;};
+
+/* ---------- 관리자 콘솔: 알리미 앱 바로 설치 ----------
+   관리자로 들어오면 이 화면의 앱 정보(manifest)를 알리미 것으로 바꿔 둔다.
+   그러면 브라우저가 "알리미 설치" 준비를 해 두고, 다운로드 버튼을 누르는 순간 설치 창이 바로 뜬다. */
+let notifyEvt=null;
+const mfLink=document.querySelector('link[rel=manifest]');
+function useNotifyManifest(on){if(!mfLink)return;const want=on?'/notify.webmanifest':'/manifest.webmanifest';if(mfLink.getAttribute('href')!==want){mfLink.setAttribute('href',want);if(!on)notifyEvt=null;}paintNotifyInstall();}
+window.addEventListener('beforeinstallprompt',e=>{if(S.admin&&mfLink&&mfLink.getAttribute('href')==='/notify.webmanifest'){e.preventDefault();notifyEvt=e;paintNotifyInstall();}});
+window.addEventListener('appinstalled',()=>{if(S.admin){notifyEvt=null;const n=$('#notifyInstallNote');if(n)n.innerHTML='✅ 알리미 앱을 설치했습니다. 홈 화면(바탕 화면)의 <b>HE 알리미</b> 아이콘으로 여세요.';}});
+function paintNotifyInstall(){const n=$('#notifyInstallNote');if(!n)return;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  n.innerHTML=notifyEvt?'<span style="color:var(--win)">● 설치 준비 완료</span>':ios?'아이폰은 애플이 웹에서 바로 설치하는 것을 막아 두었습니다. 버튼을 누르면 설치 방법이 나옵니다.':'';}
+$('#notifyInstall').addEventListener('click',async()=>{
+  if(notifyEvt){const e=notifyEvt;notifyEvt=null;e.prompt();try{const r=await e.userChoice;if(r&&r.outcome==='accepted')toast('알리미 앱을 설치하는 중입니다');else toast('설치를 취소했습니다');}catch(x){}paintNotifyInstall();return;}
+  window.open('/notify?install=1','_blank','noopener');});
+const _enterAdmin2=enterAdmin;enterAdmin=function(){_enterAdmin2();useNotifyManifest(true);};
+const _enterPlayer2=enterPlayer;enterPlayer=function(a,b){_enterPlayer2(a,b);useNotifyManifest(false);};
+const _doLogout2=doLogout;doLogout=function(l){_doLogout2(l);useNotifyManifest(false);};
