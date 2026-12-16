@@ -145,6 +145,9 @@ function onServer(m){
     case 'notice':NQ=m.list||[];if(m.all)NALL=m.all;noticePump();paintNoticeBtn();break;
     case 'typing':if(S.admin)chatTyping(m.sid);break;
     case 'rooms':onRooms(m);break;
+    case 'bk':if(S.admin){BKLIST=m.list||[];paintBkAdm();}break;
+    case 'bkme':BKME=m.mine||null;paintBk();break;
+    case 'loanok':toast(m.msg);break;
     case 'roomerr':toast(m.msg);break;
     case 'notices':if(S.admin){NOTICES=m.list||[];renderNotices();}break;
     case 'autherr':{const el=m.where==='signup'?$('#suErr'):$('#liErr');el.textContent=m.msg;break;}

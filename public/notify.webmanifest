@@ -1,0 +1,33 @@
+{
+  "id": "/notify",
+  "name": "하우스 엣지 알리미 (관리자)",
+  "short_name": "HE 알리미",
+  "description": "파산 신청 · 가입 신청 · 대출 현황 알림 (관리자 전용)",
+  "lang": "ko",
+  "start_url": "/notify",
+  "scope": "/notify",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#110c0d",
+  "theme_color": "#1a1214",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

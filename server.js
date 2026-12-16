@@ -41,6 +41,7 @@ page();
 const STATIC = {
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
+  '/notify.webmanifest': ['notify.webmanifest', 'application/manifest+json'],
   '/favicon.ico': ['icons/favicon-32.png', 'image/png'],
 };
 for (const f of ['icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']) STATIC['/icons/' + f] = ['icons/' + f, 'image/png'];
@@ -52,6 +53,13 @@ const server = http.createServer((req, res) => {
   if (url === '/' || url === '/index.html') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
     res.end(page()); return;
+  }
+  if (url === '/notify' || url === '/notify/') {
+    fs.readFile(path.join(__dirname, 'public', 'notify.html'), (err, buf) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }); res.end(buf);
+    });
+    return;
   }
   if (url === '/admin' || url === '/admin/') { res.writeHead(302, { location: '/' }); res.end(); return; }
   if (STATIC[url]) {
@@ -163,7 +171,7 @@ function addCredit(u, d, why) { const b = creditOf(u); u.credit = Math.max(0, Ma
 // A등급은 한도 1.5배
 const limitMult = u => creditOf(u) >= 75 ? 1.5 : 1;
 // 24시간을 넘긴 대출은 한 번씩 연체로 기록한다
-function checkLate(u) { let ch = false; for (const [k, l] of Object.entries(u.loanBy || {})) if (l && !l.late && Date.now() - l.at > LOAN_TERM) { l.late = true; addCredit(u, -25, LENDER[k].name + ' 연체'); ch = true; } if (ch) store.saveUser(u); return ch; }
+function checkLate(u) { let ch = false; for (const [k, l] of Object.entries(u.loanBy || {})) if (l && !l.late && Date.now() - l.at > LOAN_TERM) { l.late = true; addCredit(u, -25, LENDER[k].name + ' 연체'); ch = true; notifyAdmins('대출 연체', disp(u) + ' (' + u.sid + ') · ' + LENDER[k].name + ' 빚 ' + debtOne(l).toLocaleString() + 'P가 24시간을 넘겼습니다.', 'late-' + u.sid + '-' + k); } if (ch) store.saveUser(u); return ch; }
 // 대출 하나를 닫는다 (직접 상환 또는 자동 상환으로 다 갚음)
 function closeLoan(u, k, extraPaid) {
   const ln = u.loanBy[k]; const recs = (u.loans || []).filter(x => lenderOf(x) === k && x.at >= ln.at && !x.repaidAt && !x.forgivenAt);
@@ -260,6 +268,30 @@ function adminPush(u, extra) {
   if (userConns(u.sid).length) return pushBal(u.sid, extra);
   u.inbox = (u.inbox || []).concat([extra]).slice(-5);
 }
+/* ---------- 파산 신청 ---------- */
+const bkList = () => (DB.meta.bk = Array.isArray(DB.meta.bk) ? DB.meta.bk : []);
+const bkMine = sid => { const l = bkList().filter(b => b.sid === sid); return l.length ? l[l.length - 1] : null; };
+function bkView(b) { const u = DB.users[b.sid]; return Object.assign({}, b, { name: u ? u.name : b.name, grade: u ? u.grade : 0, cls: u ? u.cls : 0, num: u ? u.num : 0, nowDebt: u ? debtOf(u) : 0, nowBal: u ? u.bal : 0 }); }
+const bkMsg = () => ({ t: 'bk', list: bkList().slice(-60).reverse().map(bkView) });
+function pushBk(sid) { const m = bkMsg(); for (const c of admins()) send(c, m); if (sid) { const mine = bkMine(sid); for (const c of userConns(sid)) send(c, { t: 'bkme', mine }); } }
+
+/* ---------- 관리자 알리미: 웹 푸시 ---------- */
+let webpush = null; try { webpush = require('web-push'); } catch (e) { console.error('[push] web-push 없음'); }
+function vapid() {
+  if (!webpush) return null;
+  if (!DB.meta.vapid) { DB.meta.vapid = webpush.generateVAPIDKeys(); store.saveMeta('vapid', DB.meta.vapid); }
+  return DB.meta.vapid;
+}
+function notifyAdmins(title, body, tag) {
+  const v = vapid(); const subs = DB.meta.pushSubs || []; if (!v || !subs.length) return;
+  webpush.setVapidDetails('https://house-edge-casino.onrender.com', v.publicKey, v.privateKey);
+  const data = JSON.stringify({ title, body, tag: tag || 'he', url: '/notify' });
+  for (const sub of subs.slice()) webpush.sendNotification(sub, data, { TTL: 3600 }).catch(e => {
+    if (e.statusCode === 404 || e.statusCode === 410) { DB.meta.pushSubs = (DB.meta.pushSubs || []).filter(x => x.endpoint !== sub.endpoint); store.saveMeta('pushSubs', DB.meta.pushSubs); }
+    else console.error('[push]', e.statusCode || '', e.message);
+  });
+}
+
 // ranking: 반별 학생 순위 + 반 평균 수익률 순위
 function rankData(forAdmin) {
   const byClass = {};
@@ -433,9 +465,9 @@ function ensurePractice() {
 
 function login(c, payload) {
   c.admin = !!payload.admin; c.sid = payload.sid || null;
-  if (c.admin) { send(c, usersMsg()); send(c, { t: 'mail', list: mailList() }); send(c, { t: 'chats', chats: chatsForAdmin() }); send(c, { t: 'settings', settings: settings() }); send(c, noticesMsg()); }
+  if (c.admin) { send(c, usersMsg()); send(c, { t: 'mail', list: mailList() }); send(c, { t: 'chats', chats: chatsForAdmin() }); send(c, { t: 'settings', settings: settings() }); send(c, noticesMsg()); send(c, bkMsg()); const v = vapid(); if (v) send(c, { t: 'vapid', key: v.publicKey }); }
   else if (c.sid && DB.users[c.sid]) {
-    const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices() });
+    const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices() }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
     if (lu.inbox && lu.inbox.length) { const l = lu.inbox; lu.inbox = []; store.saveUser(lu); l.forEach((x, i) => setTimeout(() => pushBal(lu.sid, x), 900 + i * 3800)); }
   }
   send(c, rankData(c.admin)); send(c, roomsMsg(c.admin));
@@ -475,7 +507,7 @@ wss.on('connection', ws => {
         const inviter = typeof m.ref === 'string' && m.ref.length <= 20 ? byInv(m.ref) : null; if (inviter) nu.ref = inviter.sid;
         DB.users[sid] = nu; store.saveUser(nu); c.waitSid = sid;
         send(c, { t: 'signupwait', msg: '가입 요청을 보냈습니다. 관리자가 승인하면 로그인할 수 있습니다.' });
-        const note = { t: 'reqnew', name: nu.name, sid }; for (const o of admins()) send(o, note);
+        const note = { t: 'reqnew', name: nu.name, sid }; for (const o of admins()) send(o, note); notifyAdmins('가입 신청', nu.name + ' (' + sid + ') 학생이 가입을 신청했습니다.', 'req-' + sid);
         scheduleUsers();
         break;
       }
@@ -643,6 +675,20 @@ wss.on('connection', ws => {
         store.saveUser(u); pushBal(u.sid, { loanMsg: cur ? L.name + '에서 ' + amount.toLocaleString() + 'P를 더 빌렸습니다. 이곳 빚 전체의 이자가 시간당 ' + Math.round(rate * 100) + '%가 되었고, 기한은 그대로입니다.' : L.name + '에서 ' + amount.toLocaleString() + 'P를 빌렸습니다. 24시간 안에 쓸 수 있고, 이자는 시간당 ' + Math.round(rate * 100) + '%입니다.' }); scheduleUsers(); scheduleRank();
         break;
       }
+      case 'bankrupt': {
+        if (!u || u.practice) return;
+        const mine = bkMine(u.sid);
+        if (mine && mine.st === 'wait') return send(c, { t: 'loanerr', msg: '이미 파산을 신청했습니다. 관리자가 결정할 때까지 기다리세요.' });
+        if (!activeLoans(u).length) return send(c, { t: 'loanerr', msg: '갚을 빚이 없으면 파산을 신청할 수 없습니다.' });
+        if (u.pending) return send(c, { t: 'loanerr', msg: '판이 끝난 뒤에 신청할 수 있습니다.' });
+        const reason = String(m.reason || '').trim().slice(0, 300);
+        const b = { id: crypto.randomBytes(5).toString('hex'), sid: u.sid, name: u.name, at: Date.now(), reason, debt: debtOf(u), bal: u.bal, st: 'wait' };
+        bkList().push(b); DB.meta.bk = bkList().slice(-200); store.saveMeta('bk', DB.meta.bk);
+        logEv(u, 'admin', '파산 신청 (빚 ' + b.debt.toLocaleString() + 'P)', 0); store.saveUser(u);
+        pushBk(u.sid); send(c, { t: 'loanok', msg: '파산을 신청했습니다. 관리자가 받아들이면 빚이 없어지는 대신 남은 돈과 신용 점수를 모두 잃습니다.' });
+        notifyAdmins('파산 신청', disp(u) + ' (' + u.sid + ') · 빚 ' + b.debt.toLocaleString() + 'P, 보유 ' + b.bal.toLocaleString() + 'P' + (reason ? '\n사유: ' + reason : ''), 'bk-' + b.id);
+        break;
+      }
       case 'repay': {
         const L = LENDER[String(m.k || 'gold')]; if (!u || !L || !(u.loanBy || {})[L.k]) return;
         if (u.pending) return send(c, { t: 'loanerr', msg: '판이 끝난 뒤에 갚을 수 있습니다.' });
@@ -739,6 +785,29 @@ wss.on('connection', ws => {
           pushNotices(); return ack(true, '공지를 지웠습니다.');
         }
         if (m.op === 'approveall') { const list = Object.values(DB.users).filter(x => !isApproved(x)); for (const x of list) approve(x); scheduleUsers(); scheduleRank(); return ack(true, list.length ? list.length + '명의 가입을 승인했습니다.' : '기다리는 가입 요청이 없습니다.'); }
+        if (m.op === 'pushsub') { const sub = m.sub; if (!sub || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys) return ack(false, '알림 등록 정보가 올바르지 않습니다.');
+          DB.meta.pushSubs = (DB.meta.pushSubs || []).filter(x => x.endpoint !== sub.endpoint).concat([{ endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh || ''), auth: String(sub.keys.auth || '') } }]).slice(-20);
+          store.saveMeta('pushSubs', DB.meta.pushSubs); return ack(true, '이 기기에서 알림을 받습니다.'); }
+        if (m.op === 'pushunsub') { DB.meta.pushSubs = (DB.meta.pushSubs || []).filter(x => x.endpoint !== m.endpoint); store.saveMeta('pushSubs', DB.meta.pushSubs); return ack(true, '이 기기의 알림을 껐습니다.'); }
+        if (m.op === 'pushtest') { notifyAdmins('알림 시험', '하우스 엣지 알리미가 잘 연결되었습니다.', 'test'); return ack(true, '시험 알림을 보냈습니다.'); }
+        if (m.op === 'bkok' || m.op === 'bkno') {
+          const b = bkList().find(x => x.id === m.id); if (!b) return ack(false, '없는 신청입니다.'); if (b.st !== 'wait') return ack(false, '이미 처리한 신청입니다.');
+          const bu = DB.users[b.sid]; if (!bu) { b.st = 'no'; b.doneAt = Date.now(); store.saveMeta('bk', DB.meta.bk); pushBk(); return ack(false, '탈퇴한 학생입니다.'); }
+          b.st = m.op === 'bkok' ? 'ok' : 'no'; b.doneAt = Date.now();
+          if (b.st === 'ok') {
+            const act = activeLoans(bu), lost = bu.bal, debt = debtOf(bu);
+            for (const l of bu.loans || []) if (!l.repaidAt && !l.forgivenAt && act.some(a => a.at === l.at)) l.forgivenAt = Date.now();
+            bu.loanBy = {}; bu.loan = null; bu.bal = 0; bu.credit = 0; bu.bkCount = (bu.bkCount || 0) + 1;
+            b.lost = lost; b.cleared = debt;
+            logEv(bu, 'admin', '파산 결정: 빚 ' + debt.toLocaleString() + 'P 없앰, 보유 포인트 압류, 신용 0점', -lost);
+            adminPush(bu, { by: 'admin', loanMsg: '파산 신청이 받아들여졌습니다. 빚 ' + debt.toLocaleString() + 'P가 없어졌지만, 남은 ' + lost.toLocaleString() + 'P는 압류되고 신용 점수는 0점이 되었습니다.' });
+          } else {
+            logEv(bu, 'admin', '파산 신청 거절', 0);
+            adminPush(bu, { by: 'admin', loanMsg: '파산 신청이 거절되었습니다. 빚은 그대로 남아 있습니다.' });
+          }
+          store.saveMeta('bk', DB.meta.bk); store.saveUser(bu); pushBk(bu.sid); scheduleUsers(); scheduleRank();
+          return ack(true, bu.name + ' 학생의 파산 신청을 ' + (b.st === 'ok' ? '받아들였습니다.' : '거절했습니다.'));
+        }
         if (!tu) return ack(false, '없는 학생입니다.');
         if (m.op === 'approve') { if (isApproved(tu)) return ack(false, '이미 승인된 학생입니다.'); approve(tu); scheduleUsers(); scheduleRank(); return ack(true, tu.name + ' 학생의 가입을 승인했습니다.'); }
         if (m.op === 'chat') {

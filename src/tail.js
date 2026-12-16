@@ -509,6 +509,7 @@ function borrowForm(L,more){const cr=S.me.credit||{},lmin=cr.min||1000,avail=L.a
           <button class="btn ${more?'':'primary'}" type="button" data-loan="${L.k}" data-rate="${rate}" data-max="${avail}" ${can?'':'disabled'}>${lock?'신용 등급 부족':exp?'만기 지남 · 먼저 갚기':full?'한도를 모두 썼습니다':more?'더 빌리기':'빌리기'}</button>
           <div class="hint">${lock?'지금 등급('+(cr.grade||'B')+')으로는 여기서 빌릴 수 없습니다.':exp?'만기가 지난 대출은 갚아야 더 빌릴 수 있습니다.':full?'이 대출소의 한도('+fmt(L.cap||0)+')를 모두 빌렸습니다.':can?(more?'기한은 처음 빌린 때부터 24시간 그대로입니다.':''):'판이 끝난 뒤에 빌릴 수 있습니다.'}</div>`;}
 function renderLoan(){
+  paintBk();
   const el=$('#loanCard');if(!el||!S.me)return;clearInterval(loanTimer);
   const paint=()=>{
     const Ls=myLenders();const td=totalDebt();
@@ -714,3 +715,19 @@ function paintRaceEnd(){const d=raceDone;if(!d)return;const r=d.r;
 
 /* ---------------- boot ---------------- */
 setBet(S.bet);showGate();svConnect();
+
+/* ---------- 파산 신청 ---------- */
+let BKME=null,BKLIST=[];
+function paintBk(){const el=$('#bkBox');if(!el)return;if(!S.me||S.admin||S.me.practice){el.innerHTML='';return;}
+  const has=typeof activeOf==='function'&&activeOf().length>0,b=BKME;
+  if(b&&b.st==='wait'){el.innerHTML='<div class="bk-card wait"><b>파산 신청 중</b><div class="hint">'+new Date(b.at).toLocaleString('ko-KR')+'에 신청했습니다. 관리자가 결정할 때까지 기다리세요. 그동안 빚과 이자는 그대로 늘어납니다.</div></div>';return;}
+  if(!has){el.innerHTML=b?'<div class="bk-card '+b.st+'"><b>지난 파산 신청: '+(b.st==='ok'?'받아들여짐':'거절됨')+'</b></div>':'';return;}
+  el.innerHTML='<div class="bk-card"><b>파산 신청</b><div class="hint">도저히 갚을 수 없을 때 마지막으로 하는 선택입니다. 관리자가 받아들이면 <b>빚은 모두 없어지지만</b>, 지금 가진 포인트는 <b>모두 압류</b>되고 신용 점수는 <b>0점</b>이 됩니다.</div><textarea id="bkReason" maxlength="300" placeholder="신청 사유 (선택)"></textarea><button class="btn" id="bkGo">파산 신청하기</button></div>'+
+    (b?'<div class="hint" style="margin-top:6px">지난 신청: '+(b.st==='ok'?'받아들여짐':'거절됨')+'</div>':'');
+  $('#bkGo').onclick=()=>{if(!confirm('정말 파산을 신청할까요? 받아들여지면 가진 포인트를 모두 잃고 신용 점수가 0점이 됩니다.'))return;svSend({t:'bankrupt',reason:$('#bkReason').value});};
+}
+function paintBkAdm(){const el=$('#bkAdm');if(!el)return;const wait=BKLIST.filter(b=>b.st==='wait');$('#bkAdmCnt').textContent=wait.length?'대기 '+wait.length+'건':'';
+  const row=b=>'<div style="border:1px solid var(--sline);border-radius:6px;padding:7px 9px"><b class="namebtn" data-log="'+esc(b.sid)+'">'+esc(b.name)+'</b> <span class="hint">'+esc(b.sid)+' · '+new Date(b.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'</span><div>신청 때 빚 '+fmt(b.debt)+' · 보유 '+fmt(b.bal)+(b.st==='wait'?' · 지금 빚 '+fmt(b.nowDebt):'')+'</div>'+(b.reason?'<div class="hint">사유: '+esc(b.reason)+'</div>':'')+
+    (b.st==='wait'?'<div style="display:flex;gap:6px;margin-top:5px"><button class="btn primary" data-bk="bkok" data-id="'+b.id+'">받아들이기</button><button class="btn" data-bk="bkno" data-id="'+b.id+'">거절</button></div>':'<div class="hint">'+(b.st==='ok'?'받아들임 (빚 '+fmt(b.cleared||0)+' 없앰, '+fmt(b.lost||0)+' 압류)':'거절함')+'</div>')+'</div>';
+  el.innerHTML=BKLIST.length?wait.concat(BKLIST.filter(b=>b.st!=='wait').slice(0,8)).map(row).join(''):'<span class="hint" style="color:var(--smute)">신청이 없습니다.</span>';}
+document.addEventListener('click',e=>{if(!S.admin)return;const b=e.target.closest('[data-bk]');if(!b)return;if(b.dataset.bk==='bkok'&&!confirm('파산을 받아들이면 이 학생의 빚을 모두 없애고, 보유 포인트를 0으로, 신용 점수를 0점으로 만듭니다. 진행할까요?'))return;svSend({t:'adm',op:b.dataset.bk,id:b.dataset.id});});

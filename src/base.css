@@ -438,3 +438,8 @@ details.more[open] summary{color:var(--cyan)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.2s!important}}
 .modal .box.manual{align-self:start}
 #noticeCnt{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;line-height:16px;border-radius:8px;background:#c0564b;color:#fff;font-size:10px;text-align:center;padding:0 3px}
+
+.bk-card{margin-top:14px;max-width:760px;border:1px solid #6b2a2a;background:rgba(120,20,20,.12);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
+.bk-card.wait{border-color:#8a6a1a;background:rgba(160,120,20,.12)}
+.bk-card.ok{border-color:#2a6b3a}.bk-card textarea{width:100%;min-height:54px;resize:vertical;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:7px;font:inherit}
+.bk-card .btn{justify-self:start;background:#8a1f1f}
