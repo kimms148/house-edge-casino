@@ -51,6 +51,7 @@
     <div class="who"><span id="whoText"></span><button class="btn" id="logoutBtn" type="button">로그아웃</button></div>
   </div>
 </div></header>
+<div id="ticker" class="ticker" hidden><span class="tk-ic" aria-hidden="true">🔥</span><div class="tk-track" id="tkTrack"></div></div>
 
 <main>
   <section class="view" id="v-lobby" hidden>
@@ -200,6 +201,11 @@
             <input type="file" id="bkFile" accept=".json,application/json" hidden>
           </div>
           <div class="hint" style="margin-top:8px">학생 계정 · 포인트 · 대출 · 기록 · 건의 · 조작 설정을 한 파일로 받습니다. 무료 DB가 만료되기 전에 받아 두고, 새 DB를 연결한 뒤 복원하면 그대로 돌아옵니다. 관리자 비밀번호와 알리미 기기 등록은 파일에 넣지 않습니다.</div>
+        </div>
+        <div class="abox">
+          <h3>📊 결과 내보내기</h3>
+          <div class="hint" style="margin-bottom:8px">학생별 시작·보유 포인트, 수익률, 게임별 손익, 조작된 판 수, 대출·연체·파산, 출석 보너스·캐시백, 받은 독촉 메시지 수를 한 표로 받습니다. 엑셀에서 바로 열립니다.</div>
+          <button class="btn primary" id="reportDown">결과 표 받기 (엑셀)</button>
         </div>
         <div class="abox">
           <h3>파산 신청 <span id="bkAdmCnt" class="hint"></span></h3>

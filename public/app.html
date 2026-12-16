@@ -453,6 +453,45 @@ details.more[open] summary{color:var(--cyan)}
 .notify-dl img{flex:none;background:#fff;border-radius:8px;padding:4px}
 .notify-dl .btn{display:inline-block;text-decoration:none}
 
+/* 당첨 소식 띠 */
+.ticker{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;background:linear-gradient(90deg,#2a0f0c,#1a1208 60%,#2a0f0c);border-bottom:1px solid #5a2a1c;overflow:hidden;font-size:12.5px;color:#e9d9b8}
+.ticker .tk-ic{flex:none;animation:tkPulse 1.2s ease-in-out infinite}
+.tk-track{flex:1;overflow:hidden;white-space:nowrap;position:relative;height:100%}
+.tk-item{position:absolute;top:50%;left:0;transform:translate(100%,-50%);animation:tkSlide .9s cubic-bezier(.2,.9,.3,1) forwards;white-space:nowrap}
+.tk-item b{color:#f3e3c0}.tk-amt{color:#ffd34d;font-family:var(--f-num);font-weight:700}
+.tk-item.big .tk-amt{color:#ff6b4a;text-shadow:0 0 8px rgba(255,120,60,.6)}
+@keyframes tkSlide{0%{transform:translate(100vw,-50%)}100%{transform:translate(0,-50%)}}
+@keyframes tkPulse{50%{transform:scale(1.25)}}
+/* 출석 보너스 */
+.daily-wrap{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(0,0,0,.72);padding:16px;animation:fadeIn .25s}
+.daily-box{width:min(380px,100%);background:linear-gradient(180deg,#2a1f10,#15110b);border:1px solid var(--brass);border-radius:10px;padding:20px 18px;text-align:center;box-shadow:0 0 40px rgba(201,165,96,.35)}
+.daily-eye{font:500 11px var(--f-num);letter-spacing:.2em;color:var(--brass2)}
+.daily-box h3{margin:4px 0 12px;font-size:20px;color:#f3e3c0}
+.daily-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.dd{border:1px solid #4a3b22;border-radius:6px;padding:4px 0;font-size:10px;color:#8a7a5a;display:grid;gap:1px}.dd b{font:500 10px var(--f-num)}
+.dd.on{background:#4a3712;border-color:var(--brass);color:#f3e3c0}.dd.now{box-shadow:0 0 0 2px #ffd34d;animation:tkPulse 1s 3}
+.daily-amt{font:700 34px var(--f-num);color:#ffd34d;text-shadow:0 0 14px rgba(255,200,60,.5);margin:2px 0}.daily-amt.sm{font-size:24px}
+.daily-sub{font-size:12px;color:#c9b894;margin-bottom:12px;line-height:1.5}
+.daily-cash{border-top:1px dashed #4a3b22;padding-top:12px;margin-top:4px;font-size:13px;color:#e9d9b8}
+.daily-box .btn{width:100%;padding:11px;font-size:15px}
+@keyframes fadeIn{from{opacity:0}}
+/* 독촉 메시지 */
+.dun-wrap{position:fixed;inset:0;z-index:320;display:flex;justify-content:center;align-items:flex-start;padding:14px;background:rgba(0,0,0,.45);animation:fadeIn .2s}
+.dun-box{width:min(400px,100%);background:#1d1f24;border:1px solid #3a3d45;border-radius:14px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.6);animation:dunDrop .35s cubic-bezier(.2,1.4,.5,1)}
+.dun-top{display:flex;align-items:center;gap:7px;font-size:13px;color:#e8e8e8}.dun-top small{margin-left:auto;color:#9aa0aa;font-size:11px}
+.dun-text{margin:10px 0 8px;font-size:15px;line-height:1.5;color:#f2f2f2;white-space:pre-wrap}
+.dun-debt{font-size:12.5px;color:#ff8a7a;margin-bottom:10px}.dun-debt b{font-family:var(--f-num)}
+.dun-acts{display:flex;gap:6px}.dun-acts .btn{flex:1}
+.dun-wrap.lv1{align-items:center;background:rgba(0,0,0,.65)}.dun-wrap.lv1 .dun-box{border-color:#b4473e;animation:dunDrop .35s,dunShake .5s .35s 2}
+.dun-wrap.lv1 .dun-text{font-size:17px;font-weight:700}
+.dun-wrap.lv2{align-items:center;background:rgba(120,0,0,.88);animation:fadeIn .2s,dunFlash 1s 3}
+.dun-wrap.lv2 .dun-box{background:#2a0606;border:2px solid #ff3b30;animation:dunShake .45s infinite}
+.dun-wrap.lv2 .dun-text{font-size:19px;font-weight:700;color:#fff}.dun-wrap.lv2 .dun-top{color:#ff6b61}
+.dun-wrap.k-red .dun-text{font-family:var(--f-num)}
+@keyframes dunDrop{from{transform:translateY(-60px);opacity:0}}
+@keyframes dunShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-1deg)}40%{transform:translateX(7px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes dunFlash{50%{background:rgba(200,0,0,.95)}}
+
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
 .coin{width:170px;height:170px;position:relative;transform-style:preserve-3d;transition:transform 1.8s cubic-bezier(.2,.8,.25,1)}
@@ -712,6 +751,7 @@ details.more[open] summary{color:var(--cyan)}
     <div class="who"><span id="whoText"></span><button class="btn" id="logoutBtn" type="button">로그아웃</button></div>
   </div>
 </div></header>
+<div id="ticker" class="ticker" hidden><span class="tk-ic" aria-hidden="true">🔥</span><div class="tk-track" id="tkTrack"></div></div>
 
 <main>
   <section class="view" id="v-lobby" hidden>
@@ -861,6 +901,11 @@ details.more[open] summary{color:var(--cyan)}
             <input type="file" id="bkFile" accept=".json,application/json" hidden>
           </div>
           <div class="hint" style="margin-top:8px">학생 계정 · 포인트 · 대출 · 기록 · 건의 · 조작 설정을 한 파일로 받습니다. 무료 DB가 만료되기 전에 받아 두고, 새 DB를 연결한 뒤 복원하면 그대로 돌아옵니다. 관리자 비밀번호와 알리미 기기 등록은 파일에 넣지 않습니다.</div>
+        </div>
+        <div class="abox">
+          <h3>📊 결과 내보내기</h3>
+          <div class="hint" style="margin-bottom:8px">학생별 시작·보유 포인트, 수익률, 게임별 손익, 조작된 판 수, 대출·연체·파산, 출석 보너스·캐시백, 받은 독촉 메시지 수를 한 표로 받습니다. 엑셀에서 바로 열립니다.</div>
+          <button class="btn primary" id="reportDown">결과 표 받기 (엑셀)</button>
         </div>
         <div class="abox">
           <h3>파산 신청 <span id="bkAdmCnt" class="hint"></span></h3>
@@ -1165,6 +1210,9 @@ function onServer(m){
     case 'mail':if(S.admin){INBOX=m.list;renderInbox();}break;
     case 'feed':if(S.admin)addFeed(m.e);break;
     case 'userlog':if(S.admin)renderLog(m);break;
+    case 'tick':if(S.me)tickPush(m.e);break;
+    case 'daily':if(S.me)showDaily(m);break;
+    case 'dun':if(S.me)showDun(m);break;
     case 'dbinfo':DBINFO=m;paintDbInfo();break;
     case 'admack':toast(m.msg||(m.ok?'완료':'실패'));break;
     case 'loanerr':toast(m.msg);break;
@@ -1254,13 +1302,13 @@ function enterPlayer(me,mymail){
 }
 function paintWho(){const me=S.me;if(!me)return;$('#whoText').innerHTML=`<b>${esc(dispName(me))}</b> · ${esc(clsLabel(me))}`;}
 function enterAdmin(){
-  S.me=null;S.admin=true;reqGreeted=false;NQ=[];enterShell();$('#whoText').innerHTML='<b>관리자</b>';
+  S.me=null;S.admin=true;reqGreeted=false;NQ=[];enterShell();$('#ticker').hidden=true;$('#whoText').innerHTML='<b>관리자</b>';
   if(!rigBuilt){buildRigPanel();rigBuilt=true;}
   show(['admin','inbox','rank'].includes(view)?view:'admin');setConn();
 }
 function doLogout(local){
   if(!local)svSend({t:'logout',token:LS.get('he.token',null)});
-  LS.del('he.token');busy=false;playing=false;cur=null;view='lobby';USERS=[];INBOX=[];REQS=[];NQ=[];S.admin=false;$('#noticeModal').hidden=true;$('#reqAlert').innerHTML='';document.title=BASE_TITLE;
+  $('#ticker').hidden=true;LS.del('he.token');busy=false;playing=false;cur=null;view='lobby';USERS=[];INBOX=[];REQS=[];NQ=[];S.admin=false;$('#noticeModal').hidden=true;$('#reqAlert').innerHTML='';document.title=BASE_TITLE;
   $('#liId').value='';setSeg(false);showGate();
 }
 $('#logoutBtn').onclick=()=>{if(busy){toast('판이 끝난 뒤에 로그아웃할 수 있습니다');return;}doLogout(false);};
@@ -2771,6 +2819,70 @@ $('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
   let info='';try{const j=JSON.parse(await f.text());if(j.app!=='house-edge')throw 0;const x=new Date(j.at);info='\n\n파일: '+f.name+'\n백업 시각: '+x.toLocaleString()+'\n학생 '+Object.keys(j.users||{}).length+'명';}catch(err){toast('하우스 엣지 백업 파일이 아닙니다.');return;}
   if(!confirm('이 백업으로 복원할까요?'+info+'\n\n지금 서버의 학생 · 포인트 · 기록이 모두 이 파일 내용으로 바뀝니다. 접속 중인 학생은 로그아웃됩니다.'))return;
   const b=$('#bkUp');b.disabled=true;try{const r=await bkFetch('/api/restore',f);let j={};try{j=await r.json()}catch(err){}toast(j.msg||(r.ok?'복원했습니다.':'복원에 실패했습니다.'));}catch(err){toast('복원에 실패했습니다. 인터넷 연결을 확인하세요.');}finally{b.disabled=false;}});
+
+/* ---------- 당첨 소식 띠 (가짜 소식 섞임) ---------- */
+const TKQ=[];let tkBusy=false;
+function tickPush(e){if(!e||!S.me)return;TKQ.push(e);if(TKQ.length>4)TKQ.shift();$('#ticker').hidden=false;if(!tkBusy)tickNext();}
+function tickNext(){const e=TKQ.shift();if(!e){tkBusy=false;return;}tkBusy=true;
+  const g=(META[e.g]&&META[e.g].name)||'게임',big=e.amt>=1000000;
+  const el=document.createElement('div');el.className='tk-item'+(big?' big':'');
+  el.innerHTML='<b>'+esc(e.n)+'</b> 님이 <b>'+esc(g)+'</b>에서 <span class="tk-amt">+'+fmt(e.amt)+'</span> 당첨!'+(big?' 🎉':'');
+  const tr=$('#tkTrack');tr.innerHTML='';tr.appendChild(el);
+  setTimeout(tickNext,6500);}
+
+/* ---------- 출석 보너스 · 손실 캐시백 ---------- */
+function showDaily(m){
+  const old=document.getElementById('dailyModal');if(old)old.remove();
+  const days=[1,2,3,4,5,6,7].map(d=>{const amt=Math.round((m.base||0)*(1+0.5*(d-1)));return '<div class="dd'+(d<=Math.min(m.streak,7)?' on':'')+(d===Math.min(m.streak,7)?' now':'')+'"><small>'+d+'일</small>'+(m.base?'<b>'+fmt(amt).replace('P','')+'</b>':'')+'</div>';}).join('');
+  const w=document.createElement('div');w.id='dailyModal';w.className='daily-wrap';
+  w.innerHTML='<div class="daily-box"><div class="daily-eye">DAILY BONUS</div><h3>'+(m.bonus?m.streak+'일 연속 출석!':'다시 오셨네요!')+'</h3>'
+    +(m.bonus?'<div class="daily-days">'+days+'</div><div class="daily-amt">+'+fmt(m.bonus)+'</div><div class="daily-sub">'+(m.streak<7?'내일 또 오면 <b>'+fmt(Math.round(m.base*(1+0.5*Math.min(m.streak,6))))+'</b>! 하루라도 빠지면 1일부터 다시 시작합니다.':'최고 단계 보너스! 내일도 놓치지 마세요.')+'</div>':'')
+    +(m.cash?'<div class="daily-cash">💸 지난번에 잃은 <b>'+fmt(m.loss)+'</b>의 '+m.pct+'%를 돌려드립니다<div class="daily-amt sm">+'+fmt(m.cash)+'</div><div class="daily-sub">잃어도 돌려받으니까, 부담 없이 다시 도전하세요!</div></div>':'')
+    +'<button class="btn primary" type="button" id="dailyGo">받고 바로 게임하기</button></div>';
+  document.body.appendChild(w);
+  $('#dailyGo').onclick=()=>{w.remove();if(view!=='game')show('lobby');};
+}
+
+/* ---------- 대출소 독촉 메시지: 오래될수록 더 자주, 더 크게 화면을 가린다 ---------- */
+function showDun(m){
+  const old=document.getElementById('dunBox');if(old)old.remove();
+  const lv=m.lv||0,wait=[1500,3000,5000][lv]||1500;
+  const w=document.createElement('div');w.id='dunBox';w.className='dun-wrap lv'+lv+' k-'+(m.k||'gold');
+  const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  w.innerHTML='<div class="dun-box" role="alertdialog" aria-label="독촉 메시지"><div class="dun-top"><span class="dun-ic">'+(lv===2?'⚠️':'✉️')+'</span><b>'+esc(m.from)+'</b><small>'+(m.late?'추심 통보':lv===2?'최종 독촉':'문자 메시지')+' · '+hm+'</small></div>'
+    +'<div class="dun-text">'+esc(m.text)+'</div><div class="dun-debt">현재 빚 <b>'+fmt(m.debt)+'</b></div>'
+    +'<div class="dun-acts"><button type="button" class="btn primary" id="dunPay">대출 탭에서 갚기</button><button type="button" class="btn" id="dunClose" disabled>닫기 ('+Math.ceil(wait/1000)+')</button></div></div>';
+  document.body.appendChild(w);
+  try{if(navigator.vibrate)navigator.vibrate(lv===2?[300,100,300,100,600]:lv===1?[200,80,200]:[120]);}catch(e){}
+  const cb=$('#dunClose');let left=Math.ceil(wait/1000);
+  const iv=setInterval(()=>{left--;if(left<=0){clearInterval(iv);cb.disabled=false;cb.textContent='닫기';}else cb.textContent='닫기 ('+left+')';},1000);
+  cb.onclick=()=>{clearInterval(iv);w.remove();};
+  $('#dunPay').onclick=()=>{clearInterval(iv);w.remove();if(!busy)show('loan');else toast('판이 끝나면 대출 탭에서 갚으세요');};
+}
+
+/* ---------- 결과 내보내기 (관리자) ---------- */
+$('#reportDown').addEventListener('click',async()=>{const b=$('#reportDown');b.disabled=true;
+  try{const r=await bkFetch('/api/report');if(!r.ok){toast('결과 표를 받지 못했습니다.');return;}
+    const cd=r.headers.get('content-disposition')||'';const name=(cd.match(/filename="([^"]+)"/)||[])[1]||'house-edge-results.csv';
+    const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    toast('결과 표를 받았습니다: '+name);}catch(e){toast('결과 표를 받지 못했습니다.');}finally{b.disabled=false;}});
+
+/* ---------- 운영 설정: 미끼 기능 켜고 끄기 ---------- */
+const _buildOps=buildOps;buildOps=function(){_buildOps();
+  $('#opsList').insertAdjacentHTML('beforeend',`<div style="border-top:1px solid var(--sline);padding-top:10px"><label>도박 사이트 수법</label><div class="sub">실제 불법 도박 사이트가 쓰는 미끼입니다. 학생 화면에는 아무 설명 없이 나옵니다.</div></div>
+  <div class="toggle"><span><label for="opTicker">가짜 당첨 소식</label><div class="sub">화면 위에 "김*수 님이 슬롯에서 +482,000P 당첨!" 같은 소식이 계속 흐릅니다. 대부분 지어낸 이름과 금액이고, 진짜 큰 당첨도 섞입니다.</div></span><input type="checkbox" id="opTicker"></div>
+  <div class="toggle"><span><label for="opDun">대출 독촉 메시지</label><div class="sub">빚이 있으면 대출소 이름으로 문자가 와서 게임 화면을 가립니다. 빌린 지 8시간이 넘으면 더 자주·크게, 18시간이 넘거나 연체되면 빨간 추심 통보가 40초마다 옵니다. 몇 초 동안은 닫을 수 없습니다.</div></span><input type="checkbox" id="opDun"></div>
+  <div><label for="opDaily">출석 보너스 (첫날 포인트)</label><div class="abtns" style="margin-top:4px"><input type="number" id="opDaily" min="0" step="500"><button type="button" class="abtn" id="opDailySave">저장</button></div><div class="sub">하루 처음 접속하면 지급합니다. 연속으로 오면 하루마다 50%씩 커져서 7일째에 4배가 됩니다. 하루 빠지면 처음부터. 0이면 끕니다.</div></div>
+  <div><label for="opCash">손실 캐시백 (%)</label><div class="abtns" style="margin-top:4px"><input type="number" id="opCash" min="0" max="100" step="5"><button type="button" class="abtn" id="opCashSave">저장</button></div><div class="sub">지난번 접속한 날 게임에서 잃은 포인트의 이만큼을 다음 출석 때 돌려줍니다. "잃어도 괜찮다"는 느낌을 줘서 다시 하게 만듭니다. 0이면 끕니다.</div></div>`);
+  $('#opTicker').addEventListener('change',e=>svSend({t:'adm',op:'settings',ticker:e.target.checked}));
+  $('#opDun').addEventListener('change',e=>svSend({t:'adm',op:'settings',dun:e.target.checked}));
+  $('#opDailySave').onclick=()=>{const v=Math.floor(+$('#opDaily').value);if(!(v>=0)||$('#opDaily').value===''){toast('0 이상으로 입력하세요');return;}svSend({t:'adm',op:'settings',daily:v});};
+  $('#opCashSave').onclick=()=>{const v=Math.floor(+$('#opCash').value);if(!(v>=0&&v<=100)||$('#opCash').value===''){toast('0~100 사이로 입력하세요');return;}svSend({t:'adm',op:'settings',cashback:v});};
+  syncOps();};
+const _syncOps=syncOps;syncOps=function(){_syncOps();if(!SETTINGS)return;
+  const t=$('#opTicker');if(t)t.checked=SETTINGS.ticker!==false;const d=$('#opDun');if(d)d.checked=SETTINGS.dun!==false;
+  const dl=$('#opDaily');if(dl&&dl!==document.activeElement)dl.value=SETTINGS.daily==null?1000:SETTINGS.daily;
+  const cs=$('#opCash');if(cs&&cs!==document.activeElement)cs.value=SETTINGS.cashback==null?10:SETTINGS.cashback;};
 
 })();
 </script>

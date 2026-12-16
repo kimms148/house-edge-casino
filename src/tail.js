@@ -747,3 +747,67 @@ $('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
   let info='';try{const j=JSON.parse(await f.text());if(j.app!=='house-edge')throw 0;const x=new Date(j.at);info='\n\n파일: '+f.name+'\n백업 시각: '+x.toLocaleString()+'\n학생 '+Object.keys(j.users||{}).length+'명';}catch(err){toast('하우스 엣지 백업 파일이 아닙니다.');return;}
   if(!confirm('이 백업으로 복원할까요?'+info+'\n\n지금 서버의 학생 · 포인트 · 기록이 모두 이 파일 내용으로 바뀝니다. 접속 중인 학생은 로그아웃됩니다.'))return;
   const b=$('#bkUp');b.disabled=true;try{const r=await bkFetch('/api/restore',f);let j={};try{j=await r.json()}catch(err){}toast(j.msg||(r.ok?'복원했습니다.':'복원에 실패했습니다.'));}catch(err){toast('복원에 실패했습니다. 인터넷 연결을 확인하세요.');}finally{b.disabled=false;}});
+
+/* ---------- 당첨 소식 띠 (가짜 소식 섞임) ---------- */
+const TKQ=[];let tkBusy=false;
+function tickPush(e){if(!e||!S.me)return;TKQ.push(e);if(TKQ.length>4)TKQ.shift();$('#ticker').hidden=false;if(!tkBusy)tickNext();}
+function tickNext(){const e=TKQ.shift();if(!e){tkBusy=false;return;}tkBusy=true;
+  const g=(META[e.g]&&META[e.g].name)||'게임',big=e.amt>=1000000;
+  const el=document.createElement('div');el.className='tk-item'+(big?' big':'');
+  el.innerHTML='<b>'+esc(e.n)+'</b> 님이 <b>'+esc(g)+'</b>에서 <span class="tk-amt">+'+fmt(e.amt)+'</span> 당첨!'+(big?' 🎉':'');
+  const tr=$('#tkTrack');tr.innerHTML='';tr.appendChild(el);
+  setTimeout(tickNext,6500);}
+
+/* ---------- 출석 보너스 · 손실 캐시백 ---------- */
+function showDaily(m){
+  const old=document.getElementById('dailyModal');if(old)old.remove();
+  const days=[1,2,3,4,5,6,7].map(d=>{const amt=Math.round((m.base||0)*(1+0.5*(d-1)));return '<div class="dd'+(d<=Math.min(m.streak,7)?' on':'')+(d===Math.min(m.streak,7)?' now':'')+'"><small>'+d+'일</small>'+(m.base?'<b>'+fmt(amt).replace('P','')+'</b>':'')+'</div>';}).join('');
+  const w=document.createElement('div');w.id='dailyModal';w.className='daily-wrap';
+  w.innerHTML='<div class="daily-box"><div class="daily-eye">DAILY BONUS</div><h3>'+(m.bonus?m.streak+'일 연속 출석!':'다시 오셨네요!')+'</h3>'
+    +(m.bonus?'<div class="daily-days">'+days+'</div><div class="daily-amt">+'+fmt(m.bonus)+'</div><div class="daily-sub">'+(m.streak<7?'내일 또 오면 <b>'+fmt(Math.round(m.base*(1+0.5*Math.min(m.streak,6))))+'</b>! 하루라도 빠지면 1일부터 다시 시작합니다.':'최고 단계 보너스! 내일도 놓치지 마세요.')+'</div>':'')
+    +(m.cash?'<div class="daily-cash">💸 지난번에 잃은 <b>'+fmt(m.loss)+'</b>의 '+m.pct+'%를 돌려드립니다<div class="daily-amt sm">+'+fmt(m.cash)+'</div><div class="daily-sub">잃어도 돌려받으니까, 부담 없이 다시 도전하세요!</div></div>':'')
+    +'<button class="btn primary" type="button" id="dailyGo">받고 바로 게임하기</button></div>';
+  document.body.appendChild(w);
+  $('#dailyGo').onclick=()=>{w.remove();if(view!=='game')show('lobby');};
+}
+
+/* ---------- 대출소 독촉 메시지: 오래될수록 더 자주, 더 크게 화면을 가린다 ---------- */
+function showDun(m){
+  const old=document.getElementById('dunBox');if(old)old.remove();
+  const lv=m.lv||0,wait=[1500,3000,5000][lv]||1500;
+  const w=document.createElement('div');w.id='dunBox';w.className='dun-wrap lv'+lv+' k-'+(m.k||'gold');
+  const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  w.innerHTML='<div class="dun-box" role="alertdialog" aria-label="독촉 메시지"><div class="dun-top"><span class="dun-ic">'+(lv===2?'⚠️':'✉️')+'</span><b>'+esc(m.from)+'</b><small>'+(m.late?'추심 통보':lv===2?'최종 독촉':'문자 메시지')+' · '+hm+'</small></div>'
+    +'<div class="dun-text">'+esc(m.text)+'</div><div class="dun-debt">현재 빚 <b>'+fmt(m.debt)+'</b></div>'
+    +'<div class="dun-acts"><button type="button" class="btn primary" id="dunPay">대출 탭에서 갚기</button><button type="button" class="btn" id="dunClose" disabled>닫기 ('+Math.ceil(wait/1000)+')</button></div></div>';
+  document.body.appendChild(w);
+  try{if(navigator.vibrate)navigator.vibrate(lv===2?[300,100,300,100,600]:lv===1?[200,80,200]:[120]);}catch(e){}
+  const cb=$('#dunClose');let left=Math.ceil(wait/1000);
+  const iv=setInterval(()=>{left--;if(left<=0){clearInterval(iv);cb.disabled=false;cb.textContent='닫기';}else cb.textContent='닫기 ('+left+')';},1000);
+  cb.onclick=()=>{clearInterval(iv);w.remove();};
+  $('#dunPay').onclick=()=>{clearInterval(iv);w.remove();if(!busy)show('loan');else toast('판이 끝나면 대출 탭에서 갚으세요');};
+}
+
+/* ---------- 결과 내보내기 (관리자) ---------- */
+$('#reportDown').addEventListener('click',async()=>{const b=$('#reportDown');b.disabled=true;
+  try{const r=await bkFetch('/api/report');if(!r.ok){toast('결과 표를 받지 못했습니다.');return;}
+    const cd=r.headers.get('content-disposition')||'';const name=(cd.match(/filename="([^"]+)"/)||[])[1]||'house-edge-results.csv';
+    const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    toast('결과 표를 받았습니다: '+name);}catch(e){toast('결과 표를 받지 못했습니다.');}finally{b.disabled=false;}});
+
+/* ---------- 운영 설정: 미끼 기능 켜고 끄기 ---------- */
+const _buildOps=buildOps;buildOps=function(){_buildOps();
+  $('#opsList').insertAdjacentHTML('beforeend',`<div style="border-top:1px solid var(--sline);padding-top:10px"><label>도박 사이트 수법</label><div class="sub">실제 불법 도박 사이트가 쓰는 미끼입니다. 학생 화면에는 아무 설명 없이 나옵니다.</div></div>
+  <div class="toggle"><span><label for="opTicker">가짜 당첨 소식</label><div class="sub">화면 위에 "김*수 님이 슬롯에서 +482,000P 당첨!" 같은 소식이 계속 흐릅니다. 대부분 지어낸 이름과 금액이고, 진짜 큰 당첨도 섞입니다.</div></span><input type="checkbox" id="opTicker"></div>
+  <div class="toggle"><span><label for="opDun">대출 독촉 메시지</label><div class="sub">빚이 있으면 대출소 이름으로 문자가 와서 게임 화면을 가립니다. 빌린 지 8시간이 넘으면 더 자주·크게, 18시간이 넘거나 연체되면 빨간 추심 통보가 40초마다 옵니다. 몇 초 동안은 닫을 수 없습니다.</div></span><input type="checkbox" id="opDun"></div>
+  <div><label for="opDaily">출석 보너스 (첫날 포인트)</label><div class="abtns" style="margin-top:4px"><input type="number" id="opDaily" min="0" step="500"><button type="button" class="abtn" id="opDailySave">저장</button></div><div class="sub">하루 처음 접속하면 지급합니다. 연속으로 오면 하루마다 50%씩 커져서 7일째에 4배가 됩니다. 하루 빠지면 처음부터. 0이면 끕니다.</div></div>
+  <div><label for="opCash">손실 캐시백 (%)</label><div class="abtns" style="margin-top:4px"><input type="number" id="opCash" min="0" max="100" step="5"><button type="button" class="abtn" id="opCashSave">저장</button></div><div class="sub">지난번 접속한 날 게임에서 잃은 포인트의 이만큼을 다음 출석 때 돌려줍니다. "잃어도 괜찮다"는 느낌을 줘서 다시 하게 만듭니다. 0이면 끕니다.</div></div>`);
+  $('#opTicker').addEventListener('change',e=>svSend({t:'adm',op:'settings',ticker:e.target.checked}));
+  $('#opDun').addEventListener('change',e=>svSend({t:'adm',op:'settings',dun:e.target.checked}));
+  $('#opDailySave').onclick=()=>{const v=Math.floor(+$('#opDaily').value);if(!(v>=0)||$('#opDaily').value===''){toast('0 이상으로 입력하세요');return;}svSend({t:'adm',op:'settings',daily:v});};
+  $('#opCashSave').onclick=()=>{const v=Math.floor(+$('#opCash').value);if(!(v>=0&&v<=100)||$('#opCash').value===''){toast('0~100 사이로 입력하세요');return;}svSend({t:'adm',op:'settings',cashback:v});};
+  syncOps();};
+const _syncOps=syncOps;syncOps=function(){_syncOps();if(!SETTINGS)return;
+  const t=$('#opTicker');if(t)t.checked=SETTINGS.ticker!==false;const d=$('#opDun');if(d)d.checked=SETTINGS.dun!==false;
+  const dl=$('#opDaily');if(dl&&dl!==document.activeElement)dl.value=SETTINGS.daily==null?1000:SETTINGS.daily;
+  const cs=$('#opCash');if(cs&&cs!==document.activeElement)cs.value=SETTINGS.cashback==null?10:SETTINGS.cashback;};

@@ -70,6 +70,7 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (url === '/api/report') { reportRoute(req, res); return; }
   if (url === '/api/backup' || url === '/api/restore') { backupRoute(req, res, url); return; }
   if (url === '/admin' || url === '/admin/') { res.writeHead(302, { location: '/' }); res.end(); return; }
   if (STATIC[url]) {
@@ -181,7 +182,7 @@ function addCredit(u, d, why) { const b = creditOf(u); u.credit = Math.max(0, Ma
 // A등급은 한도 1.5배
 const limitMult = u => creditOf(u) >= 75 ? 1.5 : 1;
 // 24시간을 넘긴 대출은 한 번씩 연체로 기록한다
-function checkLate(u) { let ch = false; for (const [k, l] of Object.entries(u.loanBy || {})) if (l && !l.late && Date.now() - l.at > LOAN_TERM) { l.late = true; addCredit(u, -25, LENDER[k].name + ' 연체'); ch = true; notifyAdmins('대출 연체', disp(u) + ' (' + u.sid + ') · ' + LENDER[k].name + ' 빚 ' + debtOne(l).toLocaleString() + 'P가 24시간을 넘겼습니다.', 'late-' + u.sid + '-' + k); } if (ch) store.saveUser(u); return ch; }
+function checkLate(u) { let ch = false; for (const [k, l] of Object.entries(u.loanBy || {})) if (l && !l.late && Date.now() - l.at > LOAN_TERM) { l.late = true; u.lateCount = (u.lateCount || 0) + 1; addCredit(u, -25, LENDER[k].name + ' 연체'); ch = true; notifyAdmins('대출 연체', disp(u) + ' (' + u.sid + ') · ' + LENDER[k].name + ' 빚 ' + debtOne(l).toLocaleString() + 'P가 24시간을 넘겼습니다.', 'late-' + u.sid + '-' + k); } if (ch) store.saveUser(u); return ch; }
 // 대출 하나를 닫는다 (직접 상환 또는 자동 상환으로 다 갚음)
 function closeLoan(u, k, extraPaid) {
   const ln = u.loanBy[k]; const recs = (u.loans || []).filter(x => lenderOf(x) === k && x.at >= ln.at && !x.repaidAt && !x.forgivenAt);
@@ -212,7 +213,7 @@ function loanSummary(u) {
   return { principal: act.reduce((s, l) => s + l.principal, 0), debt: act.reduce((s, l) => s + debtOne(l), 0), expired: act.some(l => Date.now() - l.at > LOAN_TERM), count: act.length,
     list: act.map(l => ({ k: l.k, name: LENDER[l.k].name, n: l.n, principal: l.principal, rate: l.rate, debt: debtOne(l), expired: Date.now() - l.at > LOAN_TERM })) };
 }
-const settings = () => Object.assign({ startBal: START, inviteReward: 1000, garnish: 30, inviteCredit: 5 }, DB.meta.settings || {});
+const settings = () => Object.assign({ startBal: START, inviteReward: 1000, garnish: 30, inviteCredit: 5, ticker: true, daily: 1000, cashback: 10, dun: true }, DB.meta.settings || {});
 const userStart = u => u.start || START;
 function debtOf(u, now) { return activeLoans(u).reduce((s, l) => s + debtOne(l, now), 0); }
 const loanExpired = u => activeLoans(u).some(l => Date.now() - l.at > LOAN_TERM);
@@ -364,6 +365,99 @@ function checkExpiry() {
   notifyAdmins('DB 만료 ' + (left <= 0 ? '오늘' : 'D-' + left), '무료 DB가 ' + DB_EXPIRES + '에 만료됩니다. 관리자 콘솔 → 데이터 백업에서 백업 파일을 받아 두세요.', 'dbexp');
 }
 
+/* ---------- 도박 사이트 수법: 가짜 당첨 소식 · 출석 보너스 · 손실 캐시백 · 독촉 ---------- */
+const SUR = '김이박최정강조윤장임한오서신권황안송류홍전고문양손배백허유남심노하곽성차주우구민진나지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예봉경사부황보'.split('');
+const GIV = '민서준우현지수영호진성은하윤재도연유경태희동아주혜승원채규건시나정소';
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const maskName = n => { n = String(n || '?'); return n.length <= 1 ? n + '*' : n[0] + '*' + (n.length > 2 ? n[n.length - 1] : ''); };
+function tickerSend(e) { const m = { t: 'tick', e }; for (const c of conns) if (c.sid) send(c, m); }
+function fakeWin() {
+  const r = Math.random(), g = pick(['slot', 'slot', 'roulette', 'crash', 'crash', 'baccarat', 'horse', 'blackjack', 'snail']);
+  const amt = Math.round((r < 0.6 ? 30000 + Math.random() * 150000 : r < 0.92 ? 200000 + Math.random() * 800000 : 1500000 + Math.random() * 6000000) / 100) * 100;
+  return { n: pick(SUR) + '*' + pick(GIV), g, amt, fake: true };
+}
+(function tickLoop() { setTimeout(() => { try { if (settings().ticker && [...conns].some(c => c.sid)) tickerSend(fakeWin()); } catch (e) {} tickLoop(); }, 7000 + Math.random() * 11000); })();
+
+// 출석 보너스(연속 출석일수만큼 커짐, 7일까지) + 전날 잃은 돈의 일부를 돌려주는 캐시백. 매일 처음 접속할 때 한 번.
+const kday = t => new Date(t + 9 * 3600000).toISOString().slice(0, 10);
+function dailyCheck(u) {
+  if (!u || u.practice || !isApproved(u)) return;
+  const st = settings(), today = kday(Date.now()); if (u.lastDaily === today) return;
+  const yest = kday(Date.now() - 86400000), streak = u.lastDaily === yest ? Math.min(30, (u.streak || 0) + 1) : 1;
+  const prev = u.lastDaily; u.lastDaily = today; u.streak = streak; u.days = (u.days || 0) + 1;
+  const bonus = st.daily > 0 ? Math.round(st.daily * (1 + 0.5 * (Math.min(streak, 7) - 1))) : 0;
+  // 캐시백: 마지막 출석한 날 이후 어제까지 게임에서 잃은 돈
+  let loss = 0, cash = 0;
+  if (st.cashback > 0 && prev) { const from = Date.parse(prev + 'T00:00:00+09:00'), to = Date.parse(today + 'T00:00:00+09:00');
+    const net = (u.hist || []).filter(h => h.t >= from && h.t < to).reduce((s, h) => s + h.p - h.b, 0); loss = Math.max(0, -net); cash = Math.floor(loss * st.cashback / 100); }
+  if (bonus) { u.bal += bonus; u.bonusTot = (u.bonusTot || 0) + bonus; logEv(u, 'give', '출석 보너스 (' + streak + '일 연속)', bonus); }
+  if (cash) { u.bal += cash; u.cashTot = (u.cashTot || 0) + cash; logEv(u, 'give', '손실 캐시백 ' + st.cashback + '%', cash); }
+  store.saveUser(u);
+  if (bonus || cash) { for (const c of userConns(u.sid)) send(c, { t: 'daily', streak, bonus, cash, loss, pct: st.cashback, base: st.daily }); pushBal(u.sid, {}); scheduleUsers(); scheduleRank(); }
+}
+
+// 독촉: 빚이 있으면 대출소에서 메시지가 온다. 오래될수록 자주, 세게 온다. 게임 화면을 가린다.
+const DUN = {
+  gold: [['{name} 고객님, 대출금 {debt} 상환일이 다가옵니다. 편하실 때 확인 부탁드립니다.', '{name} 고객님, 이자가 계속 붙고 있습니다. 지금 갚으시면 {debt}입니다.'],
+         ['[골드브릿지] 상환 기한까지 {left} 남았습니다. 현재 빚 {debt}. 기한을 넘기면 신용 점수가 크게 깎입니다.', '[골드브릿지] {name}님, 게임보다 상환이 먼저입니다. 빚 {debt}.'],
+         ['[골드브릿지] 상환 기한이 {left}밖에 남지 않았습니다. 지금 {debt}을 갚지 않으면 연체로 기록됩니다.', '[골드브릿지 채권관리팀] {name}님, 마감 {left} 전입니다. 빚 {debt}. 즉시 상환하십시오.'],
+         ['[골드브릿지 채권관리팀] 상환 기한이 지났습니다. 즉시 {debt}을 갚으십시오. 연체 기록이 남습니다.']],
+  moon: [['[블랙문] {name}님~ 빌린 거 잊으신 거 아니죠? 지금 {debt}입니다 ^^', '[블랙문] 이자는 쉬지 않습니다. 현재 {debt}.'],
+         ['[블랙문] {name}님 연락 좀 받으세요. {left} 안에 {debt} 입금 안 되면 다음 단계로 넘어갑니다.', '[블랙문] 게임할 돈은 있으시고 갚을 돈은 없으세요? {debt}.'],
+         ['[블랙문] {name}님 {left} 남았어요. {debt} 못 갚으면 저희도 어쩔 수 없습니다.', '[블랙문 추심] 마감 {left} 전. {debt}. 지금 게임하실 때가 아닙니다.'],
+         ['[블랙문 추심] {name}님, 기한 지났습니다. 지금 당장 {debt} 갚으세요. 계속 피하시면 주변 분들께 연락드립니다.']],
+  red: [['[레드라인] {name}. {debt}. 잊지 마.', '[레드라인] 이자 붙는 중. {debt}.'],
+        ['[레드라인] {name}, {left} 남았다. {debt} 준비해. 전화 피하지 마라.', '[레드라인] 지금 게임할 때야? {debt} 갚아.', '[레드라인] 우리 기다리는 거 별로 안 좋아해. {debt}.'],
+        ['[레드라인] {name}. {left} 남았다. {debt}. 그 안에 안 들어오면 각오해.', '[레드라인 추심팀] 마감 {left} 전이다. {debt}. 지금 당장 갚아.'],
+        ['[레드라인 추심팀] {name}. 기한 지났다. {debt}. 오늘 안에 해결 안 되면 직접 찾아간다.', '[레드라인] 마지막 경고. {debt}. 연락 안 받으면 가족한테 연락한다.']],
+};
+const DUN_GAP = [150000, 75000, 40000, 40000]; // 단계별로 메시지 간격
+const dunAt = new Map();
+function dunTick() {
+  if (!settings().dun) return;
+  const seen = new Set();
+  for (const c of conns) {
+    if (!c.sid || seen.has(c.sid)) continue; seen.add(c.sid);
+    const u = DB.users[c.sid]; if (!u || u.practice) continue;
+    const act = activeLoans(u); if (!act.length) { dunAt.delete(u.sid); continue; }
+    // 가장 급한 빚 하나를 고른다
+    const L = act.map(l => ({ l, age: Date.now() - l.at })).sort((a, b) => b.age - a.age)[0];
+    const lv = L.l.late || L.age > LOAN_TERM ? 3 : L.age > LOAN_TERM * 0.75 ? 2 : L.age > LOAN_TERM / 3 ? 1 : 0;
+    const k = (L.l.k in DUN) ? L.l.k : 'gold';
+    const last = dunAt.get(u.sid) || 0; if (Date.now() - last < DUN_GAP[lv]) continue;
+    if (!last && L.age < 60000) { dunAt.set(u.sid, Date.now()); continue; } // 막 빌린 직후에는 잠깐 쉰다
+    dunAt.set(u.sid, Date.now());
+    const leftMs = Math.max(0, LOAN_TERM - L.age), left = leftMs >= 3600000 ? Math.floor(leftMs / 3600000) + '시간' : Math.max(1, Math.floor(leftMs / 60000)) + '분';
+    const debt = debtOf(u).toLocaleString() + 'P';
+    const text = pick(DUN[k][lv]).replace(/\{name\}/g, u.name).replace(/\{debt\}/g, debt).replace(/\{left\}/g, left);
+    const m = { t: 'dun', lv: Math.min(lv, 2), late: lv === 3, k, from: LENDER[k].name, text, debt: debtOf(u) };
+    for (const o of userConns(u.sid)) send(o, m);
+    u.dunCount = (u.dunCount || 0) + 1;
+  }
+}
+setInterval(dunTick, 10000);
+setInterval(() => { for (const c of conns) if (c.sid && DB.users[c.sid]) dailyCheck(DB.users[c.sid]); }, 60000);
+
+// 결과 내보내기: 학생별 결과를 엑셀에서 열 수 있는 CSV로
+function reportRoute(req, res) {
+  if (req.method !== 'POST') { res.writeHead(405); res.end(); return; }
+  const p = resolveToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+  if (!p || !p.admin) { res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ ok: false, msg: '관리자만 쓸 수 있습니다.' })); return; }
+  const GN = { coin: '동전', rps: '가위바위보', horse: '경마', snail: '달팽이', oddeven: '홀짝', baccarat: '바카라', slot: '슬롯', crash: '크래시', blackjack: '블랙잭', roulette: '룰렛' };
+  const head = ['학번', '이름', '닉네임', '학년', '반', '번호', '시작 포인트', '보유 포인트', '남은 빚', '순자산', '수익률(%)', '판 수', '이긴 판', '승률(%)', '총 베팅', '게임 손익', '조작된 판', '조작으로 달라진 금액', '대출 횟수', '빌린 원금 합계', '연체 횟수', '파산', '신용 점수', '출석 일수', '출석 보너스 합계', '캐시백 합계', '받은 독촉 메시지']
+    .concat(GAMES.map(g => (GN[g] || g) + ' 손익'));
+  const rows = approvedUsers().filter(u => !u.practice).sort((a, b) => (a.grade - b.grade) || (a.cls - b.cls) || (a.num - b.num)).map(u => {
+    const st = u.stats || newStats(), loans = u.loans || [];
+    return [u.sid, u.name, u.nick || '', u.grade, u.cls, u.num, userStart(u), u.bal, debtOf(u), worth(u), Math.round(rate(u) * 10) / 10, st.rounds, st.wins, st.rounds ? Math.round(st.wins / st.rounds * 1000) / 10 : 0, st.wag, st.net, st.manip, st.md,
+      loans.length, loans.reduce((s, l) => s + (l.principal || 0), 0), u.lateCount || 0, u.bkCount || 0, creditOf(u), u.days || 0, u.bonusTot || 0, u.cashTot || 0, u.dunCount || 0]
+      .concat(GAMES.map(g => (st.games && st.games[g] ? st.games[g].net : 0)));
+  });
+  const cell = v => { const x = String(v == null ? '' : v); return /^[=+\-@]/.test(x) && isNaN(+x) ? "'" + x : /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  const csv = '\ufeff' + [head].concat(rows).map(r => r.map(cell).join(',')).join('\r\n');
+  const d = kday(Date.now()).replace(/-/g, '');
+  res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'cache-control': 'no-store', 'content-disposition': 'attachment; filename="house-edge-results-' + d + '.csv"' }); res.end(csv);
+}
+
 // ranking: 반별 학생 순위 + 반 평균 수익률 순위
 function rankData(forAdmin) {
   const byClass = {};
@@ -460,6 +554,7 @@ function finishRound(u, pay, manip, d, winner) {
   const h = record(u, g, bet, pay, manip, d);
   if ((g === 'horse' || g === 'snail') && Number.isInteger(winner)) updateStable(g, winner);
   checkLate(u); const garn = garnish(u, pay - bet);
+  if (!u.practice && pay - bet >= 20000 && pay >= bet * 3) tickerSend({ n: maskName(u.name), g, amt: pay - bet });
   store.saveUser(u); pushBal(u.sid, garn ? { h, garn } : { h }); feedEvent(u, h); pushLog(u.sid); scheduleUsers(); scheduleRank();
 }
 function abandonRound(u) {
@@ -540,6 +635,7 @@ function login(c, payload) {
   if (c.admin) { send(c, usersMsg()); send(c, { t: 'mail', list: mailList() }); send(c, { t: 'chats', chats: chatsForAdmin() }); send(c, { t: 'settings', settings: settings() }); send(c, noticesMsg()); send(c, bkMsg()); const v = vapid(); if (v) send(c, { t: 'vapid', key: v.publicKey }); send(c, dbInfo()); }
   else if (c.sid && DB.users[c.sid]) {
     const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices() }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
+    setTimeout(() => { if (c.sid === lu.sid) dailyCheck(lu); }, 1500);
     if (lu.inbox && lu.inbox.length) { const l = lu.inbox; lu.inbox = []; store.saveUser(lu); l.forEach((x, i) => setTimeout(() => pushBal(lu.sid, x), 900 + i * 3800)); }
   }
   send(c, rankData(c.admin)); send(c, roomsMsg(c.admin));
@@ -808,6 +904,10 @@ wss.on('connection', ws => {
           if ('inviteReward' in m) { const ir = Math.floor(+m.inviteReward); if (!(ir >= 0 && ir <= 1e9)) return ack(false, '초대 보상을 확인하세요.'); set.inviteReward = ir; msg = '친구 초대 보상은 이제 ' + ir.toLocaleString() + 'P입니다.'; for (const o of authed()) if (o.sid) send(o, { t: 'invinfo', inviteReward: ir }); }
           if ('garnish' in m) { const gp = Math.floor(+m.garnish); if (!(gp >= 0 && gp <= 100)) return ack(false, '자동 상환 비율은 0~100%입니다.'); set.garnish = gp; msg = gp ? '빚이 있는 학생은 이제 딴 돈의 ' + gp + '%가 자동으로 상환됩니다.' : '자동 상환을 껐습니다.'; }
           if ('inviteCredit' in m) { const ic = Math.floor(+m.inviteCredit); if (!(ic >= 0 && ic <= 50)) return ack(false, '초대 신용 점수는 0~50점입니다.'); set.inviteCredit = ic; msg = ic ? '친구를 초대하면 이제 신용 점수가 ' + ic + '점 오릅니다.' : '친구 초대로는 신용 점수가 오르지 않습니다.'; }
+          if ('ticker' in m) { set.ticker = !!m.ticker; msg = set.ticker ? '가짜 당첨 소식을 학생 화면에 띄웁니다.' : '가짜 당첨 소식을 껐습니다. 진짜 큰 당첨만 나옵니다.'; }
+          if ('daily' in m) { const dv = Math.floor(+m.daily); if (!(dv >= 0 && dv <= 1e7)) return ack(false, '출석 보너스를 확인하세요.'); set.daily = dv; msg = dv ? '출석 보너스는 이제 ' + dv.toLocaleString() + 'P부터 시작합니다 (연속 출석하면 더 커짐).' : '출석 보너스를 껐습니다.'; }
+          if ('cashback' in m) { const cb = Math.floor(+m.cashback); if (!(cb >= 0 && cb <= 100)) return ack(false, '캐시백은 0~100%입니다.'); set.cashback = cb; msg = cb ? '전날 잃은 포인트의 ' + cb + '%를 다음 날 출석할 때 돌려줍니다.' : '손실 캐시백을 껐습니다.'; }
+          if ('dun' in m) { set.dun = !!m.dun; msg = set.dun ? '빚이 있는 학생에게 독촉 메시지를 보냅니다.' : '독촉 메시지를 껐습니다.'; }
           DB.meta.settings = Object.assign({}, DB.meta.settings || {}, set); store.saveMeta('settings', DB.meta.settings);
           for (const o of admins()) send(o, { t: 'settings', settings: settings() });
           return ack(true, msg || '저장했습니다.');
