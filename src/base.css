@@ -583,3 +583,5 @@ body.role-manager .master-only{display:none!important}
 .perm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--sline);border-radius:6px;cursor:pointer;font-size:13.5px}
 .perm-row.on{border-color:rgba(201,165,96,.55);background:rgba(201,165,96,.07)}
 .perm-row input{width:18px;height:18px;accent-color:#c9a560;cursor:pointer}
+.log-nt{border:1px solid #c9a560;border-radius:8px;padding:10px;background:rgba(201,165,96,.08)}
+.log-nt textarea{width:100%;background:var(--steel2);border:1px solid var(--sline);color:var(--sink);border-radius:4px;padding:8px;font:inherit;font-size:13px;resize:vertical}

@@ -945,3 +945,12 @@ function admLogRecv(m){if(m.list)ADMLOG=m.list.slice();if(m.e){ADMLOG.push(m.e);
   if(ADMLOG.length>60)ADMLOG=ADMLOG.slice(-60);const el=$('#admLogList');if(!el)return;
   if(!ADMLOG.length){el.innerHTML='<span class="hint" style="color:var(--smute)">아직 manager 계정이 바꾼 것이 없습니다.</span>';return;}
   el.innerHTML=ADMLOG.slice().reverse().map(e=>{const d=new Date(e.at);return '<div class="adm-log-row"><span class="t">'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'</span><b>'+esc(e.aid)+'</b><span>'+esc(e.text)+'</span></div>';}).join('');}
+
+/* ---------- 학생 콘솔에서 개인 공지 ---------- */
+$('#logNtBtn').addEventListener('click',()=>{const bx=$('#logNtBox');bx.hidden=!bx.hidden;if(!bx.hidden)setTimeout(()=>$('#logNtText').focus(),30);});
+$('#logNtCancel').addEventListener('click',()=>{$('#logNtBox').hidden=true;});
+$('#logNtText').addEventListener('input',()=>{$('#logNtCount').textContent=$('#logNtText').value.length+' / 500';});
+$('#logNtSend').addEventListener('click',()=>{const v=$('#logNtText').value.trim();if(v.length<2){toast('공지 내용을 적으세요');return;}if(!logSid)return;
+  const nm=(logData&&logData.name)||logSid;if(!confirm(nm+' 학생에게만 개인 공지를 보냅니다.\n\n'+v))return;
+  if(svSend({t:'adm',op:'notice',text:v,to:logSid})){$('#logNtText').value='';$('#logNtCount').textContent='0 / 500';$('#logNtBox').hidden=true;}});
+new MutationObserver(()=>{if($('#logModal').hidden){$('#logNtBox').hidden=true;}}).observe($('#logModal'),{attributes:true,attributeFilter:['hidden']});

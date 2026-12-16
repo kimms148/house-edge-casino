@@ -587,6 +587,8 @@ body.role-manager .master-only{display:none!important}
 .perm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--sline);border-radius:6px;cursor:pointer;font-size:13.5px}
 .perm-row.on{border-color:rgba(201,165,96,.55);background:rgba(201,165,96,.07)}
 .perm-row input{width:18px;height:18px;accent-color:#c9a560;cursor:pointer}
+.log-nt{border:1px solid #c9a560;border-radius:8px;padding:10px;background:rgba(201,165,96,.08)}
+.log-nt textarea{width:100%;background:var(--steel2);border:1px solid var(--sline);color:var(--sink);border-radius:4px;padding:8px;font:inherit;font-size:13px;resize:vertical}
 
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
@@ -979,6 +981,14 @@ body.role-manager .master-only{display:none!important}
         <div class="feed" id="feed"><div style="color:var(--smute)">학생이 판을 끝내면 여기에 기록됩니다.</div></div>
       </div>
       <div>
+        <div class="abox" data-perm="notice">
+          <h3>공지 (전체 · 개인)</h3>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><label for="ntTo" class="hint" style="color:var(--smute);white-space:nowrap">받는 사람</label><select id="ntTo" style="flex:1"><option value="">전체 학생</option></select></div>
+          <textarea id="ntText" maxlength="500" rows="3" aria-label="공지 내용" placeholder="모든 학생에게 보낼 공지를 적으세요" style="width:100%;background:var(--steel);border:1px solid var(--sline);color:var(--sink);border-radius:4px;padding:8px;font:inherit;font-size:13px;resize:vertical"></textarea>
+          <div class="abtns" style="margin-top:6px;justify-content:space-between"><span class="hint" id="ntCount" style="color:var(--smute)">0 / 500</span><button type="button" class="abtn w" id="ntSend">공지 보내기</button></div>
+          <div class="sub" style="margin-top:6px;color:var(--smute);font-size:12px">학생 화면 전체를 가리는 창으로 뜨고, [확인했습니다]를 눌러야 닫힙니다. 접속하지 않은 학생은 다음에 들어올 때 봅니다. 판이 진행 중이면 그 판이 끝난 뒤에 뜹니다.</div>
+          <div id="ntList" style="display:grid;gap:8px;margin-top:10px"></div>
+        </div>
         <div class="abox" data-perm="rig">
           <h3>확률 조작</h3>
           <div class="rig-list" id="rigList"></div>
@@ -1015,14 +1025,6 @@ body.role-manager .master-only{display:none!important}
         <div class="abox">
           <h3>함께 경주 방</h3>
           <div id="roomsAdm" style="display:grid;gap:6px;font-size:12.5px"><span class="hint" style="color:var(--smute)">열린 방이 없습니다.</span></div>
-        </div>
-        <div class="abox" data-perm="notice">
-          <h3>공지 (전체 · 개인)</h3>
-          <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><label for="ntTo" class="hint" style="color:var(--smute);white-space:nowrap">받는 사람</label><select id="ntTo" style="flex:1"><option value="">전체 학생</option></select></div>
-          <textarea id="ntText" maxlength="500" rows="3" aria-label="공지 내용" placeholder="모든 학생에게 보낼 공지를 적으세요" style="width:100%;background:var(--steel);border:1px solid var(--sline);color:var(--sink);border-radius:4px;padding:8px;font:inherit;font-size:13px;resize:vertical"></textarea>
-          <div class="abtns" style="margin-top:6px;justify-content:space-between"><span class="hint" id="ntCount" style="color:var(--smute)">0 / 500</span><button type="button" class="abtn w" id="ntSend">공지 보내기</button></div>
-          <div class="sub" style="margin-top:6px;color:var(--smute);font-size:12px">학생 화면 전체를 가리는 창으로 뜨고, [확인했습니다]를 눌러야 닫힙니다. 접속하지 않은 학생은 다음에 들어올 때 봅니다. 판이 진행 중이면 그 판이 끝난 뒤에 뜹니다.</div>
-          <div id="ntList" style="display:grid;gap:8px;margin-top:10px"></div>
         </div>
       </div>
     </div>
@@ -1078,7 +1080,8 @@ body.role-manager .master-only{display:none!important}
   <div class="tut-foot"><label><input type="checkbox" id="tutSkip">이 게임 설명 다시 보지 않기</label><button class="btn primary" type="button" id="tutClose">시작하기</button></div>
 </div></div>
 <div id="logModal" class="modal admin-scope" hidden style="border:0;border-radius:0;background:#000b"><div class="box" role="dialog" aria-modal="true" aria-labelledby="logT" style="max-width:860px;background:var(--steel);border-color:var(--sline)">
-  <div class="view-head" style="margin:0"><div><div class="eyebrow">STUDENT</div><h2 id="logT">학생 정보</h2></div><span class="abtns"><button class="abtn" type="button" id="logBig" style="padding:6px 14px">크게 보기</button><button class="abtn" type="button" id="logClose" style="padding:6px 14px">닫기</button></span></div>
+  <div class="view-head" style="margin:0"><div><div class="eyebrow">STUDENT</div><h2 id="logT">학생 정보</h2></div><span class="abtns"><button class="abtn w" type="button" id="logNtBtn" data-perm="notice" style="padding:6px 14px">📢 공지 보내기</button><button class="abtn" type="button" id="logBig" style="padding:6px 14px">크게 보기</button><button class="abtn" type="button" id="logClose" style="padding:6px 14px">닫기</button></span></div>
+  <div id="logNtBox" class="log-nt" hidden><div class="hint" style="color:var(--smute);margin-bottom:4px">이 학생에게만 보이는 <b>개인 공지</b>입니다. 학생 화면을 가리는 창으로 뜨고 [확인했습니다]를 눌러야 닫힙니다.</div><textarea id="logNtText" maxlength="500" rows="3" aria-label="개인 공지 내용" placeholder="이 학생에게 보낼 공지를 적으세요"></textarea><div class="abtns" style="justify-content:space-between;margin-top:6px"><span class="hint" id="logNtCount" style="color:var(--smute)">0 / 500</span><span class="abtns"><button type="button" class="abtn" id="logNtCancel">취소</button><button type="button" class="abtn w" id="logNtSend">보내기</button></span></div></div>
   <div class="akpis" id="logKpis" style="margin:0"></div>
   <div><div class="sub" style="color:var(--smute);font-size:12px;margin-bottom:4px">돈의 변동 (보유 포인트, 오래된 기록 → 지금)</div><canvas id="logChart" style="width:100%;height:200px;display:block;background:var(--steel2);border:1px solid var(--sline);border-radius:6px"></canvas></div>
   <details class="sub-more" id="logGamesBox" open><summary>게임별 전적</summary><div class="tbl-wrap" style="margin-top:6px"><table class="t" style="min-width:0" id="logGames"></table></div></details>
@@ -3125,6 +3128,15 @@ function admLogRecv(m){if(m.list)ADMLOG=m.list.slice();if(m.e){ADMLOG.push(m.e);
   if(ADMLOG.length>60)ADMLOG=ADMLOG.slice(-60);const el=$('#admLogList');if(!el)return;
   if(!ADMLOG.length){el.innerHTML='<span class="hint" style="color:var(--smute)">아직 manager 계정이 바꾼 것이 없습니다.</span>';return;}
   el.innerHTML=ADMLOG.slice().reverse().map(e=>{const d=new Date(e.at);return '<div class="adm-log-row"><span class="t">'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'</span><b>'+esc(e.aid)+'</b><span>'+esc(e.text)+'</span></div>';}).join('');}
+
+/* ---------- 학생 콘솔에서 개인 공지 ---------- */
+$('#logNtBtn').addEventListener('click',()=>{const bx=$('#logNtBox');bx.hidden=!bx.hidden;if(!bx.hidden)setTimeout(()=>$('#logNtText').focus(),30);});
+$('#logNtCancel').addEventListener('click',()=>{$('#logNtBox').hidden=true;});
+$('#logNtText').addEventListener('input',()=>{$('#logNtCount').textContent=$('#logNtText').value.length+' / 500';});
+$('#logNtSend').addEventListener('click',()=>{const v=$('#logNtText').value.trim();if(v.length<2){toast('공지 내용을 적으세요');return;}if(!logSid)return;
+  const nm=(logData&&logData.name)||logSid;if(!confirm(nm+' 학생에게만 개인 공지를 보냅니다.\n\n'+v))return;
+  if(svSend({t:'adm',op:'notice',text:v,to:logSid})){$('#logNtText').value='';$('#logNtCount').textContent='0 / 500';$('#logNtBox').hidden=true;}});
+new MutationObserver(()=>{if($('#logModal').hidden){$('#logNtBox').hidden=true;}}).observe($('#logModal'),{attributes:true,attributeFilter:['hidden']});
 
 })();
 </script>
