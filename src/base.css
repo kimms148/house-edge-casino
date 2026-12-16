@@ -450,12 +450,16 @@ details.more[open] summary{color:var(--cyan)}
 .notify-dl .btn{display:inline-block;text-decoration:none}
 
 /* 당첨 소식 띠 */
-.ticker{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;background:linear-gradient(90deg,#2a0f0c,#1a1208 60%,#2a0f0c);border-bottom:1px solid #5a2a1c;overflow:hidden;font-size:12.5px;color:#e9d9b8}
-.ticker .tk-ic{flex:none;animation:tkPulse 1.2s ease-in-out infinite}
+.ticker{display:flex;align-items:center;gap:10px;height:60px;padding:0 14px;background:linear-gradient(90deg,#4a120c,#2a1608 50%,#4a120c);border-top:1px solid #8a3a1c;border-bottom:2px solid #c9a560;overflow:hidden;font-size:16px;font-weight:500;color:#f3e3c0;position:relative;box-shadow:0 4px 18px rgba(255,120,40,.25)}
+.ticker::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,220,140,.18) 50%,transparent 70%);background-size:250% 100%;animation:tkShine 2.6s linear infinite;pointer-events:none}
+@keyframes tkShine{from{background-position:150% 0}to{background-position:-100% 0}}
+.ticker .tk-ic{flex:none;font-size:24px;animation:tkPulse 1.2s ease-in-out infinite}
 .tk-track{flex:1;overflow:hidden;white-space:nowrap;position:relative;height:100%}
-.tk-item{position:absolute;top:50%;left:0;transform:translate(100%,-50%);animation:tkSlide .9s cubic-bezier(.2,.9,.3,1) forwards;white-space:nowrap}
-.tk-item b{color:#f3e3c0}.tk-amt{color:#ffd34d;font-family:var(--f-num);font-weight:700}
-.tk-item.big .tk-amt{color:#ff6b4a;text-shadow:0 0 8px rgba(255,120,60,.6)}
+.tk-item{position:absolute;top:50%;left:0;right:0;transform:translate(100%,-50%);animation:tkSlide .9s cubic-bezier(.2,.9,.3,1) forwards;white-space:nowrap;display:flex;flex-direction:column;line-height:1.15;overflow:hidden}
+.tk-who{font-size:13.5px;color:#e9d9b8;overflow:hidden;text-overflow:ellipsis}
+.tk-item b{color:#fff}.tk-amt{color:#ffd34d;font-family:var(--f-num);font-weight:700;font-size:24px;text-shadow:0 0 10px rgba(255,200,60,.55)}
+@media (min-width:700px){.tk-item{flex-direction:row;align-items:baseline;gap:10px}.tk-who{font-size:16px}}
+.tk-item.big .tk-amt{color:#ff6b4a;font-size:25px;text-shadow:0 0 14px rgba(255,120,60,.8);animation:tkPulse .8s ease-in-out 3}
 @keyframes tkSlide{0%{transform:translate(100vw,-50%)}100%{transform:translate(0,-50%)}}
 @keyframes tkPulse{50%{transform:scale(1.25)}}
 /* 출석 보너스 */

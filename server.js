@@ -1021,7 +1021,7 @@ wss.on('connection', ws => {
           delete DB.users[tu.sid]; store.deleteUser(tu.sid); if (DB.meta['chat:' + tu.sid]) { delete DB.meta['chat:' + tu.sid]; store.saveMeta('chat:' + tu.sid, null); }
           for (const [h, p] of tokens) if (p.sid === tu.sid) tokens.delete(h);
           for (const o of userConns(tu.sid)) { send(o, { t: 'kicked' }); o.sid = null; }
-          scheduleUsers(); scheduleRank(); return ack(true, `${tu.name} 계정을 삭제했습니다.`);
+          scheduleUsers(); scheduleRank(); return ack(true, isApproved(tu) ? `${tu.name} 계정을 삭제했습니다.` : `${tu.name} 학생의 가입 신청을 거절했습니다.`);
         }
         break;
       }
