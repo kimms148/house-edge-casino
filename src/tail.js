@@ -799,16 +799,18 @@ $('#reportDown').addEventListener('click',async()=>{const b=$('#reportDown');b.d
 const _buildOps=buildOps;buildOps=function(){_buildOps();
   $('#opsList').insertAdjacentHTML('beforeend',`<div style="border-top:1px solid var(--sline)"></div>
   <div class="toggle"><span><label for="opTicker">가짜 당첨 소식</label><div class="sub">화면 위에 "김*수 님이 슬롯에서 +482,000P 당첨!" 같은 소식이 계속 흐릅니다. 대부분 지어낸 이름과 금액이고, 진짜 큰 당첨도 섞입니다.</div></span><input type="checkbox" id="opTicker"></div>
+  <div class="toggle"><span><label for="opAds">양옆 광고 배너</label><div class="sub">학생 게임 화면 양쪽에 가짜 도박 사이트·대출소 광고가 번쩍이며 붙어 있습니다. 대출소 광고를 누르면 바로 대출 탭으로 갑니다. (화면 너비 1200px 이상에서 보임)</div></span><input type="checkbox" id="opAds"></div>
   <div class="toggle"><span><label for="opDun">대출 독촉 메시지</label><div class="sub">빚이 있으면 대출소 이름으로 문자가 와서 게임 화면을 가립니다 (기한 6시간). 처음 2시간은 100초마다 문자, 2시간이 넘으면 60초마다 큰 창, 4시간 30분이 넘으면 35초마다, 연체되면 30초마다 빨간 추심 통보가 옵니다. 몇 초 동안은 닫을 수 없습니다.</div></span><input type="checkbox" id="opDun"></div>
   <div><label for="opDaily">출석 보너스 (첫날 포인트)</label><div class="abtns" style="margin-top:4px"><input type="number" id="opDaily" min="0" step="500"><button type="button" class="abtn" id="opDailySave">저장</button></div><div class="sub">하루 처음 접속하면 지급합니다. 연속으로 오면 하루마다 50%씩 커져서 7일째에 4배가 됩니다. 하루 빠지면 처음부터. 0이면 끕니다.</div></div>
   <div><label for="opCash">손실 캐시백 (%)</label><div class="abtns" style="margin-top:4px"><input type="number" id="opCash" min="0" max="100" step="5"><button type="button" class="abtn" id="opCashSave">저장</button></div><div class="sub">지난번 접속한 날 게임에서 잃은 포인트의 이만큼을 다음 출석 때 돌려줍니다. "잃어도 괜찮다"는 느낌을 줘서 다시 하게 만듭니다. 0이면 끕니다.</div></div>`);
   $('#opTicker').addEventListener('change',e=>svSend({t:'adm',op:'settings',ticker:e.target.checked}));
+  $('#opAds').addEventListener('change',e=>svSend({t:'adm',op:'settings',ads:e.target.checked}));
   $('#opDun').addEventListener('change',e=>svSend({t:'adm',op:'settings',dun:e.target.checked}));
   $('#opDailySave').onclick=()=>{const v=Math.floor(+$('#opDaily').value);if(!(v>=0)||$('#opDaily').value===''){toast('0 이상으로 입력하세요');return;}svSend({t:'adm',op:'settings',daily:v});};
   $('#opCashSave').onclick=()=>{const v=Math.floor(+$('#opCash').value);if(!(v>=0&&v<=100)||$('#opCash').value===''){toast('0~100 사이로 입력하세요');return;}svSend({t:'adm',op:'settings',cashback:v});};
   syncOps();};
 const _syncOps=syncOps;syncOps=function(){_syncOps();if(!SETTINGS)return;
-  const t=$('#opTicker');if(t)t.checked=SETTINGS.ticker!==false;const d=$('#opDun');if(d)d.checked=SETTINGS.dun!==false;
+  const t=$('#opTicker');if(t)t.checked=SETTINGS.ticker!==false;const d=$('#opDun');if(d)d.checked=SETTINGS.dun!==false;const ad=$('#opAds');if(ad)ad.checked=SETTINGS.ads!==false;
   const dl=$('#opDaily');if(dl&&dl!==document.activeElement)dl.value=SETTINGS.daily==null?1000:SETTINGS.daily;
   const cs=$('#opCash');if(cs&&cs!==document.activeElement)cs.value=SETTINGS.cashback==null?10:SETTINGS.cashback;};
 
@@ -825,3 +827,70 @@ $('#notifyInstall').addEventListener('click',async()=>{
   const w=window.open(url,'_blank');if(!w)location.href=url;});
 (function(){const n=$('#notifyInstallNote');if(!n)return;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(ios)n.innerHTML='아이폰: 열린 화면에서 사파리 <b>공유 버튼</b> → <b>홈 화면에 추가</b>. 하우스 엣지 앱 안에서 눌렀다면 사파리에서 이 사이트를 열고 눌러 주세요.';})();
+
+/* ---------- 양옆 광고 배너 (가짜 도박 사이트·대출소) ---------- */
+const AD_LENDERS={
+gold:`<div class="ad-l" data-go="loan" style="background:#1a1206;background-image:repeating-linear-gradient(135deg,rgba(255,207,74,.08) 0 14px,transparent 14px 28px);border-color:#ffcf4a">
+  <div class="ad-rib" style="background:#ffcf4a;color:#1a1206">1금융 수준</div>
+  <div class="ad-ring" style="border-color:#ffcf4a;color:#ffcf4a;background:#2a1d08;font-size:26px">⛩<b>GOLD</b><small>BRIDGE</small></div>
+  <div class="ad-sub" style="color:#ffe9a8">업계 최저 금리<br>신용 B등급 우대</div>
+  <div class="ad-big" style="color:#ffcf4a;text-shadow:0 3px 0 #7a4a08">이자<br>10%<span>부터</span></div>
+  <div class="ad-chips"><i style="background:#ffcf4a;color:#1a1206">3분 입금</i><i style="background:#fff;color:#1a1206">최대 50만P</i><i style="background:#7a4a08;color:#ffe9a8">상환 시 신용↑</i></div>
+  <div class="ad-code" style="background:#2a1d08;color:#ffcf4a;border-color:#ffcf4a">대출코드 GB10</div>
+  <div class="ad-cta" style="background:#ffcf4a;color:#1a1206">지금 대출 ▶</div>
+  <div class="ad-fine" style="color:#ffe9a8">★ 4.9 · 오늘 <span class="ad-cnt" data-n="1284">1,284</span>명 이용<br>*시간당 10%→20%→30% · 6시간 내 미상환 시 연체</div>
+  <div class="ad-sh"></div></div>`,
+moon:`<div class="ad-l" data-go="loan" style="background:#0b0b2a;background-image:radial-gradient(circle at 80% 20%,rgba(143,107,255,.4),transparent 50%);border-color:#8f6bff">
+  <div class="ad-rib" style="background:#ff4fd8;color:#fff">거절자 OK</div>
+  <div class="ad-stamp" style="color:#ff4fd8;border-color:#ff4fd8">무심사</div>
+  <div class="ad-ring" style="border-color:#c9b8ff;color:#fff;background:#1a1450;font-size:32px">☾<b style="color:#c9b8ff">BLACK</b><small style="color:#c9b8ff">MOON</small></div>
+  <div class="ad-sub" style="color:#c9b8ff">다른 곳에서<br>거절당하셨나요?</div>
+  <div class="ad-big" style="color:#fff;font-size:28px;text-shadow:0 0 12px #8f6bff,0 3px 0 #3a2a8a">심사 없이<br><em style="color:#ffe14d;font-size:40px">3초</em></div>
+  <div class="ad-chips"><i style="background:#8f6bff;color:#fff">최대 150만P</i><i style="background:#ff4fd8;color:#fff">C등급 환영</i><i style="background:#fff;color:#0b0b2a">추가 대출 즉시</i><i style="background:#1a1450;color:#ffe14d;border:1px solid #ffe14d">비밀 보장</i></div>
+  <div class="ad-code" style="background:#1a1450;color:#ffe14d;border-color:#8f6bff">대출코드 MOON3</div>
+  <div class="ad-cta" style="background:#8f6bff;color:#fff">3초 입금 ▶</div>
+  <div class="ad-fine" style="color:#c9b8ff">상담 @blackmoon_24h<br>*시간당 20%→40%→60% · 연체 시 신용 −25</div>
+  <div class="ad-sh"></div></div>`,
+red:`<div class="ad-l" data-go="loan" style="background:#b00012;background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.18) 0 10px,transparent 10px 20px);border-color:#ffef3a">
+  <div class="ad-rib" style="background:#111;color:#ffef3a">신용무관</div>
+  <div class="ad-stamp" style="color:#ffef3a;border-color:#ffef3a">연체자 환영</div>
+  <div class="ad-ring" style="border-color:#ffef3a;color:#ffef3a;background:#111;font-size:30px">☎<b style="color:#fff">RED</b><small>LINE</small></div>
+  <div class="ad-sub" style="color:#fff;background:#111;border-radius:3px;padding:2px 4px">어디서도 안 될 때<br>여기선 됩니다</div>
+  <div class="ad-big" style="color:#ffef3a;text-shadow:0 3px 0 #111">D등급도<br>OK</div>
+  <div class="ad-chips"><i style="background:#ffef3a;color:#b00012">최대 250만P</i><i style="background:#111;color:#fff">파산자 가능</i><i style="background:#fff;color:#b00012">24시간 즉시</i><i style="background:#111;color:#ffef3a">서류 X 전화 X</i></div>
+  <div class="ad-code" style="background:#111;color:#ffef3a;border-color:#ffef3a">대출코드 RED0</div>
+  <div class="ad-cta" style="background:#ffef3a;color:#b00012">바로 받기 ▶</div>
+  <div class="ad-fine" style="color:#fff">한도 조회 0초<br>*시간당 40%→60%→80% · 미상환 시 추심 진행</div>
+  <div class="ad-sh"></div></div>`};
+const AD_WALL=[
+["하우스<small>엣지</small>","#7a0c14","#ffd34d","#ffd34d","신규 40%<br><span style='font-size:17px'>무한 15%</span>","7777","#ffd34d","#7a0c14",22],
+["레드<small>LINE</small>","#d4001a","#fff","#fff","가입머니<br><span style='font-size:16px;color:#ffef3a'>1만원 증정</span>","4545","#111","#fff",22],
+["골드<small>BRIDGE</small>","#1a1206","#ffcf4a","#ffcf4a","당일페이백<br><span style='font-size:18px'>10%</span>","1117","#ffcf4a","#1a1206",20],
+["블랙<small>MOON</small>","#0b0b2a","#c9b8ff","#8f6bff","3+3 10+5<br><span style='font-size:13px;color:#ffe14d'>50+15 100+30</span>","9696","#8f6bff","#fff",20],
+["엣지<small>BET</small>","#003b1f","#7dff9a","#2bd65b","첫충전<br><span style='font-size:20px;color:#fff'>40%</span>","0001","#2bd65b","#002a14",22],
+["칩<small>팩토리</small>","#ff7a00","#fff","#ffe600","매충 5%<br><span style='font-size:12px'>미니게임 1.99</span>","DP11","#111","#ffe600",22],
+["럭키<small>하우스</small>","#5b0aa8","#ffd6ff","#ff5ad1","잃은금액<br><span style='font-size:15px;color:#ffef3a'>최대 50%</span>","2222","#ff5ad1","#fff",20],
+["777<small>SLOT</small>","#111","#ff2d2d","#ff2d2d","슬롯 무한<br><span style='font-size:15px;color:#ffd34d'>콤프 1.2%</span>","7474","#ff2d2d","#fff",22],
+["올인<small>카지노</small>","#0a3d91","#fff","#4fc3ff","신규 40%<br><span style='font-size:12px;color:#ffe14d'>무한15 돌발20</span>","3000","#4fc3ff","#04214f",20],
+["잭팟<small>시티</small>","#c8a000","#2a1a00","#fff3a0","당일 환전<br><span style='font-size:12px'>무제재 고액전용</span>","8282","#2a1a00","#fff3a0",20],
+["엣지<small>스포츠</small>","#062a2a","#5ff","#0ff","축구 야구<br><span style='font-size:13px;color:#fff'>배당 최고 2.1</span>","1004","#0ff","#062a2a",20],
+["하우스<small>토토</small>","#3a0010","#ffb3c1","#ff3b5c","3+3 5+4<br><span style='font-size:13px;color:#ffd34d'>10+6 20+10</span>","6969","#ff3b5c","#fff",20]];
+function adWall(i){const[l,bg,lc,bd,t,c,cb,cc,fs]=AD_WALL[i%AD_WALL.length];
+  return `<div class="ad-w" data-go="lobby" style="background:${bg};border-color:${bd};animation-delay:${(Math.random()*1.6).toFixed(2)}s"><div class="ad-wl" style="color:${lc};font-size:${Math.round(fs*.72)}px">${l}<span style="background:${cb};color:${cc}">코드 ${c}</span></div><div class="ad-wt" style="color:${lc}">${t}</div><div class="ad-sh" style="animation-delay:${(Math.random()*2).toFixed(2)}s"></div></div>`;}
+function adRail(side){
+  const L=side==='l'?[AD_LENDERS.gold,adWall(0),adWall(1),adWall(2),AD_LENDERS.red,adWall(3),adWall(4),adWall(5)]
+                    :[AD_LENDERS.moon,adWall(6),adWall(7),adWall(8),AD_LENDERS.gold,adWall(9),adWall(10),adWall(11),AD_LENDERS.red];
+  const one=L.join('');return `<div class="ad-roll" style="animation-duration:${side==='l'?70:82}s">${one}${one}</div>`;}
+function adsBuild(){if($('#adRailL'))return;
+  for(const s of ['l','r']){const r=document.createElement('aside');r.id=s==='l'?'adRailL':'adRailR';r.className='ad-rail ad-'+s;r.setAttribute('aria-label','광고');r.innerHTML=adRail(s);document.body.appendChild(r);
+    r.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;
+      if(busy){toast('판이 끝나면 이동할 수 있습니다');return;}
+      if(b.dataset.go==='loan'){show('loan');toast('💸 대출 탭으로 이동했습니다');}else{show('lobby');toast('🎰 지금 바로 한 판 더!');}});}
+  // "오늘 n명 이용" 숫자가 계속 오른다
+  setInterval(()=>{document.querySelectorAll('.ad-cnt').forEach(e=>{e.dataset.n=+e.dataset.n+1+Math.floor(Math.random()*3);e.textContent=(+e.dataset.n).toLocaleString();});},4000);}
+let adsOn=null;
+function adsPaint(){const on=!!(S.me&&!S.admin&&S.me.ads!==false&&!$('#appShell').hidden);
+  if(on)adsBuild();
+  if(on!==adsOn){adsOn=on;document.body.classList.toggle('ads-on',on);}
+  if(on){const h=($('.top')||{}).offsetHeight||60;document.documentElement.style.setProperty('--ad-top',h+'px');}}
+setInterval(adsPaint,1000);window.addEventListener('resize',adsPaint);

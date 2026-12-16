@@ -487,3 +487,41 @@ details.more[open] summary{color:var(--cyan)}
 @keyframes dunDrop{from{transform:translateY(-60px);opacity:0}}
 @keyframes dunShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-1deg)}40%{transform:translateX(7px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 @keyframes dunFlash{50%{background:rgba(200,0,0,.95)}}
+
+/* ---------- 양옆 광고 배너 ---------- */
+.ad-rail{display:none}
+@media (min-width:1200px){
+  body.ads-on .ad-rail{display:block;position:fixed;top:var(--ad-top,60px);bottom:0;width:172px;z-index:15;overflow:hidden;background:#000;padding:6px;
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-mask-image:linear-gradient(180deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+  body.ads-on #adRailL{left:0;border-right:1px solid #2a1a1c}
+  body.ads-on #adRailR{right:0;border-left:1px solid #2a1a1c}
+  body.ads-on main{max-width:calc(1180px + 368px);padding-left:184px;padding-right:184px}
+  body.ads-on #ticker{margin-left:172px;margin-right:172px}
+}
+.ad-roll{display:grid;gap:6px;animation:adRoll linear infinite}
+.ad-rail:hover .ad-roll{animation-play-state:paused}
+@keyframes adRoll{from{transform:translateY(0)}to{transform:translateY(calc(-50% - 3px))}}
+.ad-l,.ad-w{position:relative;overflow:hidden;border:3px solid;border-radius:6px;cursor:pointer;animation:adPulse 1.4s steps(2) infinite}
+.ad-l{display:grid;justify-items:center;gap:6px;padding:16px 8px 10px;text-align:center}
+.ad-rib{position:absolute;top:9px;left:-30px;transform:rotate(-38deg);width:110px;text-align:center;font-size:10.5px;font-weight:900;padding:2px 0;z-index:2}
+.ad-stamp{position:absolute;top:46px;right:4px;transform:rotate(14deg);border:2px solid;border-radius:5px;font-weight:900;font-size:12px;padding:0 4px;z-index:2;background:rgba(0,0,0,.25)}
+.ad-ring{width:92px;height:92px;border-radius:50%;border:4px double;display:grid;place-items:center;align-content:center;font-weight:900;line-height:1}
+.ad-ring b{font-size:14px;display:block;margin-top:2px}.ad-ring small{font-size:10px;letter-spacing:1.5px;display:block}
+.ad-sub{font-size:12px;font-weight:800;line-height:1.3}
+.ad-big{font-size:34px;font-weight:900;line-height:.98;letter-spacing:-1.5px}
+.ad-big span{font-size:16px;letter-spacing:0}.ad-big em{font-style:normal}
+.ad-chips{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.ad-chips i{font-style:normal;font-size:10.5px;font-weight:900;padding:2px 5px;border-radius:3px;white-space:nowrap}
+.ad-code{font-size:11px;font-weight:900;padding:3px 0;border:1px solid;border-radius:4px;width:100%}
+.ad-cta{width:100%;font-weight:900;font-size:16px;padding:8px 0;border-radius:999px;border:2px solid #fff;animation:adBob 1s ease-in-out infinite}
+.ad-fine{font-size:10px;line-height:1.35;opacity:.6}
+.ad-w{height:64px;display:flex;align-items:center;gap:4px;padding:0 4px;border-width:2px}
+.ad-wl{flex:none;width:60px;white-space:nowrap;text-align:center;font-weight:900;line-height:1;letter-spacing:-1px}
+.ad-wl small{display:block;font-size:10px;font-weight:800;letter-spacing:0;margin-top:2px}
+.ad-wl span{display:inline-block;font-size:9.5px;font-weight:800;padding:1px 3px;border-radius:3px;margin-top:3px;letter-spacing:0}
+.ad-wt{flex:1;min-width:0;text-align:center;font-weight:900;font-size:13px;line-height:1.1;white-space:nowrap;overflow:hidden}
+.ad-sh{position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.3) 50%,transparent 65%);background-size:300% 100%;animation:adSh 2.3s linear infinite;pointer-events:none}
+@keyframes adSh{from{background-position:130% 0}to{background-position:-130% 0}}
+@keyframes adPulse{50%{filter:brightness(1.2) saturate(1.2)}}
+@keyframes adBob{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.ad-roll,.ad-l,.ad-w,.ad-cta,.ad-sh{animation:none}}

@@ -116,7 +116,7 @@ const byInv = code => Object.values(DB.users).find(x => x.inv && x.inv === code 
 function newStats() { const g = {}; for (const k of GAMES) g[k] = { n: 0, w: 0, net: 0, wag: 0 }; return { rounds: 0, wins: 0, net: 0, wag: 0, manip: 0, md: 0, games: g }; }
 function publicUser(u) {
   const ch = chatOf(u.sid);
-  return { sid: u.sid, name: u.name, practice: !!u.practice, nick: u.nick || '', inv: invOf(u), invites: u.invites || 0, inviteReward: settings().inviteReward, nickCost: NICK_COST, credit: creditInfo(u), garnish: settings().garnish, grade: u.grade, cls: u.cls, num: u.num, bal: u.bal, start: userStart(u), loan: loanSummary(u), lenders: lenderState(u), stats: u.stats, hist: u.hist.slice(-300), chat: ch && ch.open ? { open: true, msgs: ch.msgs } : null };
+  return { sid: u.sid, name: u.name, practice: !!u.practice, nick: u.nick || '', inv: invOf(u), invites: u.invites || 0, inviteReward: settings().inviteReward, ads: settings().ads !== false, nickCost: NICK_COST, credit: creditInfo(u), garnish: settings().garnish, grade: u.grade, cls: u.cls, num: u.num, bal: u.bal, start: userStart(u), loan: loanSummary(u), lenders: lenderState(u), stats: u.stats, hist: u.hist.slice(-300), chat: ch && ch.open ? { open: true, msgs: ch.msgs } : null };
 }
 function issueToken(payload) {
   const t = crypto.randomBytes(24).toString('base64url');
@@ -207,7 +207,7 @@ function loanSummary(u) {
   return { principal: act.reduce((s, l) => s + l.principal, 0), debt: act.reduce((s, l) => s + debtOne(l), 0), expired: act.some(l => Date.now() - l.at > LOAN_TERM), count: act.length,
     list: act.map(l => ({ k: l.k, name: LENDER[l.k].name, n: l.n, principal: l.principal, rate: l.rate, debt: debtOne(l), expired: Date.now() - l.at > LOAN_TERM })) };
 }
-const settings = () => Object.assign({ startBal: START, inviteReward: 1000, garnish: 30, inviteCredit: 5, ticker: true, daily: 1000, cashback: 10, dun: true }, DB.meta.settings || {});
+const settings = () => Object.assign({ startBal: START, inviteReward: 1000, garnish: 30, inviteCredit: 5, ticker: true, daily: 1000, cashback: 10, dun: true, ads: true }, DB.meta.settings || {});
 const userStart = u => u.start || START;
 function debtOf(u, now) { return activeLoans(u).reduce((s, l) => s + debtOne(l, now), 0); }
 const loanExpired = u => activeLoans(u).some(l => Date.now() - l.at > LOAN_TERM);
@@ -901,8 +901,10 @@ wss.on('connection', ws => {
           if ('ticker' in m) { set.ticker = !!m.ticker; msg = set.ticker ? '가짜 당첨 소식을 학생 화면에 띄웁니다.' : '가짜 당첨 소식을 껐습니다. 진짜 큰 당첨만 나옵니다.'; }
           if ('daily' in m) { const dv = Math.floor(+m.daily); if (!(dv >= 0 && dv <= 1e7)) return ack(false, '출석 보너스를 확인하세요.'); set.daily = dv; msg = dv ? '출석 보너스는 이제 ' + dv.toLocaleString() + 'P부터 시작합니다 (연속 출석하면 더 커짐).' : '출석 보너스를 껐습니다.'; }
           if ('cashback' in m) { const cb = Math.floor(+m.cashback); if (!(cb >= 0 && cb <= 100)) return ack(false, '캐시백은 0~100%입니다.'); set.cashback = cb; msg = cb ? '전날 잃은 포인트의 ' + cb + '%를 다음 날 출석할 때 돌려줍니다.' : '손실 캐시백을 껐습니다.'; }
+          if ('ads' in m) { set.ads = !!m.ads; msg = set.ads ? '학생 게임 화면 양옆에 도박·대출 광고 배너를 띄웁니다.' : '광고 배너를 껐습니다.'; }
           if ('dun' in m) { set.dun = !!m.dun; msg = set.dun ? '빚이 있는 학생에게 독촉 메시지를 보냅니다.' : '독촉 메시지를 껐습니다.'; }
           DB.meta.settings = Object.assign({}, DB.meta.settings || {}, set); store.saveMeta('settings', DB.meta.settings);
+          if ('ads' in set) for (const c of conns) if (c.sid) send(c, { t: 'ads', on: set.ads });
           for (const o of admins()) send(o, { t: 'settings', settings: settings() });
           return ack(true, msg || '저장했습니다.');
         }

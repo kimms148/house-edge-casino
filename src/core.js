@@ -176,6 +176,7 @@ function onServer(m){
     case 'feed':if(S.admin)addFeed(m.e);break;
     case 'userlog':if(S.admin)renderLog(m);break;
     case 'tick':if(S.me)tickPush(m.e);break;
+    case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
     case 'daily':if(S.me)showDaily(m);break;
     case 'dun':if(S.me)showDun(m);break;
     case 'dbinfo':DBINFO=m;paintDbInfo();break;
