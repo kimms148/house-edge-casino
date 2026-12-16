@@ -140,7 +140,7 @@ function resolveToken(t) {
   return null;
 }
 /* ---------------- settings, loans, stable, chat ---------------- */
-// 대출 단계: 1차 10,000P 시간당 20%, 2차 50,000P 40%, 3차 100,000P 60% (단리, 각각 24시간 사용). 3차 이후는 없음.
+// 대출 단계: 1차 10,000P 시간당 20%, 2차 50,000P 40%, 3차 100,000P 60% (단리, 각각 6시간 사용). 3차 이후는 없음.
 // 대출소 세 곳. 빌리는 금액은 같고(1차 1만, 2차 5만, 3차 이후 10만), 이자율만 다르다. 각 대출소는 따로 센다.
 const LOAN_AMOUNTS = [10000, 50000, 100000];
 const LENDERS = [
@@ -150,7 +150,7 @@ const LENDERS = [
 ];
 const LENDER = Object.fromEntries(LENDERS.map(L => [L.k, L]));
 const LOAN_TIERS = LOAN_AMOUNTS.map((amount, i) => ({ amount, rate: LENDERS[0].rates[i] }));
-const LOAN_TERM = 24 * 3600 * 1000;
+const LOAN_TERM = 6 * 3600 * 1000; // 갚을 기한 6시간
 const lenderOf = l => l.lender || 'gold';
 const loanCount = (u, k) => (u.loans || []).filter(l => !k || lenderOf(l) === k).length;
 const lastLoanAt = (u, k) => { const l = (u.loans || []).filter(x => lenderOf(x) === (k || 'gold')).pop(); return l ? l.at : 0; };
@@ -181,8 +181,8 @@ function repayGain(u, ln, base) {
 function addCredit(u, d, why) { const b = creditOf(u); u.credit = Math.max(0, Math.min(100, b + d)); if (u.credit !== b) logEv(u, 'admin', '신용 점수 ' + b + ' → ' + u.credit + ' (' + why + ')', 0); }
 // A등급은 한도 1.5배
 const limitMult = u => creditOf(u) >= 75 ? 1.5 : 1;
-// 24시간을 넘긴 대출은 한 번씩 연체로 기록한다
-function checkLate(u) { let ch = false; for (const [k, l] of Object.entries(u.loanBy || {})) if (l && !l.late && Date.now() - l.at > LOAN_TERM) { l.late = true; u.lateCount = (u.lateCount || 0) + 1; addCredit(u, -25, LENDER[k].name + ' 연체'); ch = true; notifyAdmins('대출 연체', disp(u) + ' (' + u.sid + ') · ' + LENDER[k].name + ' 빚 ' + debtOne(l).toLocaleString() + 'P가 24시간을 넘겼습니다.', 'late-' + u.sid + '-' + k); } if (ch) store.saveUser(u); return ch; }
+// 기한(6시간)을 넘긴 대출은 한 번씩 연체로 기록한다
+function checkLate(u) { let ch = false; for (const [k, l] of Object.entries(u.loanBy || {})) if (l && !l.late && Date.now() - l.at > LOAN_TERM) { l.late = true; u.lateCount = (u.lateCount || 0) + 1; addCredit(u, -25, LENDER[k].name + ' 연체'); ch = true; notifyAdmins('대출 연체', disp(u) + ' (' + u.sid + ') · ' + LENDER[k].name + ' 빚 ' + debtOne(l).toLocaleString() + 'P가 기한 6시간을 넘겼습니다.', 'late-' + u.sid + '-' + k); } if (ch) store.saveUser(u); return ch; }
 // 대출 하나를 닫는다 (직접 상환 또는 자동 상환으로 다 갚음)
 function closeLoan(u, k, extraPaid) {
   const ln = u.loanBy[k]; const recs = (u.loans || []).filter(x => lenderOf(x) === k && x.at >= ln.at && !x.repaidAt && !x.forgivenAt);
@@ -411,7 +411,7 @@ const DUN = {
         ['[레드라인] {name}. {left} 남았다. {debt}. 그 안에 안 들어오면 각오해.', '[레드라인 추심팀] 마감 {left} 전이다. {debt}. 지금 당장 갚아.'],
         ['[레드라인 추심팀] {name}. 기한 지났다. {debt}. 오늘 안에 해결 안 되면 직접 찾아간다.', '[레드라인] 마지막 경고. {debt}. 연락 안 받으면 가족한테 연락한다.']],
 };
-const DUN_GAP = [150000, 75000, 40000, 40000]; // 단계별로 메시지 간격
+const DUN_GAP = [100000, 60000, 35000, 30000]; // 단계별로 메시지 간격
 const dunAt = new Map();
 function dunTick() {
   if (!settings().dun) return;
@@ -728,7 +728,7 @@ wss.on('connection', ws => {
         if (chatOf(u.sid) && chatOf(u.sid).open) return send(c, { t: 'betno', msg: '관리자와 대화 중에는 게임을 할 수 없습니다.' });
         const pz = (DB.meta.cfg && DB.meta.cfg.paused) || {};
         if (!u.practice && (pz.all || (pz.games && pz.games[g]))) return send(c, { t: 'betno', msg: pz.all ? '지금은 관리자가 모든 게임을 멈춰 두었습니다.' : '지금은 관리자가 이 게임을 멈춰 두었습니다.' });
-        if (loanExpired(u)) return send(c, { t: 'betno', msg: '대출 사용 기간(24시간)이 끝났습니다. 대출 탭에서 갚아야 게임을 할 수 있습니다.', loan: true });
+        if (loanExpired(u)) return send(c, { t: 'betno', msg: '대출 사용 기간(6시간)이 끝났습니다. 대출 탭에서 갚아야 게임을 할 수 있습니다.', loan: true });
         if (bet > u.bal) return send(c, { t: 'betno', msg: '보유 포인트가 부족합니다.', bal: u.bal });
         u.bal -= bet; u.pending = { g, bet, conn: c.id, t: Date.now() };
         store.saveUser(u); send(c, { t: 'betok', bal: u.bal }); for (const o of userConns(u.sid)) if (o !== c) send(o, { t: 'bal', bal: u.bal, stats: u.stats });
@@ -775,7 +775,7 @@ wss.on('connection', ws => {
         const guard = g => {
           if (chatOf(u.sid) && chatOf(u.sid).open) return '관리자와 대화 중에는 참가할 수 없습니다.';
           const pz = (DB.meta.cfg && DB.meta.cfg.paused) || {}; if (!u.practice && (pz.all || (pz.games && pz.games[g]))) return '지금은 관리자가 이 게임을 멈춰 두었습니다.';
-          if (loanExpired(u)) return '대출 사용 기간(24시간)이 끝났습니다. 대출 탭에서 갚아야 게임을 할 수 있습니다.';
+          if (loanExpired(u)) return '대출 사용 기간(6시간)이 끝났습니다. 대출 탭에서 갚아야 게임을 할 수 있습니다.';
           if (roomOf(u.sid)) return '이미 참가 중인 방이 있습니다.';
           return '';
         };
@@ -840,7 +840,7 @@ wss.on('connection', ws => {
         u.bal += amount;
         u.loans = (u.loans || []).concat([{ lender: L.k, principal: amount, rate, at }]);
         logEv(u, 'loan', L.name + ' ' + n + '번째 대출' + (cur ? ' · 더 빌림' : '') + ' (시간당 ' + Math.round(rate * 100) + '%)', amount);
-        store.saveUser(u); pushBal(u.sid, { loanMsg: cur ? L.name + '에서 ' + amount.toLocaleString() + 'P를 더 빌렸습니다. 이곳 빚 전체의 이자가 시간당 ' + Math.round(rate * 100) + '%가 되었고, 기한은 그대로입니다.' : L.name + '에서 ' + amount.toLocaleString() + 'P를 빌렸습니다. 24시간 안에 쓸 수 있고, 이자는 시간당 ' + Math.round(rate * 100) + '%입니다.' }); scheduleUsers(); scheduleRank();
+        store.saveUser(u); pushBal(u.sid, { loanMsg: cur ? L.name + '에서 ' + amount.toLocaleString() + 'P를 더 빌렸습니다. 이곳 빚 전체의 이자가 시간당 ' + Math.round(rate * 100) + '%가 되었고, 기한은 그대로입니다.' : L.name + '에서 ' + amount.toLocaleString() + 'P를 빌렸습니다. 6시간 안에 쓸 수 있고, 이자는 시간당 ' + Math.round(rate * 100) + '%입니다.' }); scheduleUsers(); scheduleRank();
         break;
       }
       case 'bankrupt': {
