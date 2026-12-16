@@ -145,7 +145,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 function show(logged){$('#login').hidden=logged;$('#app').hidden=!logged;}
 
 function connect(){
-  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+(window.HE_API||location.host)+'/ws');
   ws.onopen=()=>{retry=0;ws.send(JSON.stringify({t:'hello',token:token||''}));};
   ws.onclose=()=>{$('#dot').classList.remove('on');$('#sub').textContent='연결이 끊겼습니다. 다시 연결 중…';setTimeout(connect,Math.min(15000,1000*Math.pow(2,retry++)));};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}on(m);};
@@ -259,11 +259,11 @@ function paintInst(){document.querySelectorAll('[data-inst]').forEach(el=>{el.hi
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;paintInst();});
 window.addEventListener('appinstalled',()=>{instEvt=null;toast('알리미 앱을 설치했습니다. 홈 화면 아이콘으로 여세요.');document.querySelectorAll('[data-inst]').forEach(el=>el.hidden=true);});
 document.querySelectorAll('.inst-btn').forEach(b=>b.onclick=async()=>{
-  if(inOtherApp&&/android/i.test(navigator.userAgent)){location.href='intent://'+location.host+'/notify?install=1#Intent;scheme=https;end';return;}
+  if(inOtherApp&&/android/i.test(navigator.userAgent)){location.href='intent://'+location.host+location.pathname+'?install=1#Intent;scheme=https;end';return;}
   if(instEvt){instEvt.prompt();try{await instEvt.userChoice;}catch(e){}instEvt=null;paintInst();return;}
   if(navigator.install&&!inOtherApp){try{await navigator.install();toast('알리미 앱을 설치했습니다.');return;}catch(e){toast('설치 창을 열지 못했습니다. 아래 방법으로 설치하세요.');}}
   const h=b.parentNode.querySelector('.inst-help');h.hidden=false;
-  h.innerHTML=inOtherApp&&isIOS?'지금은 하우스 엣지 앱 안이라 설치할 수 없습니다. <b>사파리</b>를 열고 주소창에 <b>'+location.host+'/notify</b> 를 입력한 뒤, 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.':isIOS?'아이폰·아이패드: <b>사파리</b>에서 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b> → <b>추가</b>를 누르세요.<br>홈 화면에 생긴 <b>HE 알리미</b> 아이콘으로 열어야 알림을 받을 수 있습니다.'
+  h.innerHTML=inOtherApp&&isIOS?'지금은 하우스 엣지 앱 안이라 설치할 수 없습니다. <b>사파리</b>를 열고 주소창에 <b>'+location.host+location.pathname+'</b> 를 입력한 뒤, 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.':isIOS?'아이폰·아이패드: <b>사파리</b>에서 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b> → <b>추가</b>를 누르세요.<br>홈 화면에 생긴 <b>HE 알리미</b> 아이콘으로 열어야 알림을 받을 수 있습니다.'
     :/android/i.test(navigator.userAgent)?'설치 창이 안 뜨면: <b>크롬</b> 오른쪽 위 <b>⋮ 메뉴</b> → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)를 누르세요. 삼성 인터넷은 아래 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b>.'
     :inOtherApp?'지금은 <b>하우스 엣지 앱 창</b> 안이라 여기서는 설치할 수 없습니다.<br>① 이 창 오른쪽 위 <b>⋮</b> (또는 <b>⋯</b>) → <b>Chrome에서 열기</b>(엣지는 <b>브라우저에서 열기</b>)<br>② 크롬 창에서 다시 <b>📲 앱으로 설치</b>를 누르거나, 주소창 오른쪽 <b>설치 아이콘(🖥↓)</b> → <b>설치</b>'
     :'① 주소창 오른쪽 끝의 <b>설치 아이콘(🖥↓)</b> → <b>설치</b><br>② 아이콘이 없으면 크롬 <b>⋮</b> → <b>전송, 저장, 공유</b> → <b>페이지를 앱으로 설치…</b> (엣지: <b>⋯</b> → <b>앱</b> → <b>이 사이트를 앱으로 설치</b>)<br>설치 창이 바로 안 뜨는 건 크롬이 페이지를 처음 연 뒤 잠깐(약 30초) 지나야 설치를 허락하기 때문입니다.';});

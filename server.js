@@ -46,6 +46,7 @@ const STATIC = {
 };
 for (const f of ['icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']) STATIC['/icons/' + f] = ['icons/' + f, 'image/png'];
 
+const NOTIFY_URL = process.env.NOTIFY_URL || 'https://house-edge-notify.onrender.com';
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
   if (url === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); return; }
@@ -54,6 +55,8 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
     res.end(page()); return;
   }
+  // 알리미는 이제 별도 주소(NOTIFY_URL)의 독립 사이트다. 예전 주소로 오면 그리로 보낸다.
+  if ((url === '/notify' || url === '/notify/') && !/^(localhost|127.0.0.1)(:|$)/.test(req.headers.host || '')) { res.writeHead(302, { location: NOTIFY_URL + '/' + ((req.url || '').includes('install=1') ? '?install=1' : '') }); res.end(); return; }
   if (url === '/notify' || url === '/notify/') {
     fs.readFile(path.join(__dirname, 'public', 'notify.html'), (err, buf) => {
       if (err) { res.writeHead(404); res.end(); return; }

@@ -22,3 +22,14 @@ services:
       # 무료 DB 만료일. 새 DB를 만들면 이 날짜도 바꾼다. (7·3·1일 전에 알리미로 알림)
       - key: DB_EXPIRES
         value: "2027-01-15"
+
+  # 관리자 알리미: 카지노와 다른 주소의 정적 사이트 (브라우저가 별개의 앱으로 설치하도록). 무료, 잠들지 않음.
+  - type: web
+    name: house-edge-notify
+    runtime: static
+    buildCommand: node scripts/build-notify.js
+    staticPublishPath: ./notify-site
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache

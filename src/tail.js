@@ -815,14 +815,13 @@ const _syncOps=syncOps;syncOps=function(){_syncOps();if(!SETTINGS)return;
 /* ---------- 관리자 콘솔: 알리미 앱 다운로드 ----------
    설치된 하우스 엣지 앱 안에서 누르면 알리미도 그 앱 안에서 열려 설치할 수 없다.
    그래서 안드로이드는 크롬 브라우저로, 나머지는 새 탭으로 알리미 설치 화면을 연다. */
+// 알리미는 카지노와 다른 주소의 별개 앱이다.
+const NOTIFY_URL=/^(localhost|127.0.0.1)$/.test(location.hostname)?location.origin+'/notify':'https://house-edge-notify.onrender.com';
 $('#notifyInstall').addEventListener('click',async()=>{
-  const url=location.origin+'/notify?install=1';
-  // 1) 최신 크롬·엣지: 콘솔에서 바로 알리미를 설치한다 (설치 창이 뜨고 [설치]만 누르면 됨)
-  if(navigator.install){try{await navigator.install(location.origin+'/notify',location.origin+'/notify');toast('알리미 앱을 설치했습니다. 바탕 화면·홈 화면의 HE 알리미 아이콘으로 여세요.');return;}
-    catch(e){toast('바로 설치하지 못해 알리미 설치 화면을 엽니다');}}
-  // 2) 안 되면 브라우저에서 알리미 설치 화면을 연다. 설치된 하우스 엣지 앱(안드로이드) 안이면 브라우저로 넘긴다.
-  const inApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  if(inApp&&/android/i.test(navigator.userAgent)){location.href='intent://'+location.host+'/notify?install=1#Intent;scheme=https;S.browser_fallback_url='+encodeURIComponent(url)+';end';return;}
+  const url=NOTIFY_URL+(NOTIFY_URL.endsWith('/notify')?'':'/')+'?install=1';
+  // 최신 크롬·엣지: 콘솔에서 바로 알리미 앱 설치 창을 띄운다
+  if(navigator.install&&!NOTIFY_URL.endsWith('/notify')){try{await navigator.install(NOTIFY_URL+'/',NOTIFY_URL+'/');toast('알리미 앱을 설치했습니다. 바탕 화면·홈 화면의 HE 알리미 아이콘으로 여세요.');return;}catch(e){}}
+  // 안 되면 브라우저 새 탭에서 알리미 사이트를 연다 (거기서 [앱으로 설치])
   const w=window.open(url,'_blank');if(!w)location.href=url;});
 (function(){const n=$('#notifyInstallNote');if(!n)return;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(ios)n.innerHTML='아이폰: 열린 화면에서 사파리 <b>공유 버튼</b> → <b>홈 화면에 추가</b>. 하우스 엣지 앱 안에서 눌렀다면 사파리에서 이 사이트를 열고 눌러 주세요.';})();
