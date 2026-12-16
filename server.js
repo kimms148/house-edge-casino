@@ -374,7 +374,7 @@ function tickerSend(e) { const m = { t: 'tick', e }; for (const c of conns) if (
 function fakeWin() {
   const r = Math.random(), g = pick(['slot', 'slot', 'roulette', 'crash', 'crash', 'baccarat', 'horse', 'blackjack', 'snail']);
   const amt = Math.round((r < 0.6 ? 30000 + Math.random() * 150000 : r < 0.92 ? 200000 + Math.random() * 800000 : 1500000 + Math.random() * 6000000) / 100) * 100;
-  return { n: pick(SUR) + '*' + pick(GIV), g, amt, fake: true };
+  return { n: '익명', g, amt, fake: true };
 }
 (function tickLoop() { setTimeout(() => { try { if (settings().ticker && [...conns].some(c => c.sid)) tickerSend(fakeWin()); } catch (e) {} tickLoop(); }, 7000 + Math.random() * 11000); })();
 
@@ -554,7 +554,7 @@ function finishRound(u, pay, manip, d, winner) {
   const h = record(u, g, bet, pay, manip, d);
   if ((g === 'horse' || g === 'snail') && Number.isInteger(winner)) updateStable(g, winner);
   checkLate(u); const garn = garnish(u, pay - bet);
-  if (!u.practice && pay - bet >= 20000 && pay >= bet * 3) tickerSend({ n: maskName(u.name), g, amt: pay - bet });
+  if (!u.practice && pay - bet >= 20000 && pay >= bet * 3) tickerSend({ n: '익명', g, amt: pay - bet });
   store.saveUser(u); pushBal(u.sid, garn ? { h, garn } : { h }); feedEvent(u, h); pushLog(u.sid); scheduleUsers(); scheduleRank();
 }
 function abandonRound(u) {
