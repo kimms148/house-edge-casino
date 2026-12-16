@@ -108,7 +108,7 @@ button:disabled{opacity:.45}
     <div class="err" id="lerr"></div>
     <button class="pri" id="lgo">들어가기</button>
   </div>
-  <div class="inst" data-inst hidden><button type="button" class="inst-btn">📲 앱으로 설치</button><div class="inst-help" hidden></div></div>
+  <div class="inst" data-inst hidden><div class="inst-st" style="font-size:12px;color:var(--green);margin-bottom:4px"></div><button type="button" class="inst-btn">📲 앱으로 설치</button><div class="inst-help" hidden></div></div>
   <div class="cv-foot">🔒 관리자 전용 · 알림을 켜면 앱을 닫아 두어도 바로 알려 줍니다</div>
 </div>
 
@@ -119,7 +119,7 @@ button:disabled{opacity:.45}
     <button id="out" title="로그아웃">나가기</button>
   </header>
   <main>
-    <div class="inst bar" data-inst hidden style="display:block"><button type="button" class="inst-btn">📲 알리미를 앱으로 설치</button><div class="inst-help" hidden></div></div>
+    <div class="inst bar" data-inst hidden style="display:block"><div class="inst-st" style="font-size:12px;color:var(--green);margin-bottom:4px"></div><button type="button" class="inst-btn">📲 알리미를 앱으로 설치</button><div class="inst-help" hidden></div></div>
     <div class="bar" id="pushBar"><span class="grow" id="pushTxt">알림 상태 확인 중…</span><button id="pushBtn" hidden>알림 켜기</button><button id="pushTest" hidden>시험</button></div>
     <section id="t-bk"></section>
     <section id="t-req" hidden></section>
@@ -255,7 +255,7 @@ const wantInstall=/[?&]install=1/.test(location.search);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').then(r=>{reg=reg||r;}).catch(()=>{});
 // 알리미 앱으로 실행 중이면 설치 버튼을 숨긴다. ?install=1 로 열렸는데 standalone 이면 다른 앱(하우스 엣지) 안에서 열린 것이라 설치 버튼을 보여 준다.
 const inOtherApp=standalone&&wantInstall;
-function paintInst(){document.querySelectorAll('[data-inst]').forEach(el=>{el.hidden=standalone&&!inOtherApp;el.classList.toggle('hot',!!instEvt||wantInstall);if(inOtherApp)el.querySelector('.inst-btn').textContent=/android/i.test(navigator.userAgent)?'📲 크롬에서 열어 설치하기':'📲 알리미 설치 방법 보기';});}
+function paintInst(){document.querySelectorAll('[data-inst]').forEach(el=>{el.hidden=standalone&&!inOtherApp;el.classList.toggle('hot',!!instEvt||wantInstall);if(inOtherApp)el.querySelector('.inst-btn').textContent=/android/i.test(navigator.userAgent)?'📲 크롬에서 열어 설치하기':'📲 알리미 설치 방법 보기';const st=el.querySelector('.inst-st');if(st)st.textContent=instEvt?'● 설치 준비 완료 · 누르면 설치 창이 뜹니다':'';});}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;paintInst();});
 window.addEventListener('appinstalled',()=>{instEvt=null;toast('알리미 앱을 설치했습니다. 홈 화면 아이콘으로 여세요.');document.querySelectorAll('[data-inst]').forEach(el=>el.hidden=true);});
 document.querySelectorAll('.inst-btn').forEach(b=>b.onclick=async()=>{
@@ -264,7 +264,8 @@ document.querySelectorAll('.inst-btn').forEach(b=>b.onclick=async()=>{
   const h=b.parentNode.querySelector('.inst-help');h.hidden=false;
   h.innerHTML=inOtherApp&&isIOS?'지금은 하우스 엣지 앱 안이라 설치할 수 없습니다. <b>사파리</b>를 열고 주소창에 <b>'+location.host+'/notify</b> 를 입력한 뒤, 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.':isIOS?'아이폰·아이패드: <b>사파리</b>에서 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b> → <b>추가</b>를 누르세요.<br>홈 화면에 생긴 <b>HE 알리미</b> 아이콘으로 열어야 알림을 받을 수 있습니다.'
     :/android/i.test(navigator.userAgent)?'설치 창이 안 뜨면: <b>크롬</b> 오른쪽 위 <b>⋮ 메뉴</b> → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)를 누르세요. 삼성 인터넷은 아래 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b>.'
-    :'주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 누르거나, 브라우저 메뉴 → <b>앱 설치</b>를 누르세요. 휴대폰에서 받으려면 휴대폰으로 이 페이지를 여세요.';});
+    :inOtherApp?'지금은 <b>하우스 엣지 앱 창</b> 안이라 여기서는 설치할 수 없습니다.<br>① 이 창 오른쪽 위 <b>⋮</b> (또는 <b>⋯</b>) → <b>Chrome에서 열기</b>(엣지는 <b>브라우저에서 열기</b>)<br>② 크롬 창에서 다시 <b>📲 앱으로 설치</b>를 누르거나, 주소창 오른쪽 <b>설치 아이콘(🖥↓)</b> → <b>설치</b>'
+    :'① 주소창 오른쪽 끝의 <b>설치 아이콘(🖥↓)</b> → <b>설치</b><br>② 아이콘이 없으면 크롬 <b>⋮</b> → <b>전송, 저장, 공유</b> → <b>페이지를 앱으로 설치…</b> (엣지: <b>⋯</b> → <b>앱</b> → <b>이 사이트를 앱으로 설치</b>)<br>설치 창이 바로 안 뜨는 건 크롬이 페이지를 처음 연 뒤 잠깐(약 30초) 지나야 설치를 허락하기 때문입니다.';});
 paintInst();
 
 show(!!token);connect();
