@@ -54,6 +54,15 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
     res.end(page()); return;
   }
+  if (url === '/notify-qr.svg') {
+    const host = /^[w.-]+(:d+)?$/.test(req.headers.host || '') ? req.headers.host : 'house-edge-casino.onrender.com';
+    const proto = /^(localhost|127.0.0.1)(:|$)/.test(host) ? 'http' : 'https';
+    require('qrcode').toString(proto + '://' + host + '/notify', { type: 'svg', margin: 1, color: { dark: '#110c0d', light: '#ffffff' } }, (err, svg) => {
+      if (err) { res.writeHead(500); res.end(); return; }
+      res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' }); res.end(svg);
+    });
+    return;
+  }
   if (url === '/notify' || url === '/notify/') {
     fs.readFile(path.join(__dirname, 'public', 'notify.html'), (err, buf) => {
       if (err) { res.writeHead(404); res.end(); return; }
@@ -878,6 +887,7 @@ setInterval(() => {
       const conv = (g, v) => g === 'roulette' ? 0 : g in base ? Math.round((+v || 0) - base[g]) : v;
       for (const r of cfg.sched || []) { r.a = conv(r.g, r.a); r.b = conv(r.g, r.b); } for (const r of cfg.balr || []) r.v = conv(r.g, r.v);
       cfg.rel = true; cfg.v = Date.now(); store.saveMeta('cfg', cfg); } }
+  if (DB.meta.cfg && DB.meta.cfg.reveal) { DB.meta.cfg.reveal = false; DB.meta.cfg.v = Date.now(); store.saveMeta('cfg', DB.meta.cfg); }
   if (!DB.meta.stable || !DB.meta.stable.horse) { DB.meta.stable = freshStable(); store.saveMeta('stable', DB.meta.stable); }
   for (const u of Object.values(DB.users)) { if (u.loan) { u.loanBy = Object.assign({}, u.loanBy, { gold: u.loan }); u.loan = null; }
     for (const l of Object.values(u.loanBy || {})) if (l) { if (!l.rate) l.rate = 0.2; if (!l.n) l.n = 1; }

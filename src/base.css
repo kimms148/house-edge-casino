@@ -443,3 +443,8 @@ details.more[open] summary{color:var(--cyan)}
 .bk-card.wait{border-color:#8a6a1a;background:rgba(160,120,20,.12)}
 .bk-card.ok{border-color:#2a6b3a}.bk-card textarea{width:100%;min-height:54px;resize:vertical;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:7px;font:inherit}
 .bk-card .btn{justify-self:start;background:#8a1f1f}
+
+.notify-dl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;font-size:12.5px}
+.notify-dl>div{flex:1;min-width:210px}
+.notify-dl img{flex:none;background:#fff;border-radius:8px;padding:4px}
+.notify-dl .btn{display:inline-block;text-decoration:none}

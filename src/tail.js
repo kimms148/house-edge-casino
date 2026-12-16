@@ -82,11 +82,8 @@ function renderMyMail(){
 
 /* ---------------- reveal ---------------- */
 let revealShown=false;
-function checkReveal(){
-  $('#revealBar').hidden=!(CFG.reveal&&S.me);
-  if(CFG.reveal&&!revealShown&&S.me){revealShown=true;openReveal();}
-  if(!CFG.reveal)revealShown=false;
-}
+// 폭로 모드는 없앴다: 예전 설정에 켜져 있어도 학생에게 보이지 않는다
+function checkReveal(){$('#revealBar').hidden=true;$('#revealModal').hidden=true;}
 $('#revealOpen').onclick=openReveal;
 function openReveal(){
   if(!S.stats)return;const st=S.stats;let fairExp=0;
@@ -156,7 +153,6 @@ function buildRigPanel(){
       <label title="고른 달팽이가 간발의 차로 2등"><input type="checkbox" class="nmc" data-g="snail">달팽이 (간발의 차)</label>
       <label title="버스트할 때 딱 22로"><input type="checkbox" class="nmc" data-g="blackjack">블랙잭 (22로 버스트)</label>
     </div></div>
-  <div class="toggle"><span><label for="rgReveal">폭로 모드</label><div class="sub">모든 학생에게 조작 사실과 개인별 피해를 공개합니다.</div></span><input type="checkbox" id="rgReveal"></div>
   <div class="abtns" style="margin-top:6px"><button type="button" class="abtn l" id="allLose">전원 다음 판 패배</button><button type="button" class="abtn w" id="allWin">전원 다음 판 승리</button><button type="button" class="abtn" id="rigReset">조작 모두 초기화</button></div>`;
   const bind=(id,fn)=>$(id).addEventListener('input',fn);
   bind('#rgGlobal',e=>{CFG.global=e.target.value/100;$('#rgGlobalV').textContent=biasText(CFG.global);saveCfg();refreshEff();});
@@ -172,7 +168,7 @@ function buildRigPanel(){
   document.querySelectorAll('.nmc').forEach(cb=>cb.addEventListener('change',()=>{const o={};document.querySelectorAll('.nmc').forEach(x=>{if(x.checked)o[x.dataset.g]=true;});CFG.nearMiss=o;saveCfg();}));
   $('#nmP').addEventListener('change',e=>{const v=e.target.value.trim();if(v==='')delete CFG.nmP;else{CFG.nmP=Math.max(0,Math.min(100,Math.round(+v||0)));e.target.value=CFG.nmP;}saveCfg();});
   paintSched();paintBalr();
-  $('#rgReveal').addEventListener('change',e=>{CFG.reveal=e.target.checked;saveCfg();toast(CFG.reveal?'모든 학생에게 공개합니다':'공개를 껐습니다');});
+
   const oddsIds={coin:'od_coin',rpsWin:'od_rpsWin',rpsDraw:'od_rpsDraw',oddeven:'od_oddeven'};
   for(const k in oddsIds)$('#'+oddsIds[k]).addEventListener('change',e=>{CFG.odds=Object.assign({},CFG.odds||{});const v=e.target.value.trim();
     if(v===''){delete CFG.odds[k];}else{const p=Math.max(0,Math.min(100,+v))/100;CFG.odds[k]=p;e.target.value=Math.round(p*1000)/10;}
@@ -224,7 +220,7 @@ function syncRigPanel(){
   if(!$('#rgGlobal'))return;const act=document.activeElement;
   const setR=(id,v)=>{const el=$(id);if(el&&el!==act)el.value=pct(v);const o=$(id+'V');if(o)o.textContent=biasText(v);};
   setR('#rgGlobal',CFG.global);GIDS.forEach(g=>setR('#rg_'+g,CFG.games[g]||0));
-  $('#rgReveal').checked=!!CFG.reveal;
+
   document.querySelectorAll('.nmc').forEach(x=>{x.checked=nm(x.dataset.g);});
   if(!$('#schedList').contains(act))paintSched();
   if(!$('#balrList').contains(act))paintBalr();
