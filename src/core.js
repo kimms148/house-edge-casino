@@ -111,6 +111,8 @@ setInterval(pollVersion,5*60*1000);
 
 /* ---------------- server connection ---------------- */
 const SV={ws:null,ok:false,handlers:{},wait:null};
+function svSettle(m){if(!svSend(m))SV.out=m;}
+function svFlush(){if(SV.out&&svSend(SV.out))SV.out=null;}
 function svSend(m){if(SV.ws&&SV.ws.readyState===1){SV.ws.send(JSON.stringify(m));return true;}return false;}
 function svConnect(){
   const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
@@ -130,7 +132,7 @@ function onServer(m){
       if(checkVersion(m.ver))break;
       if(m.cfg)applyCfg(m.cfg);
       if(m.stable)onStable(m.stable);
-      if(m.admin)enterAdmin();else if(m.me)enterPlayer(m.me,m.mymail);else{LS.del('he.token');showGate();}
+      if(m.admin)enterAdmin();else if(m.me){svFlush();enterPlayer(m.me,m.mymail);}else{LS.del('he.token');showGate();}
       break;
     case 'authok':
       LS.set('he.token',m.token);
@@ -152,7 +154,7 @@ function onServer(m){
     case 'notices':if(S.admin){NOTICES=m.list||[];renderNotices();}break;
     case 'autherr':{const el=m.where==='signup'?$('#suErr'):$('#liErr');el.textContent=m.msg;break;}
     case 'kicked':toast('계정이 삭제되었습니다');doLogout(true);break;
-    case 'betok':case 'betno':if(SV.wait){SV.wait.res(m);SV.wait=null;}break;
+    case 'betok':case 'betno':if(SV.wait){SV.wait.res(m);SV.wait=null;}else if(m.t==='betok')svSend({t:'betcancel'});break;
     case 'betaddok':case 'betaddno':if(SV.waitAdd){SV.waitAdd(m);SV.waitAdd=null;}if(m.t==='betaddok'){S.bal=m.bal;shownBal=S.bal;$('#balNum').textContent=fmt(S.bal);}else toast(m.msg);break;
     case 'bal':
       if(!S.me)break;
@@ -169,14 +171,14 @@ function onServer(m){
     case 'rank':RANK=m;if(view==='rank')renderRank();break;
     case 'msg':if(m.topic==='rig')applyCfg(m.data);else if(m.topic==='cmd')onCmd(m.data);break;
     case 'mailok':S.mymail=m.mymail||[];renderMyMail();$('#mailBody').value='';$('#mailCount').textContent='0 / 1000';toast('건의를 보냈습니다');break;
-    case 'mymail':S.mymail=m.mymail||[];renderMyMail();break;
+    case 'mymail':S.mymail=m.mymail||[];renderMyMail();if(m.news==='reply')toast('📬 관리자가 건의에 답글을 달았습니다');break;
     case 'mailerr':toast(m.msg);break;
     case 'users':if(S.admin){USERS=m.users;REQS=m.reqs||[];if(!reqGreeted){reqGreeted=true;if(REQS.length)reqAlert(null);}renderAdmin();if(view==='chats')renderChats();}break;
     case 'mail':if(S.admin){INBOX=m.list;renderInbox();}break;
     case 'feed':if(S.admin)addFeed(m.e);break;
     case 'userlog':if(S.admin)renderLog(m);break;
     case 'tick':if(S.me)tickPush(m.e);break;
-    case 'whoami':S.aid=m.aid;S.role=m.role;paintRole();break;
+    case 'whoami':S.aid=m.aid;S.role=m.role;S.perms=m.perms||null;S.permGroups=m.groups||[];S.permAll=m.all||null;paintRole();break;
     case 'admins':paintAdminsOnline(m.list||[]);break;
     case 'admlog':admLogRecv(m);break;
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
@@ -385,7 +387,7 @@ async function play(){
   let r;
   try{r=await cur.play(bet,choice);}catch(e){console.error(e);r={pay:bet,manip:false,fairPay:bet,text:'오류로 원금 반환'};}
   const pay=Math.max(0,Math.floor(r.pay||0));
-  svSend({t:'settle',pay,manip:!!r.manip,d:r.manip?pay-Math.floor(r.fairPay||0):0,winner:Number.isInteger(r.winner)?r.winner:undefined});
+  svSettle({t:'settle',pay,manip:!!r.manip,d:r.manip?pay-Math.floor(r.fairPay||0):0,winner:Number.isInteger(r.winner)?r.winner:undefined});
   showResult(r.bet||bet,pay,r.text);
   busy=false;playing=false;curBetInfo=null;liveText='';setPlayBtn();
   updateBal();pushPresence(); // the server answers with the new balance

@@ -556,3 +556,21 @@ body.role-manager .master-only{display:none!important}
 .adm-log{display:grid;gap:4px;max-height:220px;overflow:auto;font-size:12.5px}
 .adm-log-row{display:grid;grid-template-columns:78px 74px 1fr;gap:6px;padding:5px 6px;border-bottom:1px solid var(--sline,#333)}
 .adm-log-row .t{color:var(--smute,#999);font-family:var(--mono,monospace)}
+
+/* manager 권한 / 건의 답글 / 로그인 안내 */
+.perm-off{display:none!important}
+.perm-table table{width:100%;border-collapse:collapse;font-size:13px}
+.perm-table th,.perm-table td{padding:6px 8px;border-bottom:1px solid var(--sline);text-align:center}
+.perm-table th:first-child,.perm-table td:first-child{text-align:left}
+.perm-table input{width:18px;height:18px;accent-color:#c9a560;cursor:pointer}
+.mreply{margin-top:8px;padding:8px 10px;border-left:3px solid #c9a560;background:rgba(201,165,96,.08);border-radius:4px}
+.mreply .mr-h{font-size:12px;color:#c9a560;margin-bottom:4px;font-weight:600}
+.mreply .mr-b{white-space:pre-wrap;line-height:1.5}
+.mreply.adm textarea{width:100%;background:var(--steel);border:1px solid var(--sline);color:var(--sink);border-radius:4px;padding:6px 8px;font:inherit;font-size:13px;resize:vertical;margin-bottom:6px}
+.tag.st-fix{color:#e0b050;border-color:#e0b050}
+.tag.st-done{color:#5fc27e;border-color:#5fc27e}
+.gate-reset{display:grid;gap:4px;margin:0 0 12px;padding:12px 14px;border:2px solid #e0b050;border-radius:8px;background:linear-gradient(135deg,rgba(224,176,80,.22),rgba(180,71,62,.18));color:#fff;font-size:14px;line-height:1.55;box-shadow:0 0 0 3px rgba(224,176,80,.15);animation:gateResetPulse 2.4s ease-in-out infinite}
+.gate-reset>b{font-size:16.5px;color:#ffd77a}
+.gate-reset span b{color:#ffd77a}
+@keyframes gateResetPulse{50%{box-shadow:0 0 0 6px rgba(224,176,80,.28)}}
+@media (prefers-reduced-motion:reduce){.gate-reset{animation:none}}

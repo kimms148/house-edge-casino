@@ -266,6 +266,24 @@ let seq = 0;
 const send = (c, m) => { if (c.ws.readyState === 1) c.ws.send(JSON.stringify(m)); };
 const userConns = sid => [...conns].filter(c => c.sid === sid);
 const admins = () => [...conns].filter(c => c.admin);
+// manager 권한: master 가 manager 계정마다 켜고 끈다 (DB.meta.mgrPerm)
+const PERM_GROUPS = {
+  rig: { label: '게임 확률 조작', ops: [], def: true },
+  approve: { label: '가입 승인', ops: ['approve', 'approveall'], def: true },
+  chat: { label: '1:1 메시지 · 건의함 (답글 · 상태)', ops: ['chat', 'chatclose', 'chatseen', 'mailread', 'mailreadall', 'maildel', 'mailreply', 'mailst'], def: true },
+  roomwin: { label: '함께 경주 승자 지정', ops: ['roomwin'], def: true },
+  money: { label: '포인트 지급 · 회수', ops: ['add', 'sub', 'set', 'giveall'], def: false },
+  loan: { label: '대출 탕감 · 초기화 · 파산 처리', ops: ['forgive', 'loanreset', 'bkok', 'bkno'], def: false },
+  notice: { label: '공지 보내기 (전체 · 개인)', ops: ['notice', 'noticedel'], def: false },
+  settings: { label: '운영 설정 (포인트 · 배너 · 독촉 등)', ops: ['settings', 'stablereset'], def: false },
+  accounts: { label: '계정 관리 (비밀번호 초기화 · 삭제)', ops: ['pw', 'del', 'delall'], def: false },
+};
+const ALWAYS_OK = ['userlog', 'userlogclose', 'pushsub', 'pushunsub', 'pushtest', 'adminpw'];
+function permsOf(aid) { if (adminRole(aid) === 'master') { const p = {}; for (const k in PERM_GROUPS) p[k] = true; return p; } const saved = (DB.meta.mgrPerm || {})[aid] || {}; const p = {}; for (const k in PERM_GROUPS) p[k] = k in saved ? !!saved[k] : PERM_GROUPS[k].def; return p; }
+function permFor(op) { for (const k in PERM_GROUPS) if (PERM_GROUPS[k].ops.includes(op)) return k; return null; }
+const permList = () => Object.entries(PERM_GROUPS).map(([k, g]) => ({ k, label: g.label }));
+function pushPerms() { const all = {}; for (const aid of Object.keys(ADMIN_ACCTS)) if (adminRole(aid) !== 'master') all[aid] = permsOf(aid);
+  for (const c of admins()) { send(c, { t: 'whoami', aid: c.aid, role: c.role, perms: permsOf(c.aid || 'master'), groups: permList(), all: c.role === 'master' ? all : undefined }); } }
 function adminsOnline() { const by = {}; for (const c of admins()) { const k = c.aid || 'master'; if (!by[k]) by[k] = { aid: k, role: adminRole(k), n: 0, since: c.since || Date.now() }; by[k].n++; by[k].since = Math.min(by[k].since, c.since || Date.now()); } return Object.values(by).sort((a, b) => (a.role === 'master' ? -1 : 1) - (b.role === 'master' ? -1 : 1) || a.aid.localeCompare(b.aid)); }
 function pushAdminsOnline() { const m = { t: 'admins', list: adminsOnline() }; for (const c of admins()) send(c, m); }
 // manager 가 무언가 바꾸면 master 에게 알린다 (콘솔 기록 + 알리미 푸시). manager 화면에는 아무 표시도 하지 않는다.
@@ -532,18 +550,19 @@ function scheduleUsers() {
 }
 // 전체 공지: 학생은 [확인했습니다]를 누를 때까지 화면을 가리는 창으로 본다. 누가 읽었는지 학생별로 기록한다.
 const notices = () => DB.meta.notices || [];
-const allNotices = () => notices().slice().reverse().map(n => ({ id: n.id, text: n.text, at: n.at }));
-const unreadNotices = u => notices().filter(n => !(u.nack || []).includes(n.id)).map(n => ({ id: n.id, text: n.text, at: n.at }));
+const allNotices = u => notices().filter(n => !u || forU(n, u)).slice().reverse().map(n => ({ id: n.id, text: n.text, at: n.at, to: n.to ? 1 : 0 }));
+const forU = (n, u) => !n.to || n.to === u.sid;
+const unreadNotices = u => notices().filter(n => forU(n, u) && !(u.nack || []).includes(n.id)).map(n => ({ id: n.id, text: n.text, at: n.at, to: n.to ? 1 : 0 }));
 function noticesMsg() {
   const us = approvedUsers();
-  return { t: 'notices', list: notices().slice().reverse().map(n => { const un = us.filter(u => !(u.nack || []).includes(n.id)); return { id: n.id, text: n.text, at: n.at, total: us.length, read: us.length - un.length, unread: un.slice(0, 80).map(u => u.name + ' (' + u.sid + ')') }; }) };
+  return { t: 'notices', list: notices().slice().reverse().map(n => { const tg = us.filter(u => forU(n, u)); const un = tg.filter(u => !(u.nack || []).includes(n.id)); const tu = n.to && DB.users[n.to]; return { id: n.id, text: n.text, at: n.at, to: n.to || '', toName: tu ? tu.name + ' (' + tu.sid + ')' : '', total: tg.length, read: tg.length - un.length, unread: un.slice(0, 80).map(u => u.name + ' (' + u.sid + ')') }; }) };
 }
 let noticeTimer = null;
 function scheduleNotices() { if (noticeTimer) return; noticeTimer = setTimeout(() => { noticeTimer = null; const m = noticesMsg(); for (const c of admins()) send(c, m); }, 300); }
-function pushNotices() { for (const o of conns) if (o.sid && DB.users[o.sid]) send(o, { t: 'notice', list: unreadNotices(DB.users[o.sid]), all: allNotices() }); scheduleNotices(); }
+function pushNotices() { for (const o of conns) if (o.sid && DB.users[o.sid]) send(o, { t: 'notice', list: unreadNotices(DB.users[o.sid]), all: allNotices(DB.users[o.sid]) }); scheduleNotices(); }
 const mailList = () => Object.values(DB.mail).sort((a, b) => b.t - a.t);
 function pushMail() { const m = { t: 'mail', list: mailList() }; for (const c of admins()) send(c, m); }
-const myMail = sid => mailList().filter(m => m.sid === sid).slice(0, 30).map(m => ({ id: m.id, body: m.body, t: m.t, read: !!m.read }));
+const myMail = sid => mailList().filter(m => m.sid === sid).slice(0, 30).map(m => ({ id: m.id, body: m.body, t: m.t, read: !!m.read, st: m.st || '', reply: m.reply || '', replyAt: m.replyAt || 0 }));
 
 function feedEvent(u, h) { const m = { t: 'feed', e: { t: h.t, sid: u.sid, name: u.name, cls: u.cls, num: u.num, g: h.g, b: h.b, p: h.p, m: h.m || 0 } }; for (const c of admins()) send(c, m); }
 
@@ -663,10 +682,10 @@ function ensurePractice() {
 
 function login(c, payload) {
   c.admin = !!payload.admin; c.sid = payload.sid || null;
-  if (c.admin) { c.aid = payload.aid || 'master'; c.role = adminRole(c.aid); c.since = Date.now(); send(c, { t: 'whoami', aid: c.aid, role: c.role }); if (c.role === 'master') send(c, { t: 'admlog', list: admLog().slice(-60) }); setTimeout(pushAdminsOnline, 50); }
+  if (c.admin) { c.aid = payload.aid || 'master'; c.role = adminRole(c.aid); c.since = Date.now(); setTimeout(pushPerms, 30); if (c.role === 'master') send(c, { t: 'admlog', list: admLog().slice(-60) }); setTimeout(pushAdminsOnline, 50); }
   if (c.admin) { send(c, usersMsg()); send(c, { t: 'mail', list: mailList() }); send(c, { t: 'chats', chats: chatsForAdmin() }); send(c, { t: 'settings', settings: settings() }); send(c, noticesMsg()); send(c, bkMsg()); const v = vapid(); if (v) send(c, { t: 'vapid', key: v.publicKey }); send(c, dbInfo()); }
   else if (c.sid && DB.users[c.sid]) {
-    const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices() }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
+    const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices(lu) }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
     setTimeout(() => { if (c.sid === lu.sid) dailyCheck(lu); }, 1500);
     if (lu.inbox && lu.inbox.length) { const l = lu.inbox; lu.inbox = []; store.saveUser(lu); l.forEach((x, i) => setTimeout(() => pushBal(lu.sid, x), 900 + i * 3800)); }
   }
@@ -756,6 +775,8 @@ wss.on('connection', ws => {
         if (!u) return;
         const bet = Math.floor(+m.bet), g = String(m.g);
         if (!GAMES.includes(g) || !(bet >= 1)) return send(c, { t: 'betno', msg: '베팅 금액을 확인하세요.' });
+        // 끝나지 않은 채 남은 판 정리: 같은 창이 새 판을 걸거나(결과 전송이 유실됨), 그 창이 이미 닫혔거나, 10분이 지났으면
+        if (u.pending && (u.pending.conn === c.id || ![...conns].some(o => o.id === u.pending.conn) || Date.now() - u.pending.t > 600000)) abandonRound(u);
         if (u.pending) return send(c, { t: 'betno', msg: '다른 창에서 진행 중인 판이 있습니다.' });
         if (chatOf(u.sid) && chatOf(u.sid).open) return send(c, { t: 'betno', msg: '관리자와 대화 중에는 게임을 할 수 없습니다.' });
         const pz = (DB.meta.cfg && DB.meta.cfg.paused) || {};
@@ -773,6 +794,10 @@ wss.on('connection', ws => {
         if (!(amt >= 1) || amt > u.pending.bet || amt > u.bal) return send(c, { t: 'betaddno', msg: '더블을 하려면 같은 금액이 더 있어야 합니다.' });
         u.bal -= amt; u.pending.bet += amt; u.pending.added = true; store.saveUser(u);
         send(c, { t: 'betaddok', bal: u.bal, bet: u.pending.bet }); scheduleUsers();
+        break;
+      }
+      case 'betcancel': {
+        if (u && u.pending && u.pending.conn === c.id && !u.pending.commit) abandonRound(u);
         break;
       }
       case 'settle': {
@@ -908,6 +933,7 @@ wss.on('connection', ws => {
       case 'emit': {
         if (!c.admin || (m.topic !== 'rig' && m.topic !== 'cmd')) return;
         if (JSON.stringify(m.data || null).length > 16384) return;
+        if (c.role !== 'master' && !permsOf(c.aid).rig) return send(c, { t: 'admack', ok: false, msg: c.aid + ' 계정에는 확률 조작 권한이 없습니다.' });
         if (m.topic === 'rig') { if (c.role !== 'master') { const d = rigDiff(DB.meta.cfg, m.data); if (d.length) reportToMaster(c, '확률 조작 변경: ' + d.join(', ')); } DB.meta.cfg = m.data; store.saveMeta('cfg', m.data); const out = { t: 'msg', topic: 'rig', data: m.data }; for (const o of conns) send(o, out); }
         else { const to = m.data && m.data.to; if (c.role !== 'master' && m.data) { const who = to === 'all' ? '전체 학생' : (DB.users[to] ? DB.users[to].name : to); const ty = m.data.type === 'force' ? '다음 판' : m.data.type === 'live' ? '진행 중인 판' : (m.data.type || ''); reportToMaster(c, who + ' ' + ty + ' ' + (m.data.want === 'win' ? '이기게' : m.data.want === 'lose' ? '지게' : '') + ' 명령'); } const out = { t: 'msg', topic: 'cmd', data: m.data }; for (const o of conns) if (o.sid && (to === 'all' || o.sid === to)) send(o, out); }
         break;
@@ -917,13 +943,20 @@ wss.on('connection', ws => {
         const tu = DB.users[String(m.sid || '')];
         const ack = (ok, msg) => send(c, { t: 'admack', ok, msg });
         // manager 가 할 수 있는 것: 보기, 건의·1:1 메시지, 가입 승인, 함께 경주 승자 지정, 알림 등록, 자기 비밀번호. 나머지는 master 만.
-        const MANAGER_OK = ['userlog', 'userlogclose', 'mailreadall', 'mailread', 'chatseen', 'chat', 'chatclose', 'roomwin', 'pushsub', 'pushunsub', 'pushtest', 'approve', 'approveall', 'adminpw'];
-        if (c.role !== 'master' && !MANAGER_OK.includes(m.op)) return ack(false, 'master 계정만 할 수 있습니다. ' + c.aid + ' 계정은 게임 확률만 바꿀 수 있습니다.');
+        if (m.op === 'mgrperm') {
+          if (c.role !== 'master') return ack(false, 'master 계정만 권한을 바꿀 수 있습니다.');
+          const aid = String(m.aid || ''); if (!isAdminId(aid) || adminRole(aid) === 'master') return ack(false, '바꿀 수 없는 계정입니다.');
+          const k = String(m.k || ''); if (!PERM_GROUPS[k]) return ack(false, '알 수 없는 권한입니다.');
+          const all = Object.assign({}, DB.meta.mgrPerm || {}); all[aid] = Object.assign({}, all[aid] || {}, { [k]: !!m.on }); DB.meta.mgrPerm = all; store.saveMeta('mgrPerm', all);
+          pushPerms(); return ack(true, aid + ' · ' + PERM_GROUPS[k].label + ' 권한을 ' + (m.on ? '켰습니다.' : '껐습니다.'));
+        }
+        if (c.role !== 'master' && !ALWAYS_OK.includes(m.op)) { const pk = permFor(m.op); if (!pk || !permsOf(c.aid)[pk]) return ack(false, c.aid + ' 계정에는 이 권한이 없습니다. master 계정에 요청하세요.'); }
         if (c.role !== 'master') {
           if (m.op === 'roomwin') { const r = ROOMS.get(String(m.id)); const w = DB.users[String(m.sid || '')]; if (r) reportToMaster(c, '함께 경주 승자 지정: ' + (w ? w.name : '지정 풀기')); }
           if (m.op === 'approve' && tu) reportToMaster(c, tu.name + ' 가입 승인');
           if (m.op === 'approveall') reportToMaster(c, '가입 신청 모두 승인');
           if (m.op === 'adminpw') reportToMaster(c, '자기 비밀번호 변경');
+          const pk = permFor(m.op); if (pk && !['approve', 'chat', 'roomwin'].includes(pk)) reportToMaster(c, PERM_GROUPS[pk].label + ': ' + m.op + (tu ? ' · ' + tu.name : '') + (m.amount ? ' · ' + m.amount + 'P' : ''));
         }
         if (m.op === 'userlog') { const lu = DB.users[String(m.sid || '')]; c.watch = lu ? lu.sid : null; if (lu) send(c, userLogMsg(lu)); return; }
         if (m.op === 'userlogclose') { c.watch = null; return; }
@@ -932,6 +965,13 @@ wss.on('connection', ws => {
           for (const mm of Object.values(DB.mail)) if (!mm.read) { mm.read = true; store.saveMail(mm); touched.add(mm.sid); }
           pushMail(); for (const sid of touched) for (const o of userConns(sid)) send(o, { t: 'mymail', mymail: myMail(sid) });
           return ack(true, touched.size ? '모든 건의를 읽음으로 표시했습니다.' : '안 읽은 건의가 없습니다.');
+        }
+        if (m.op === 'mailreply' || m.op === 'mailst') {
+          const mm = DB.mail[String(m.id || '')]; if (!mm) return ack(false, '없는 건의입니다.');
+          if (m.op === 'mailreply') { const t = String(m.text || '').trim().slice(0, 1000); mm.reply = t; mm.replyAt = t ? Date.now() : 0; mm.replyBy = c.aid; mm.read = true; }
+          else { const st = String(m.st || ''); mm.st = ['fixing', 'done'].includes(st) ? st : ''; mm.read = true; }
+          store.saveMail(mm); pushMail(); for (const o of userConns(mm.sid)) send(o, { t: 'mymail', mymail: myMail(mm.sid), news: m.op === 'mailreply' && mm.reply ? 'reply' : '' });
+          return ack(true, m.op === 'mailreply' ? (mm.reply ? '답글을 달았습니다.' : '답글을 지웠습니다.') : '상태를 바꿨습니다.');
         }
         if (m.op === 'mailread' || m.op === 'maildel') {
           const mm = DB.mail[String(m.id || '')]; if (!mm) return ack(false, '없는 건의입니다.');
@@ -992,8 +1032,9 @@ wss.on('connection', ws => {
         }
         if (m.op === 'notice') {
           const text = String(m.text || '').trim().slice(0, 500); if (text.length < 2) return ack(false, '공지 내용을 적으세요.');
-          DB.meta.notices = notices().concat([{ id: 'n' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), text, at: Date.now() }]).slice(-20); store.saveMeta('notices', DB.meta.notices);
-          pushNotices(); return ack(true, '공지를 보냈습니다. 지금 접속하지 않은 학생은 다음에 들어올 때 봅니다.');
+          const to = m.to ? String(m.to) : ''; if (to && !DB.users[to]) return ack(false, '그 학생을 찾을 수 없습니다.');
+          DB.meta.notices = notices().concat([{ id: 'n' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), text, at: Date.now(), to: to || undefined }]).slice(-60); store.saveMeta('notices', DB.meta.notices);
+          pushNotices(); return ack(true, (to ? DB.users[to].name + ' 학생에게 개인 공지를' : '전체 공지를') + ' 보냈습니다. 접속하지 않았으면 다음에 들어올 때 봅니다.');
         }
         if (m.op === 'noticedel') {
           DB.meta.notices = notices().filter(n => n.id !== m.id); store.saveMeta('notices', DB.meta.notices);

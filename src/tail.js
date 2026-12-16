@@ -77,7 +77,8 @@ function renderMyMail(){
   if(!S.mymail.length){el.innerHTML='<div class="hint">아직 보낸 건의가 없습니다.</div>';return;}
   el.innerHTML='';
   for(const m of S.mymail){const d=document.createElement('div');d.className='mitem';
-    d.innerHTML=`<div class="meta"><span>${dt(m.t)}</span><span class="tag ${m.read?'on':''}">${m.read?'관리자가 읽음':'안 읽음'}</span></div><p></p>`;d.querySelector('p').textContent=m.body;el.appendChild(d);}
+    const stT=m.st==='done'?'<span class="tag st-done">✅ 수정 완료</span>':m.st==='fixing'?'<span class="tag st-fix">🔧 수정 중</span>':'';
+    d.innerHTML=`<div class="meta"><span>${dt(m.t)}</span><span style="display:flex;gap:4px">${stT}<span class="tag ${m.read?'on':''}">${m.read?'관리자가 읽음':'안 읽음'}</span></span></div><p></p>${m.reply?`<div class="mreply"><div class="mr-h">↳ 관리자 답글 · ${dt(m.replyAt)}</div><div class="mr-b"></div></div>`:''}`;d.querySelector('p').textContent=m.body;if(m.reply)d.querySelector('.mr-b').textContent=m.reply;el.appendChild(d);}
 }
 
 /* ---------------- reveal ---------------- */
@@ -265,7 +266,7 @@ function noticePump(){const m=$('#noticeModal');
   if(!S.me||!NQ.length){if(!m.hidden)m.hidden=true;ntCur=null;clearInterval(ntTimer);return;}
   if(ntCur&&!m.hidden&&NQ.some(n=>n.id===ntCur))return;
   if(busy)return;
-  const n=NQ[0];ntCur=n.id;$('#ntBody').textContent=n.text;
+  const n=NQ[0];ntCur=n.id;$('#ntBody').textContent=n.text;$('#ntT').textContent=n.to?'📩 나에게 온 개인 공지':'관리자 공지';
   $('#ntMeta').textContent=new Date(n.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+(NQ.length>1?' · 읽지 않은 공지 '+NQ.length+'개':'');
   m.hidden=false;m.scrollTop=0;let left=3;const b=$('#ntOk');b.disabled=true;b.textContent='확인했습니다 ('+left+')';clearInterval(ntTimer);
   ntTimer=setInterval(()=>{left--;if(left<=0){clearInterval(ntTimer);b.disabled=false;b.textContent='확인했습니다';b.focus();}else b.textContent='확인했습니다 ('+left+')';},1000);}
@@ -278,9 +279,9 @@ function openNoticeBoard(){const when=t=>new Date(t).toLocaleString('ko-KR',{mon
 $('#noticeBtn').onclick=openNoticeBoard;$('#nbClose').onclick=()=>{$('#noticeBoard').hidden=true;};
 $('#noticeBoard').addEventListener('click',e=>{if(e.target.id==='noticeBoard')e.currentTarget.hidden=true;});
 function renderNotices(){const el=$('#ntList');if(!el)return;
-  el.innerHTML=NOTICES.length?NOTICES.map(n=>`<div class="nt-item"><div class="nt-text">${esc(n.text)}</div><div class="nt-foot"><span>${new Date(n.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · <b>읽음 ${n.read} / ${n.total}명</b></span><button type="button" class="abtn l" data-ntdel="${esc(n.id)}">삭제</button></div>${n.unread.length?`<details><summary>안 읽은 학생 ${n.total-n.read}명</summary><div class="nt-un">${n.unread.map(esc).join(', ')}</div></details>`:n.total?'<div class="nt-un">모두 읽었습니다.</div>':''}</div>`).join(''):'<div class="hint" style="color:var(--smute)">보낸 공지가 없습니다.</div>';}
+  el.innerHTML=NOTICES.length?NOTICES.map(n=>`<div class="nt-item"><div class="nt-text">${esc(n.text)}</div><div class="nt-foot"><span>${n.to?`<span class="role-tag manager">개인 → ${esc(n.toName||n.to)}</span> `:'<span class="role-tag master">전체</span> '}${new Date(n.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · <b>읽음 ${n.read} / ${n.total}명</b></span><button type="button" class="abtn l" data-ntdel="${esc(n.id)}">삭제</button></div>${n.unread.length?`<details><summary>안 읽은 학생 ${n.total-n.read}명</summary><div class="nt-un">${n.unread.map(esc).join(', ')}</div></details>`:n.total?'<div class="nt-un">모두 읽었습니다.</div>':''}</div>`).join(''):'<div class="hint" style="color:var(--smute)">보낸 공지가 없습니다.</div>';}
 $('#ntText').addEventListener('input',()=>{$('#ntCount').textContent=$('#ntText').value.length+' / 500';});
-$('#ntSend').onclick=()=>{const v=$('#ntText').value.trim();if(v.length<2){toast('공지 내용을 적으세요');return;}if(!confirm('모든 학생에게 이 공지를 보냅니다.\n\n'+v))return;if(svSend({t:'adm',op:'notice',text:v})){$('#ntText').value='';$('#ntCount').textContent='0 / 500';}};
+$('#ntSend').onclick=()=>{const v=$('#ntText').value.trim();if(v.length<2){toast('공지 내용을 적으세요');return;}const to=$('#ntTo').value,tn=to?$('#ntTo').selectedOptions[0].textContent:'';if(!confirm((to?tn+' 학생 한 명에게만 개인 공지를':'모든 학생에게 이 공지를')+' 보냅니다.\n\n'+v))return;if(svSend({t:'adm',op:'notice',text:v,to})){$('#ntText').value='';$('#ntCount').textContent='0 / 500';}};
 $('#ntList').addEventListener('click',e=>{const b=e.target.closest('[data-ntdel]');if(!b)return;if(b.dataset.arm)svSend({t:'adm',op:'noticedel',id:b.dataset.ntdel});else{b.dataset.arm='1';b.textContent='한 번 더 누르면 삭제';}});
 /* ---------------- admin alert for a new signup request ---------------- */
 function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ac=beep.ac||(beep.ac=new C());if(ac.state==='suspended')ac.resume();[880,1175].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.16;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.start(t);o.stop(t+.16);});}catch(e){}}
@@ -428,10 +429,13 @@ function renderInbox(){
   if(!list.length){el.innerHTML='<div class="empty-note">받은 건의가 없습니다.</div>';return;}
   el.innerHTML='';
   for(const m of list){const d=document.createElement('div');d.className='mitem'+(m.read?'':' unread');
-    d.innerHTML=`<div class="meta"><span><b style="color:var(--sink);font-weight:500"></b> · ${m.grade||''}학년 ${m.cls}반 ${m.num}번 · ${dt(m.t)}</span><span class="abtns"><button type="button" class="abtn" data-a="read">${m.read?'안 읽음으로':'읽음 표시'}</button><button type="button" class="abtn l" data-a="del">삭제</button></span></div><p></p>`;
+    d.innerHTML=`<div class="meta"><span><b style="color:var(--sink);font-weight:500"></b> · ${m.grade||''}학년 ${m.cls}반 ${m.num}번 · ${dt(m.t)}</span><span class="abtns"><button type="button" class="abtn" data-a="read">${m.read?'안 읽음으로':'읽음 표시'}</button><button type="button" class="abtn${m.st==='fixing'?' w':''}" data-a="st" data-st="fixing">🔧 수정 중</button><button type="button" class="abtn${m.st==='done'?' w':''}" data-a="st" data-st="done">✅ 수정 완료</button><button type="button" class="abtn l" data-a="del">삭제</button></span></div><p></p><div class="mreply adm">${m.reply?`<div class="mr-h">↳ 단 답글 · ${dt(m.replyAt)}</div>`:''}<textarea maxlength="1000" rows="2" placeholder="이 건의에 답글 달기 (학생의 보낸 건의 밑에 보입니다)"></textarea><div class="abtns"><button type="button" class="abtn w" data-a="reply">${m.reply?'답글 고치기':'답글 달기'}</button>${m.reply?'<button type="button" class="abtn l" data-a="unreply">답글 지우기</button>':''}</div></div>`;d.querySelector('textarea').value=m.reply||'';
     d.querySelector('.meta b').textContent=m.name;if(m.sid){d.querySelector('.meta b').dataset.log=m.sid;d.querySelector('.meta b').classList.add('namebtn');}d.querySelector('p').textContent=m.body;
     let arm=0;d.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
       if(b.dataset.a==='read')svSend({t:'adm',op:'mailread',id:m.id});
+      else if(b.dataset.a==='st')svSend({t:'adm',op:'mailst',id:m.id,st:m.st===b.dataset.st?'':b.dataset.st});
+      else if(b.dataset.a==='reply'){const v=d.querySelector('textarea').value.trim();if(!v){toast('답글 내용을 적으세요');return;}svSend({t:'adm',op:'mailreply',id:m.id,text:v});}
+      else if(b.dataset.a==='unreply')svSend({t:'adm',op:'mailreply',id:m.id,text:''});
       else{if(Date.now()-arm>3000){arm=Date.now();b.textContent='한 번 더 누르면 삭제';return;}svSend({t:'adm',op:'maildel',id:m.id});}});
     el.appendChild(d);}
 }
@@ -919,7 +923,14 @@ setInterval(adsPaint,1000);window.addEventListener('resize',adsPaint);
 function paintRole(){const r=S.role||'master',a=S.aid||'master';
   document.body.classList.toggle('role-manager',r==='manager');
   $('#whoText').innerHTML='<b>'+esc(a)+'</b> <span class="role-tag '+r+'">'+(r==='master'?'MASTER':'MANAGER')+'</span>';
-  const n=$('#roleNote');if(n){n.hidden=r==='master';n.innerHTML='<b>'+esc(a)+'</b> 계정은 <b>게임 확률 조작</b>, 가입 승인, 1:1 메시지·건의함만 쓸 수 있습니다. 포인트·계정·대출·파산·운영 설정·공지·백업·결과 내보내기·알리미 앱은 master 계정만 바꿀 수 있습니다.';}}
+  const P=S.perms||{},G=S.permGroups||[];
+  document.querySelectorAll('[data-perm]').forEach(el=>el.classList.toggle('perm-off',r!=='master'&&!P[el.dataset.perm]));
+  const n=$('#roleNote');if(n){n.hidden=r==='master';const on=G.filter(g=>P[g.k]).map(g=>g.label),off=G.filter(g=>!P[g.k]).map(g=>g.label);n.innerHTML='<b>'+esc(a)+'</b> 계정이 쓸 수 있는 것: <b>'+(on.length?on.map(esc).join(', '):'보기만')+'</b>'+(off.length?'<br>master 계정만: '+off.map(esc).join(', ')+' · 백업 · 결과 내보내기 · 알리미 앱':'');}
+  paintPermTable();}
+function paintPermTable(){const el=$('#permTable');if(!el||S.role!=='master'||!S.permAll)return;const ids=Object.keys(S.permAll),G=S.permGroups||[];
+  el.innerHTML='<table><thead><tr><th>권한</th>'+ids.map(i=>'<th>'+esc(i)+'</th>').join('')+'</tr></thead><tbody>'+G.map(g=>'<tr><td>'+esc(g.label)+'</td>'+ids.map(i=>'<td><input type="checkbox" aria-label="'+esc(i+' '+g.label)+'" data-pa="'+esc(i)+'" data-pk="'+g.k+'"'+(S.permAll[i][g.k]?' checked':'')+'></td>').join('')+'</tr>').join('')+'</tbody></table>';}
+document.addEventListener('change',e=>{const b=e.target.closest('[data-pa]');if(!b)return;svSend({t:'adm',op:'mgrperm',aid:b.dataset.pa,k:b.dataset.pk,on:b.checked});});
+document.addEventListener('focusin',e=>{if(e.target.id!=='ntTo'||!S.admin)return;const s=e.target,v=s.value;const us=(USERS||[]).slice().sort((a,b)=>(a.grade-b.grade)||(a.cls-b.cls)||(a.num-b.num));s.innerHTML='<option value="">전체 학생</option>'+us.map(u=>'<option value="'+esc(u.sid)+'">'+esc(u.grade+'-'+u.cls+'-'+u.num+' '+u.name+' ('+u.sid+')')+'</option>').join('');s.value=v;});
 function paintAdminsOnline(list){const el=$('#admOnline');if(!el)return;
   if(!list.length){el.innerHTML='<span class="hint">아무도 없습니다.</span>';return;}
   el.innerHTML=list.map(x=>{const me=x.aid===S.aid,mins=Math.max(0,Math.round((Date.now()-x.since)/60000));
