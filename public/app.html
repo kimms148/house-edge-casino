@@ -2943,7 +2943,13 @@ $('#notifyInstall').addEventListener('click',async()=>{
   const url=NOTIFY_URL+(NOTIFY_URL.endsWith('/notify')?'':'/')+'?install=1';
   // 최신 크롬·엣지: 콘솔에서 바로 알리미 앱 설치 창을 띄운다
   if(navigator.install&&!NOTIFY_URL.endsWith('/notify')){try{await navigator.install(NOTIFY_URL+'/',NOTIFY_URL+'/');toast('알리미 앱을 설치했습니다. 바탕 화면·홈 화면의 HE 알리미 아이콘으로 여세요.');return;}catch(e){}}
-  // 안 되면 브라우저 새 탭에서 알리미 사이트를 연다 (거기서 [앱으로 설치])
+  // 안 되면 진짜 브라우저에서 알리미 사이트를 연다 (거기서 [앱으로 설치])
+  const android=/android/i.test(navigator.userAgent),inApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(android&&inApp){
+    // 설치된 카지노 앱 안에서는 링크가 설치할 수 없는 미니 창으로 열린다. 안드로이드에 크롬(기본 브라우저)으로 열라고 넘긴다.
+    const u=new URL(url);location.href='intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+    toast('크롬에서 알리미가 열리면 [📲 앱으로 설치]를 누르세요');return;}
+  if(android){location.href=url;return;}
   const w=window.open(url,'_blank');if(!w)location.href=url;});
 (function(){const n=$('#notifyInstallNote');if(!n)return;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(ios)n.innerHTML='아이폰: 열린 화면에서 사파리 <b>공유 버튼</b> → <b>홈 화면에 추가</b>. 하우스 엣지 앱 안에서 눌렀다면 사파리에서 이 사이트를 열고 눌러 주세요.';})();
