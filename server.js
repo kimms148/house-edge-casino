@@ -44,7 +44,7 @@ const STATIC = {
   '/notify.webmanifest': ['notify.webmanifest', 'application/manifest+json'],
   '/favicon.ico': ['icons/favicon-32.png', 'image/png'],
 };
-for (const f of ['icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']) STATIC['/icons/' + f] = ['icons/' + f, 'image/png']; STATIC['/notify-icons/' + f] = ['notify-icons/' + f, 'image/png'];
+for (const f of ['icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']) { STATIC['/icons/' + f] = ['icons/' + f, 'image/png']; STATIC['/notify-icons/' + f] = ['notify-icons/' + f, 'image/png']; }
 
 const NOTIFY_URL = process.env.NOTIFY_URL || 'https://house-edge-notify.onrender.com';
 const server = http.createServer((req, res) => {
