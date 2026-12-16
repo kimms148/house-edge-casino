@@ -927,8 +927,13 @@ function paintRole(){const r=S.role||'master',a=S.aid||'master';
   document.querySelectorAll('[data-perm]').forEach(el=>el.classList.toggle('perm-off',r!=='master'&&!P[el.dataset.perm]));
   const n=$('#roleNote');if(n){n.hidden=r==='master';const on=G.filter(g=>P[g.k]).map(g=>g.label),off=G.filter(g=>!P[g.k]).map(g=>g.label);n.innerHTML='<b>'+esc(a)+'</b> 계정이 쓸 수 있는 것: <b>'+(on.length?on.map(esc).join(', '):'보기만')+'</b>'+(off.length?'<br>master 계정만: '+off.map(esc).join(', ')+' · 백업 · 결과 내보내기 · 알리미 앱':'');}
   paintPermTable();}
+let permSel=null;
 function paintPermTable(){const el=$('#permTable');if(!el||S.role!=='master'||!S.permAll)return;const ids=Object.keys(S.permAll),G=S.permGroups||[];
-  el.innerHTML='<table><thead><tr><th>권한</th>'+ids.map(i=>'<th>'+esc(i)+'</th>').join('')+'</tr></thead><tbody>'+G.map(g=>'<tr><td>'+esc(g.label)+'</td>'+ids.map(i=>'<td><input type="checkbox" aria-label="'+esc(i+' '+g.label)+'" data-pa="'+esc(i)+'" data-pk="'+g.k+'"'+(S.permAll[i][g.k]?' checked':'')+'></td>').join('')+'</tr>').join('')+'</tbody></table>';}
+  if(!ids.includes(permSel))permSel=ids[0];const P=S.permAll[permSel]||{};const on=G.filter(g=>P[g.k]).length;
+  el.innerHTML='<div class="perm-tabs">'+ids.map(i=>{const n=G.filter(g=>(S.permAll[i]||{})[g.k]).length;return '<button type="button" data-psel="'+esc(i)+'" class="'+(i===permSel?'on':'')+'"><b>'+esc(i)+'</b><small>'+n+' / '+G.length+'개 허용</small></button>';}).join('')+'</div>'
+   +'<div class="perm-list"><div class="hint" style="margin-bottom:6px"><b>'+esc(permSel)+'</b> 계정이 쓸 수 있는 기능 · '+on+'개 켜짐</div>'
+   +G.map(g=>'<label class="perm-row'+(P[g.k]?' on':'')+'"><span>'+esc(g.label)+'</span><input type="checkbox" data-pa="'+esc(permSel)+'" data-pk="'+g.k+'"'+(P[g.k]?' checked':'')+'></label>').join('')+'</div>';}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-psel]');if(!b)return;permSel=b.dataset.psel;paintPermTable();});
 document.addEventListener('change',e=>{const b=e.target.closest('[data-pa]');if(!b)return;svSend({t:'adm',op:'mgrperm',aid:b.dataset.pa,k:b.dataset.pk,on:b.checked});});
 document.addEventListener('focusin',e=>{if(e.target.id!=='ntTo'||!S.admin)return;const s=e.target,v=s.value;const us=(USERS||[]).slice().sort((a,b)=>(a.grade-b.grade)||(a.cls-b.cls)||(a.num-b.num));s.innerHTML='<option value="">전체 학생</option>'+us.map(u=>'<option value="'+esc(u.sid)+'">'+esc(u.grade+'-'+u.cls+'-'+u.num+' '+u.name+' ('+u.sid+')')+'</option>').join('');s.value=v;});
 function paintAdminsOnline(list){const el=$('#admOnline');if(!el)return;

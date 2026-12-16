@@ -75,6 +75,19 @@ button:disabled{opacity:.45}
 .inst.hot .inst-btn{background:var(--gold);color:#1a1214;animation:instPulse 1.2s ease-in-out infinite}
 @keyframes instPulse{50%{transform:scale(1.03)}}
 .inst-help{margin-top:8px;font-size:13px;line-height:1.55;color:#cdb8a8;text-align:left}.inst-help b{color:#f3ebe6}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:5px 11px;border-radius:999px;font-size:12.5px;color:var(--mute)}
+.chips button.on{background:var(--gold);border-color:var(--gold);color:#1a1214;font-weight:700}
+.chips button i{font-style:normal;opacity:.7;margin-left:3px}
+.nl{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.nl.new{border-color:var(--gold);box-shadow:0 0 0 1px rgba(224,180,90,.22) inset}
+.nl .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:#2a1f22}
+.nl .tt{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.nl .tt b{font-size:14.5px}.nl .tt span{font-size:11.5px;color:var(--mute);white-space:nowrap}
+.nl .bd{font-size:13px;color:#d9c9c0;margin-top:2px;white-space:pre-wrap;word-break:break-word;line-height:1.45}
+.nl .kd{font-size:11px;color:var(--mute);margin-top:4px}
+.nl.k-bk .ic{background:rgba(224,90,90,.18)}.nl.k-late .ic{background:rgba(224,90,90,.18)}.nl.k-req .ic{background:rgba(224,164,58,.18)}.nl.k-mail .ic{background:rgba(90,150,224,.18)}.nl.k-loan .ic{background:rgba(90,192,138,.14)}.nl.k-admchg .ic{background:rgba(180,120,224,.18)}
+.day{font-size:12px;color:var(--mute);margin:14px 2px 6px;font-weight:600}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:#000c;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;display:none;z-index:9}
 </style>
 </head>
@@ -122,12 +135,14 @@ button:disabled{opacity:.45}
   <main>
     <div class="inst bar" data-inst hidden style="display:block"><div class="inst-st" style="font-size:12px;color:var(--green);margin-bottom:4px"></div><button type="button" class="inst-btn">📲 알리미를 앱으로 설치</button><div class="inst-help" hidden></div></div>
     <div class="bar" id="pushBar"><span class="grow" id="pushTxt">알림 상태 확인 중…</span><button id="pushBtn" hidden>알림 켜기</button><button id="pushTest" hidden>시험</button></div>
-    <section id="t-bk"></section>
+    <section id="t-log"></section>
+    <section id="t-bk" hidden></section>
     <section id="t-req" hidden></section>
     <section id="t-loan" hidden></section>
   </main>
   <nav>
-    <button data-tab="bk" class="on"><b>⚖️</b>파산 신청<i class="cnt" id="c-bk" hidden></i></button>
+    <button data-tab="log" class="on"><b>🔔</b>알림 기록<i class="cnt" id="c-log" hidden></i></button>
+    <button data-tab="bk"><b>⚖️</b>파산 신청<i class="cnt" id="c-bk" hidden></i></button>
     <button data-tab="req"><b>📝</b>가입 신청<i class="cnt" id="c-req" hidden></i></button>
     <button data-tab="loan"><b>💸</b>대출 현황<i class="cnt" id="c-loan" hidden></i></button>
   </nav>
@@ -141,7 +156,24 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const fmt=n=>Math.floor(n||0).toLocaleString('ko-KR')+'P';
 const when=t=>{const d=Date.now()-t;if(d<60e3)return '방금';if(d<3600e3)return Math.floor(d/60e3)+'분 전';if(d<86400e3)return Math.floor(d/3600e3)+'시간 전';return new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});};
 const TK='he_notify_token';
-let ws=null,token=localStorage.getItem(TK),users=[],reqs=[],bk=[],vapidKey=null,tab='bk',retry=0,acked=false;
+let ws=null,token=localStorage.getItem(TK),users=[],reqs=[],bk=[],vapidKey=null,tab='log',retry=0,acked=false;
+let NL=[],nf='all',seen=+localStorage.getItem('he_nseen')||0;
+const NK={req:['📝','가입 신청'],bk:['⚖️','파산 신청'],late:['⏰','대출 연체'],loan:['💸','대출 실행'],mail:['✉️','건의 · 메시지'],admchg:['🕵','manager 활동'],sys:['⚙️','시스템']};
+const NF=[['all','전체'],['req','가입'],['bk','파산'],['money','대출 · 연체'],['mail','건의 · 메시지'],['admchg','manager'],['sys','시스템']];
+const inF=(e,f)=>f==='all'||(f==='money'?(e.k==='loan'||e.k==='late'):e.k===f);
+function paintLog(){
+  const has=NL.some(e=>e.k==='admchg');const fl=NF.filter(([k])=>k!=='admchg'||has);
+  const list=NL.filter(e=>inF(e,nf)).slice().reverse();const unread=NL.filter(e=>e.at>seen&&e.k!=='loan').length;
+  badge('c-log',tab==='log'?0:unread);
+  let html='<div class="chips">'+fl.map(([k,l])=>{const n=NL.filter(e=>inF(e,k)).length;return '<button data-nf="'+k+'"'+(k===nf?' class="on"':'')+'>'+l+(n?'<i>'+n+'</i>':'')+'</button>';}).join('')+'</div>';
+  if(!list.length)html+='<div class="empty">🔔<br>'+(NL.length?'이 종류의 알림이 없습니다.':'아직 알림 기록이 없습니다.<br><span style="font-size:12.5px">가입 신청 · 파산 신청 · 대출 · 연체 · 건의 · 1:1 메시지가 생기면 여기에 쌓입니다.</span>')+'</div>';
+  let day='';
+  for(const e of list){const d=new Date(e.at).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'});if(d!==day){day=d;html+='<div class="day">'+d+'</div>';}
+    const k=NK[e.k]||NK.sys;
+    html+='<div class="nl k-'+e.k+(e.at>seen?' new':'')+'"><div class="ic">'+k[0]+'</div><div><div class="tt"><b>'+esc(e.title)+'</b><span>'+new Date(e.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+' · '+when(e.at)+'</span></div><div class="bd">'+esc(e.body)+'</div><div class="kd">'+k[1]+(e.at>seen?' · <b style="color:var(--gold)">새 알림</b>':'')+'</div></div></div>';}
+  $('#t-log').innerHTML=html;
+}
+function markSeen(){if(!NL.length)return;const t=NL[NL.length-1].at;if(t>seen){seen=t;localStorage.setItem('he_nseen',String(t));}}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600);}
 function show(logged){$('#login').hidden=logged;$('#app').hidden=!logged;}
 
@@ -166,6 +198,7 @@ function on(m){
     case 'bk':bk=m.list||[];paint();break;
     case 'vapid':vapidKey=m.key;pushState();break;
     case 'admack':if(m.msg)toast(m.msg);break;
+    case 'nlog':if(m.list)NL=m.list;else if(m.e){NL=NL.concat([m.e]).slice(-300);if(tab!=='log')toast((NK[m.e.k]||NK.sys)[0]+' '+m.e.title);}paintLog();paint();break;
   }
 }
 
@@ -175,7 +208,8 @@ function paint(){
   const debtors=users.filter(u=>u.loan).sort((a,b)=>(b.loan.expired-a.loan.expired)||b.loan.debt-a.loan.debt);
   const late=debtors.filter(u=>u.loan.expired);
   badge('c-bk',wait.length);badge('c-req',reqs.length);badge('c-loan',late.length);
-  try{navigator.setAppBadge&&(wait.length+reqs.length+late.length?navigator.setAppBadge(wait.length+reqs.length+late.length):navigator.clearAppBadge());}catch(e){}
+  const nu=tab==='log'?0:NL.filter(e=>e.at>seen&&e.k!=='loan').length;const allN=wait.length+reqs.length+late.length+nu;
+  try{navigator.setAppBadge&&(allN?navigator.setAppBadge(allN):navigator.clearAppBadge());}catch(e){}
 
   // 파산
   const bkCard=b=>`<div class="card ${b.st==='wait'?'hot':''}"><div class="row"><span><span class="name">${esc(b.name)}</span> <span class="mute">${esc(b.sid)}</span>${b.st==='wait'?'<span class="tag red">대기</span>':b.st==='ok'?'<span class="tag grn">받아들임</span>':'<span class="tag gry">거절</span>'}</span><span class="mute">${when(b.at)}</span></div>
@@ -213,8 +247,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   send(a==='bkok'||a==='bkno'?{t:'adm',op:a,id:b.dataset.id}:a==='approveall'?{t:'adm',op:'approveall'}:{t:'adm',op:a,sid:b.dataset.sid});
 });
 function badge(id,n){const el=$('#'+id);el.hidden=!n;el.textContent=n>99?'99+':n;}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['bk','req','loan'].forEach(k=>$('#t-'+k).hidden=k!==tab);scrollTo(0,0);});
-setInterval(()=>{if(!$('#app').hidden)paint();},30000);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(tab==='log')markSeen();tab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['log','bk','req','loan'].forEach(k=>$('#t-'+k).hidden=k!==tab);paintLog();paint();scrollTo(0,0);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nf]');if(!b)return;nf=b.dataset.nf;paintLog();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&tab==='log'){markSeen();}else if(tab==='log')paintLog();});
+setInterval(()=>{if(!$('#app').hidden){paint();if(tab==='log')paintLog();}},30000);
 
 /* ---------- 로그인 ---------- */
 $('#lgo').onclick=()=>{$('#lerr').textContent='';send({t:'login',id:$('#lid').value.trim(),pw:$('#lpw').value});};
@@ -234,7 +270,7 @@ async function pushState0(){
   reg=reg||await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
   const sub=await reg.pushManager.getSubscription();
   if(Notification.permission==='denied'){txt.textContent='알림이 차단되어 있습니다. 브라우저(앱) 설정에서 이 사이트의 알림을 허용하세요.';btn.hidden=tst.hidden=true;return;}
-  if(sub&&Notification.permission==='granted'){txt.innerHTML='🔔 <b>이 기기에서 알림을 받습니다.</b> 파산 신청, 가입 신청, 대출 연체가 생기면 알려 줍니다.';btn.hidden=false;btn.textContent='끄기';tst.hidden=false;if(vapidKey)send({t:'adm',op:'pushsub',sub:sub.toJSON()});}
+  if(sub&&Notification.permission==='granted'){txt.innerHTML='🔔 <b>이 기기에서 알림을 받습니다.</b> 가입 신청 · 파산 신청 · 대출 연체 · 새 건의 · 1:1 메시지 답장을 알려 주고, 모두 <b>🔔 알림 기록</b>에 남습니다.';btn.hidden=false;btn.textContent='끄기';tst.hidden=false;if(vapidKey)send({t:'adm',op:'pushsub',sub:sub.toJSON()});}
   else{txt.textContent='🔕 알림이 꺼져 있습니다. 켜면 앱을 닫아 두어도 새 신청을 알려 줍니다.';btn.hidden=false;btn.textContent='알림 켜기';tst.hidden=true;}
 }
 async function subscribe(){

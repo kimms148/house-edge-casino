@@ -574,3 +574,12 @@ body.role-manager .master-only{display:none!important}
 .gate-reset span b{color:#ffd77a}
 @keyframes gateResetPulse{50%{box-shadow:0 0 0 6px rgba(224,176,80,.28)}}
 @media (prefers-reduced-motion:reduce){.gate-reset{animation:none}}
+.perm-tabs{display:flex;gap:8px;margin-bottom:10px}
+.perm-tabs button{flex:1;display:grid;gap:2px;padding:10px 12px;border:1px solid var(--sline);border-radius:8px;background:var(--steel);color:var(--sink);cursor:pointer;font:inherit;text-align:left}
+.perm-tabs button b{font-size:15px}.perm-tabs button small{font-size:12px;color:var(--smute)}
+.perm-tabs button.on{border-color:#c9a560;background:rgba(201,165,96,.14);box-shadow:0 0 0 1px #c9a560 inset}
+.perm-tabs button.on b{color:#e0c27a}
+.perm-list{display:grid;gap:4px}
+.perm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--sline);border-radius:6px;cursor:pointer;font-size:13.5px}
+.perm-row.on{border-color:rgba(201,165,96,.55);background:rgba(201,165,96,.07)}
+.perm-row input{width:18px;height:18px;accent-color:#c9a560;cursor:pointer}

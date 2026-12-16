@@ -341,7 +341,17 @@ function vapid() {
   return DB.meta.vapid;
 }
 function notifyMaster(title, body) { notifyAdmins(title, body, 'admchg', x => !x.aid || x.aid === 'master'); }
+// 알림 기록: 알리미에 보이는 모든 알림을 남긴다 (master 전용 알림은 master 에게만 보인다)
+const NKIND = t => { const p = String(t || '').split('-')[0]; return { req: 'req', bk: 'bk', late: 'late', admchg: 'admchg', dbexp: 'sys', test: 'sys', mail: 'mail', chat: 'mail', loan: 'loan' }[p] || 'sys'; };
+const notifLog = () => DB.meta.notifLog || [];
+const canSeeN = (c, e) => !e.mo || c.role === 'master';
+function logNotif(title, body, tag, masterOnly) {
+  const e = { id: 'e' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), at: Date.now(), k: NKIND(tag), title: String(title).slice(0, 80), body: String(body || '').slice(0, 400), mo: masterOnly ? 1 : undefined };
+  DB.meta.notifLog = notifLog().concat([e]).slice(-300); store.saveMeta('notifLog', DB.meta.notifLog);
+  for (const c of admins()) if (canSeeN(c, e)) send(c, { t: 'nlog', e });
+}
 function notifyAdmins(title, body, tag, only) {
+  logNotif(title, body, tag, tag === 'admchg');
   const v = vapid(); const subs = (DB.meta.pushSubs || []).filter(x => !only || only(x)); if (!v || !subs.length) return;
   webpush.setVapidDetails('https://house-edge-casino.onrender.com', v.publicKey, v.privateKey);
   const data = JSON.stringify({ title, body, tag: tag || 'he', url: '/notify' });
@@ -353,7 +363,7 @@ function notifyAdmins(title, body, tag, only) {
 
 /* ---------- DB 백업 · 복원 · 만료 알림 ---------- */
 // 백업에 넣지 않는 것: 관리자 로그인 기록·비밀번호, 알림 키·기기. 복원해도 지금 서버의 값을 그대로 둔다.
-const KEEP_META = ['adminSessions', 'adminPw', 'adminPws', 'vapid', 'pushSubs', 'lastBackup', 'expWarned'];
+const KEEP_META = ['adminSessions', 'adminPw', 'adminPws', 'vapid', 'pushSubs', 'lastBackup', 'expWarned', 'notifLog'];
 const DB_EXPIRES = process.env.DB_EXPIRES || '2027-01-15';
 function daysLeft() { const t = Date.parse(DB_EXPIRES + 'T00:00:00+09:00'); return isNaN(t) ? null : Math.ceil((t - Date.now()) / 86400000); }
 function dbInfo() { return { t: 'dbinfo', kind: store.kind, expires: store.kind === 'postgres' ? DB_EXPIRES : '', left: store.kind === 'postgres' ? daysLeft() : null, lastBackup: DB.meta.lastBackup || 0, users: Object.keys(DB.users).length }; }
@@ -682,7 +692,7 @@ function ensurePractice() {
 
 function login(c, payload) {
   c.admin = !!payload.admin; c.sid = payload.sid || null;
-  if (c.admin) { c.aid = payload.aid || 'master'; c.role = adminRole(c.aid); c.since = Date.now(); setTimeout(pushPerms, 30); if (c.role === 'master') send(c, { t: 'admlog', list: admLog().slice(-60) }); setTimeout(pushAdminsOnline, 50); }
+  if (c.admin) { c.aid = payload.aid || 'master'; c.role = adminRole(c.aid); c.since = Date.now(); setTimeout(pushPerms, 30); send(c, { t: 'nlog', list: notifLog().filter(e => canSeeN(c, e)).slice(-200) }); if (c.role === 'master') send(c, { t: 'admlog', list: admLog().slice(-60) }); setTimeout(pushAdminsOnline, 50); }
   if (c.admin) { send(c, usersMsg()); send(c, { t: 'mail', list: mailList() }); send(c, { t: 'chats', chats: chatsForAdmin() }); send(c, { t: 'settings', settings: settings() }); send(c, noticesMsg()); send(c, bkMsg()); const v = vapid(); if (v) send(c, { t: 'vapid', key: v.publicKey }); send(c, dbInfo()); }
   else if (c.sid && DB.users[c.sid]) {
     const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices(lu) }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
@@ -824,6 +834,7 @@ wss.on('connection', ws => {
         const mm = { id: crypto.randomBytes(8).toString('hex'), sid: u.sid, name: u.name, cls: u.cls, num: u.num, grade: u.grade, body, t: Date.now(), read: false };
         DB.mail[mm.id] = mm; store.saveMail(mm);
         send(c, { t: 'mailok', mymail: myMail(u.sid) }); pushMail();
+        notifyAdmins('새 건의', disp(u) + ' (' + u.sid + '): ' + body.slice(0, 120), 'mail-' + mm.id);
         break;
       }
       case 'rank': send(c, rankData(c.admin)); break;
@@ -897,6 +908,7 @@ wss.on('connection', ws => {
         u.bal += amount;
         u.loans = (u.loans || []).concat([{ lender: L.k, principal: amount, rate, at }]);
         logEv(u, 'loan', L.name + ' ' + n + '번째 대출' + (cur ? ' · 더 빌림' : '') + ' (시간당 ' + Math.round(rate * 100) + '%)', amount);
+        logNotif('대출 실행', disp(u) + ' (' + u.sid + ') · ' + L.name + ' ' + amount.toLocaleString() + 'P (' + n + '번째, 시간당 ' + Math.round(rate * 100) + '%)', 'loan-' + u.sid);
         store.saveUser(u); pushBal(u.sid, { loanMsg: cur ? L.name + '에서 ' + amount.toLocaleString() + 'P를 더 빌렸습니다. 이곳 빚 전체의 이자가 시간당 ' + Math.round(rate * 100) + '%가 되었고, 기한은 그대로입니다.' : L.name + '에서 ' + amount.toLocaleString() + 'P를 빌렸습니다. 6시간 안에 쓸 수 있고, 이자는 시간당 ' + Math.round(rate * 100) + '%입니다.' }); scheduleUsers(); scheduleRank();
         break;
       }
@@ -927,6 +939,7 @@ wss.on('connection', ws => {
         const body = String(m.body || '').trim().slice(0, 500); if (!body) return;
         ch.msgs.push({ from: 'user', body, t: Date.now() }); if (ch.msgs.length > 200) ch.msgs = ch.msgs.slice(-200);
         ch.unread = (ch.unread || 0) + 1; saveChat(u.sid, ch); pushChat(u.sid);
+        notifyAdmins('1:1 메시지 답장', disp(u) + ' (' + u.sid + '): ' + body.slice(0, 120), 'chat-' + u.sid);
         break;
       }
       // ---- admin only ----
