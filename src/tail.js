@@ -1010,3 +1010,53 @@ const _showResultSfx=showResult;showResult=function(bet,pay,text){_showResultSfx
   if(net>0)sfxWin(pay>=bet*3||net>=20000);else if(net<0)sfxLose();else sfxPush();};
 // 베팅할 때 작은 칩 소리 (첫 클릭에서 오디오도 깨운다)
 $('#playBtn').addEventListener('click',()=>{if(!busy&&cur&&S.me)sfxBet();},true);
+
+/* ---------- 하우스 콘솔 탭 ---------- */
+const AT={cur:LS.get('he.admTab','stu')};
+function tabVisible(k){const p=document.querySelector('.apanel[data-ap="'+k+'"]');if(!p)return false;const r=S.role||'master';
+  return [...p.querySelectorAll(':scope > .abox')].some(b=>!b.classList.contains('perm-off')&&!(r!=='master'&&b.classList.contains('master-only')));}
+function paintAdmTabs(){const tabs=[...document.querySelectorAll('#admTabs [data-at]')];
+  tabs.forEach(b=>{b.hidden=!tabVisible(b.dataset.at);});
+  if(!tabVisible(AT.cur))AT.cur='stu';
+  tabs.forEach(b=>{const on=b.dataset.at===AT.cur;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));});
+  document.querySelectorAll('.apanel').forEach(p=>{p.hidden=p.dataset.ap!==AT.cur;});}
+$('#admTabs').addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(!b)return;moveMyPw();AT.cur=b.dataset.at;LS.set('he.admTab',AT.cur);paintAdmTabs();});
+function setTabBadge(id,n){const el=$(id);if(!el)return;el.hidden=!n;el.textContent=n||'';}
+const _paintBkAdmT=paintBkAdm;paintBkAdm=function(){_paintBkAdmT.apply(this,arguments);setTabBadge('#atBk',BKLIST.filter(b=>b.st==='wait').length);};
+// 내 비밀번호 변경 칸은 운영 설정에서 '계정 · 권한' 탭으로 옮긴다 (manager 도 쓸 수 있게)
+function moveMyPw(){const i=$('#opPwCur');if(!i||i.closest('#myPwSlot'))return;const blk=i.closest('.toggle');if(!blk)return;blk.style.borderTop='0';blk.style.paddingTop='0';blk.querySelector('label').textContent='지금 로그인한 계정의 비밀번호';$('#myPwSlot').appendChild(blk);}
+moveMyPw();
+
+/* ---------- manager 자리 · 이름 · 비밀번호 · 등록 신청 ---------- */
+const mgrName=aid=>{const x=(S.mgrNames||{})[aid];return x&&x.name?x.name:'';};
+const fdt=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+function paintMgr(){if(S.role!=='master'){setTabBadge('#atMgr',0);return;}const ids=Object.keys(S.mgrNames||{});
+  const sl=$('#mgrSlots');if(sl)sl.innerHTML=ids.map(a=>{const x=S.mgrNames[a];return '<div class="mgr-slot'+(x?' on':'')+'"><b>'+esc(a)+'</b>'+(x?'<span class="mgr-nm">'+esc(x.name)+'</span><small>'+esc(x.sid)+' · '+fdt(x.at)+' 등록</small><button type="button" class="abtn l" data-mclear="'+esc(a)+'">등록 풀기</button>':'<span class="hint">비어 있음</span>')+'</div>';}).join('');
+  const rl=$('#mgrReqList'),R=S.mreqs||[];const wait=R.filter(r=>r.st==='wait');
+  if(rl)rl.innerHTML=(wait.length?'':'<span class="hint" style="color:var(--smute)">기다리는 신청이 없습니다.</span>')+
+    wait.map(r=>'<div class="mgr-req"><div><b>'+esc(r.name)+'</b> <span class="hint">'+esc(r.sid)+' · '+fdt(r.at)+(r.stu?' · 학생 계정 실명 확인됨':' · 학생 계정 없음')+'</span></div><div class="abtns">'+ids.map(a=>'<button type="button" class="abtn w" data-mok="'+esc(r.id)+'" data-slot="'+esc(a)+'">'+esc(a)+'에 넣기'+(mgrName(a)?' (교체)':'')+'</button>').join('')+'<button type="button" class="abtn l" data-mno="'+esc(r.id)+'">거절</button></div></div>').join('')+
+    (R.some(r=>r.st!=='wait')?'<div class="hint" style="margin-top:4px">지난 신청: '+R.filter(r=>r.st!=='wait').slice(0,6).map(r=>esc(r.name)+' '+(r.st==='ok'?'→ '+esc(r.slot):r.st==='gone'?'(교체됨)':'(거절)')).join(' · ')+'</div>':'');
+  setTabBadge('#atMgr',wait.length);
+  const pl=$('#mgrPwList');if(pl)pl.innerHTML=ids.map(a=>{const at=(S.pwAt||{})[a];return '<div class="mgr-pw"><label for="mpw_'+esc(a)+'"><b>'+esc(a)+'</b>'+(mgrName(a)?' <span class="mgr-nm">'+esc(mgrName(a))+'</span>':'')+'<small>'+(at?fdt(at)+'에 바꿈':'처음 비밀번호 그대로')+'</small></label><div class="abtns"><input type="password" id="mpw_'+esc(a)+'" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button type="button" class="abtn" data-mpw="'+esc(a)+'">바꾸기</button></div></div>';}).join('');}
+document.addEventListener('click',e=>{if(!S.admin)return;let b;
+  if((b=e.target.closest('[data-mpw]'))){const a=b.dataset.mpw,i=$('#mpw_'+a),v=i.value;if(v.length<4){toast('새 비밀번호는 4자 이상이어야 합니다');return;}if(!confirm(a+' 비밀번호를 바꿀까요? 그 계정은 다음 로그인부터 새 비밀번호를 써야 합니다.'))return;if(svSend({t:'adm',op:'mgrpw',aid:a,pw:v}))i.value='';}
+  else if((b=e.target.closest('[data-mok]'))){const r=(S.mreqs||[]).find(x=>x.id===b.dataset.mok),a=b.dataset.slot;if(!r)return;if(!confirm(r.name+' ('+r.sid+') 을(를) '+a+' 자리에 등록할까요?'+(mgrName(a)?'\n지금 '+a+' 자리의 '+mgrName(a)+' 은(는) 빠지고 로그아웃됩니다.':'')+'\n비밀번호는 신청자가 정한 것으로 바뀝니다.'))return;svSend({t:'adm',op:'mgrok',id:r.id,slot:a});}
+  else if((b=e.target.closest('[data-mno]'))){if(!confirm('이 신청을 거절할까요?'))return;svSend({t:'adm',op:'mgrno',id:b.dataset.mno});}
+  else if((b=e.target.closest('[data-mclear]'))){const a=b.dataset.mclear;if(!confirm(a+' 자리에서 '+mgrName(a)+' 등록을 풀까요? 비밀번호는 그대로이니 함께 바꿔 두세요.'))return;svSend({t:'adm',op:'mgrclear',slot:a});}});
+// 이름을 접속자 목록 · 권한 탭 · 내 계정 표시에 붙인다
+const _paintAdmOnlineN=paintAdminsOnline;paintAdminsOnline=function(list){_paintAdmOnlineN.call(this,list);const el=$('#admOnline');if(!el)return;
+  el.querySelectorAll('.adm-chip').forEach((ch,i)=>{const x=list[i];if(x&&x.name){const b=ch.querySelector('b');if(b&&!ch.querySelector('.mgr-nm'))b.insertAdjacentHTML('afterend',' <span class="mgr-nm">'+esc(x.name)+'</span>');}});};
+const _paintPermTableN=paintPermTable;paintPermTable=function(){_paintPermTableN.apply(this,arguments);document.querySelectorAll('#permTable [data-psel]').forEach(b=>{const n=mgrName(b.dataset.psel);if(n&&!b.querySelector('.mgr-nm'))b.querySelector('b').insertAdjacentHTML('afterend',' <span class="mgr-nm">'+esc(n)+'</span>');});};
+const _paintRoleT=paintRole;paintRole=function(){_paintRoleT.apply(this,arguments);const n=mgrName(S.aid);if(n){const b=$('#whoText b');if(b&&!$('#whoText .mgr-nm'))b.insertAdjacentHTML('afterend',' <span class="mgr-nm">'+esc(n)+'</span>');}moveMyPw();paintMgr();paintAdmTabs();};
+paintAdmTabs();
+
+/* ---------- 로그인 화면: manager 등록 신청 ---------- */
+function showMgrForm(on){const gr=document.querySelector('#gate .gate-reset');if(gr)gr.hidden=on;$('#mgrForm').hidden=!on;$('#mgOpen').hidden=on;document.querySelector('#gate .seg').hidden=on;if(on){$('#loginForm').hidden=true;$('#signupForm').hidden=true;$('#mgErr').textContent='';$('#mgSid').focus();}else setSeg(false);}
+$('#mgOpen').onclick=()=>showMgrForm(true);$('#mgBack').onclick=()=>showMgrForm(false);
+$('#segLogin').addEventListener('click',()=>showMgrForm(false));
+$('#mgrForm').addEventListener('submit',e=>{e.preventDefault();const sid=$('#mgSid').value.trim(),name=$('#mgName').value.replace(/\s/g,''),pw=$('#mgPw').value,pw2=$('#mgPw2').value,er=$('#mgErr');er.className='form-err';
+  if(!/^\d{5}$/.test(sid)){er.textContent='학번 5자리를 적으세요.';return;}
+  if(!/^[가-힣]{2,5}$/.test(name)){er.textContent='이름은 본명(한글 2~5자)으로 적어 주세요.';return;}
+  if(pw.length<4){er.textContent='비밀번호는 4자 이상으로 정하세요.';return;}
+  if(pw!==pw2){er.textContent='비밀번호 확인이 일치하지 않습니다.';return;}
+  if(!svSend({t:'mgrapply',sid,name,pw})){er.textContent='서버에 연결하는 중입니다. 잠시 후 다시 시도하세요.';}});

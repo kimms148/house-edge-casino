@@ -179,7 +179,8 @@ function onServer(m){
     case 'feed':if(S.admin)addFeed(m.e);break;
     case 'userlog':if(S.admin)renderLog(m);break;
     case 'tick':if(S.me)tickPush(m.e);break;
-    case 'whoami':S.aid=m.aid;S.role=m.role;S.perms=m.perms||null;S.permGroups=m.groups||[];S.permAll=m.all||null;paintRole();break;
+    case 'whoami':S.aid=m.aid;S.role=m.role;S.perms=m.perms||null;S.permGroups=m.groups||[];S.permAll=m.all||null;S.pwAt=m.pwAt||null;S.mgrNames=m.names||{};S.mreqs=m.mreqs||null;paintRole();break;
+    case 'mgrapplyres':{const el=$('#mgErr');if(el){el.textContent=m.msg;el.className='form-err'+(m.ok?' ok':'');}break;}
     case 'admins':paintAdminsOnline(m.list||[]);break;
     case 'admlog':admLogRecv(m);break;
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;

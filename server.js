@@ -282,9 +282,15 @@ const ALWAYS_OK = ['userlog', 'userlogclose', 'pushsub', 'pushunsub', 'pushtest'
 function permsOf(aid) { if (adminRole(aid) === 'master') { const p = {}; for (const k in PERM_GROUPS) p[k] = true; return p; } const saved = (DB.meta.mgrPerm || {})[aid] || {}; const p = {}; for (const k in PERM_GROUPS) p[k] = k in saved ? !!saved[k] : PERM_GROUPS[k].def; return p; }
 function permFor(op) { for (const k in PERM_GROUPS) if (PERM_GROUPS[k].ops.includes(op)) return k; return null; }
 const permList = () => Object.entries(PERM_GROUPS).map(([k, g]) => ({ k, label: g.label }));
+// manager 자리(manager1·manager2)에 등록된 사람 (학번 · 실명)
+const mgrInfo = () => DB.meta.mgrInfo || {};
+const mgrNames = () => { const o = {}; for (const aid of Object.keys(ADMIN_ACCTS)) if (adminRole(aid) !== 'master') { const x = mgrInfo()[aid]; o[aid] = x ? { sid: x.sid, name: x.name, at: x.at } : null; } return o; };
+const mgrReqs = () => DB.meta.mgrReqs || [];
+const mgrReqsPub = () => mgrReqs().slice(-20).reverse().map(r => ({ id: r.id, sid: r.sid, name: r.name, at: r.at, st: r.st, slot: r.slot, dt: r.dt, stu: !!DB.users[r.sid] }));
+function pwAtAll() { const o = {}; for (const aid of Object.keys(ADMIN_ACCTS)) if (adminRole(aid) !== 'master') { const a = (DB.meta.adminPws || {})[aid]; o[aid] = a && a.at ? a.at : 0; } return o; }
 function pushPerms() { const all = {}; for (const aid of Object.keys(ADMIN_ACCTS)) if (adminRole(aid) !== 'master') all[aid] = permsOf(aid);
-  for (const c of admins()) { send(c, { t: 'whoami', aid: c.aid, role: c.role, perms: permsOf(c.aid || 'master'), groups: permList(), all: c.role === 'master' ? all : undefined }); } }
-function adminsOnline() { const by = {}; for (const c of admins()) { const k = c.aid || 'master'; if (!by[k]) by[k] = { aid: k, role: adminRole(k), n: 0, since: c.since || Date.now() }; by[k].n++; by[k].since = Math.min(by[k].since, c.since || Date.now()); } return Object.values(by).sort((a, b) => (a.role === 'master' ? -1 : 1) - (b.role === 'master' ? -1 : 1) || a.aid.localeCompare(b.aid)); }
+  for (const c of admins()) { send(c, { t: 'whoami', aid: c.aid, role: c.role, perms: permsOf(c.aid || 'master'), groups: permList(), all: c.role === 'master' ? all : undefined, pwAt: c.role === 'master' ? pwAtAll() : undefined, names: mgrNames(), mreqs: c.role === 'master' ? mgrReqsPub() : undefined }); } }
+function adminsOnline() { const by = {}; for (const c of admins()) { const k = c.aid || 'master'; if (!by[k]) by[k] = { aid: k, role: adminRole(k), name: (mgrInfo()[k] || {}).name || '', n: 0, since: c.since || Date.now() }; by[k].n++; by[k].since = Math.min(by[k].since, c.since || Date.now()); } return Object.values(by).sort((a, b) => (a.role === 'master' ? -1 : 1) - (b.role === 'master' ? -1 : 1) || a.aid.localeCompare(b.aid)); }
 function pushAdminsOnline() { const m = { t: 'admins', list: adminsOnline() }; for (const c of admins()) send(c, m); }
 // manager 가 무언가 바꾸면 master 에게 알린다 (콘솔 기록 + 알리미 푸시). manager 화면에는 아무 표시도 하지 않는다.
 const admLog = () => (DB.meta.admLog = Array.isArray(DB.meta.admLog) ? DB.meta.admLog : []);
@@ -363,7 +369,7 @@ function notifyAdmins(title, body, tag, only) {
 
 /* ---------- DB 백업 · 복원 · 만료 알림 ---------- */
 // 백업에 넣지 않는 것: 관리자 로그인 기록·비밀번호, 알림 키·기기. 복원해도 지금 서버의 값을 그대로 둔다.
-const KEEP_META = ['adminSessions', 'adminPw', 'adminPws', 'vapid', 'pushSubs', 'lastBackup', 'expWarned', 'notifLog'];
+const KEEP_META = ['adminSessions', 'adminPw', 'adminPws', 'vapid', 'pushSubs', 'lastBackup', 'expWarned', 'notifLog', 'mgrReqs'];
 const DB_EXPIRES = process.env.DB_EXPIRES || '2027-01-15';
 function daysLeft() { const t = Date.parse(DB_EXPIRES + 'T00:00:00+09:00'); return isNaN(t) ? null : Math.ceil((t - Date.now()) / 86400000); }
 function dbInfo() { return { t: 'dbinfo', kind: store.kind, expires: store.kind === 'postgres' ? DB_EXPIRES : '', left: store.kind === 'postgres' ? daysLeft() : null, lastBackup: DB.meta.lastBackup || 0, users: Object.keys(DB.users).length }; }
@@ -740,6 +746,27 @@ wss.on('connection', ws => {
         scheduleUsers();
         break;
       }
+      case 'mgrapply': {
+        const sid = String(m.sid || '').trim(), name = String(m.name || '').replace(/\s/g, ''), pw = String(m.pw || '');
+        const err = msg => send(c, { t: 'mgrapplyres', ok: false, msg });
+        if ((c.mgrTries = (c.mgrTries || 0) + 1) > 8) return err('너무 많이 시도했습니다. 페이지를 새로 고친 뒤 다시 하세요.');
+        if (!parseSid(sid)) return err('학번을 확인하세요. 5자리(예: 20319)입니다.');
+        if (!/^[가-힣]{2,5}$/.test(name)) return err('이름은 본명(한글 2~5자)으로 적어 주세요. 닉네임은 안 됩니다.');
+        if (DB.users[sid] && DB.users[sid].name.replace(/\s/g, '') !== name) return err('이 학번으로 가입한 학생의 실명과 다릅니다. 본명을 정확히 적어 주세요.');
+        const old = mgrReqs().filter(r => r.sid === sid).pop();
+        if (old && old.st === 'ok' && old.slot && mgrInfo()[old.slot] && mgrInfo()[old.slot].sid === sid) {
+          if (adminPwOk(old.slot, pw)) return send(c, { t: 'mgrapplyres', ok: true, done: true, slot: old.slot, msg: '승인되었습니다! 아이디 [' + old.slot + '] 와 신청할 때 정한 비밀번호로 로그인하세요.' });
+          return err('이미 ' + old.slot + ' 자리로 승인된 학번입니다. 아이디 [' + old.slot + '] 로 로그인하세요. 비밀번호를 잊었으면 master 에게 바꿔 달라고 하세요.');
+        }
+        if (old && old.st === 'wait') return send(c, { t: 'mgrapplyres', ok: true, msg: '이미 신청했습니다. master 가 승인할 때까지 기다리세요. 승인된 뒤 같은 학번·이름·비밀번호로 다시 신청하면 로그인 아이디를 알려 줍니다.' });
+        if (pw.length < 4 || pw.length > 64) return err('비밀번호는 4자 이상으로 정하세요.');
+        const salt = crypto.randomBytes(16).toString('hex');
+        const r = { id: 'mr' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), sid, name, salt, hash: hashPw(pw, salt), at: Date.now(), st: 'wait' };
+        DB.meta.mgrReqs = mgrReqs().filter(x => !(x.sid === sid && x.st !== 'ok')).concat([r]).slice(-40); store.saveMeta('mgrReqs', DB.meta.mgrReqs);
+        notifyMaster('manager 등록 신청', name + ' (' + sid + ') 이(가) manager 등록을 신청했습니다.');
+        pushPerms();
+        return send(c, { t: 'mgrapplyres', ok: true, msg: '신청했습니다. master 가 승인하면 들어갈 수 있습니다. 승인된 뒤 이 창에서 같은 학번·이름·비밀번호로 다시 신청하면 로그인 아이디를 알려 줍니다.' });
+      }
       case 'login': {
         if (c.fails >= 10) return send(c, { t: 'autherr', where: 'login', msg: '시도 횟수를 넘었습니다. 페이지를 새로 고친 뒤 다시 시도하세요.' });
         const id = String(m.id || '').trim(), pw = String(m.pw || '');
@@ -964,6 +991,36 @@ wss.on('connection', ws => {
           const k = String(m.k || ''); if (!PERM_GROUPS[k]) return ack(false, '알 수 없는 권한입니다.');
           const all = Object.assign({}, DB.meta.mgrPerm || {}); all[aid] = Object.assign({}, all[aid] || {}, { [k]: !!m.on }); DB.meta.mgrPerm = all; store.saveMeta('mgrPerm', all);
           pushPerms(); return ack(true, aid + ' · ' + PERM_GROUPS[k].label + ' 권한을 ' + (m.on ? '켰습니다.' : '껐습니다.'));
+        }
+        if (m.op === 'mgrok' || m.op === 'mgrno' || m.op === 'mgrclear') {
+          if (c.role !== 'master') return ack(false, 'master 계정만 manager 를 등록할 수 있습니다.');
+          if (m.op === 'mgrclear') {
+            const slot = String(m.slot || ''); if (!mgrInfo()[slot]) return ack(false, '등록된 사람이 없습니다.');
+            const who = mgrInfo()[slot].name; const mi = Object.assign({}, mgrInfo()); delete mi[slot]; DB.meta.mgrInfo = mi; store.saveMeta('mgrInfo', mi);
+            pushPerms(); pushAdminsOnline(); return ack(true, slot + ' 자리에서 ' + who + ' 등록을 풀었습니다. 비밀번호도 바꿔 두세요.');
+          }
+          const r = mgrReqs().find(x => x.id === String(m.id || '')); if (!r || r.st !== 'wait') return ack(false, '이미 처리했거나 없는 신청입니다.');
+          if (m.op === 'mgrno') { r.st = 'no'; r.dt = Date.now(); delete r.salt; delete r.hash; store.saveMeta('mgrReqs', DB.meta.mgrReqs); pushPerms(); return ack(true, r.name + ' 의 manager 신청을 거절했습니다.'); }
+          const slot = String(m.slot || ''); if (!isAdminId(slot) || adminRole(slot) === 'master') return ack(false, '넣을 manager 자리를 고르세요.');
+          DB.meta.adminPws = Object.assign({}, DB.meta.adminPws || {}, { [slot]: { salt: r.salt, hash: r.hash, at: Date.now() } }); store.saveMeta('adminPws', DB.meta.adminPws);
+          DB.meta.adminSessions = (DB.meta.adminSessions || []).filter(x => x.split(':')[1] !== slot); store.saveMeta('adminSessions', DB.meta.adminSessions);
+          DB.meta.mgrInfo = Object.assign({}, mgrInfo(), { [slot]: { sid: r.sid, name: r.name, at: Date.now() } }); store.saveMeta('mgrInfo', DB.meta.mgrInfo);
+          r.st = 'ok'; r.slot = slot; r.dt = Date.now(); delete r.salt; delete r.hash;
+          // 같은 자리에 예전에 승인된 신청은 '교체됨'으로
+          for (const x of mgrReqs()) if (x !== r && x.st === 'ok' && x.slot === slot) x.st = 'gone';
+          store.saveMeta('mgrReqs', DB.meta.mgrReqs);
+          // 그 자리로 접속해 있던 예전 사람은 내보낸다
+          for (const o of admins()) if (o.aid === slot && o !== c) { send(o, { t: 'admack', ok: false, msg: slot + ' 자리에 새 사람이 등록되어 로그아웃됩니다.' }); setTimeout(() => { try { o.ws.close(4001); } catch (e) {} }, 200); }
+          pushPerms(); pushAdminsOnline(); return ack(true, r.name + ' (' + r.sid + ') 을(를) ' + slot + ' 자리에 등록했습니다. 아이디 [' + slot + '] 와 본인이 정한 비밀번호로 들어옵니다.');
+        }
+        if (m.op === 'mgrpw') {
+          if (c.role !== 'master') return ack(false, 'master 계정만 manager 비밀번호를 바꿀 수 있습니다.');
+          const aid = String(m.aid || ''); if (!isAdminId(aid) || adminRole(aid) === 'master') return ack(false, '바꿀 수 없는 계정입니다.');
+          const np = String(m.pw || ''); if (np.length < 4 || np.length > 64) return ack(false, '새 비밀번호는 4자 이상이어야 합니다.');
+          const salt = crypto.randomBytes(16).toString('hex'); DB.meta.adminPws = Object.assign({}, DB.meta.adminPws || {}, { [aid]: { salt, hash: hashPw(np, salt), at: Date.now() } }); store.saveMeta('adminPws', DB.meta.adminPws);
+          // 그 manager 의 자동 로그인을 끊는다: 다음에 들어올 때 새 비밀번호를 써야 한다
+          DB.meta.adminSessions = (DB.meta.adminSessions || []).filter(x => x.split(':')[1] !== aid); store.saveMeta('adminSessions', DB.meta.adminSessions);
+          pushPerms(); return ack(true, aid + ' 비밀번호를 바꿨습니다. 그 계정은 다음 로그인부터 새 비밀번호를 써야 합니다.');
         }
         if (c.role !== 'master' && !ALWAYS_OK.includes(m.op)) { const pk = permFor(m.op); if (!pk || !permsOf(c.aid)[pk]) return ack(false, c.aid + ' 계정에는 이 권한이 없습니다. master 계정에 요청하세요.'); }
         if (c.role !== 'master') {
