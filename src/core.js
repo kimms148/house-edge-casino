@@ -149,7 +149,7 @@ function onServer(m){
     case 'rooms':onRooms(m);break;
     case 'bk':if(S.admin){BKLIST=m.list||[];paintBkAdm();}break;
     case 'bkme':BKME=m.mine||null;paintBk();break;
-    case 'loanok':toast(m.msg);break;
+    case 'loanok':toast(m.msg);if(typeof sfxCoins==='function')sfxCoins(14);break;
     case 'roomerr':toast(m.msg);break;
     case 'notices':if(S.admin){NOTICES=m.list||[];renderNotices();}break;
     case 'autherr':{const el=m.where==='signup'?$('#suErr'):$('#liErr');el.textContent=m.msg;break;}
@@ -183,7 +183,7 @@ function onServer(m){
     case 'admins':paintAdminsOnline(m.list||[]);break;
     case 'admlog':admLogRecv(m);break;
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
-    case 'daily':if(S.me)showDaily(m);break;
+    case 'daily':if(S.me){showDaily(m);if(typeof sfxCoins==='function')sfxCoins(8);}break;
     case 'dun':if(S.me)showDun(m);break;
     case 'rename':if(S.me){S.me.name=m.name;paintWho();toast('관리자가 이름을 '+m.name+'(으)로 바꿨습니다');}break;
     case 'dbinfo':DBINFO=m;paintDbInfo();break;

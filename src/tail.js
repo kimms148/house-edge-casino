@@ -972,13 +972,23 @@ function sfxCtx(){try{const C=window.AudioContext||window.webkitAudioContext;if(
 function tone(ac,out,f,t,dur,type,vol,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+0.02);}
 function sfxBus(ac,vol){const g=ac.createGain();g.gain.value=vol;const c=ac.createDynamicsCompressor();g.connect(c);c.connect(ac.destination);return g;}
+// 동전 하나 '찰' — 금속 배음 + 짧은 쇳소리 잡음
+function coinClink(ac,out,t,vol){const f=2400+Math.random()*1800;
+  [[1,0.9,0.18],[2.76,0.5,0.11],[5.4,0.3,0.07],[8.93,0.18,0.05]].forEach(([m,a,d])=>{let fq=f*m;while(fq>12000)fq/=2;tone(ac,out,fq,t,d+Math.random()*0.04,'sine',vol*a);});
+  try{const n=Math.floor(ac.sampleRate*0.03),b=ac.createBuffer(1,n,ac.sampleRate),dd=b.getChannelData(0);for(let i=0;i<n;i++)dd[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+    const src=ac.createBufferSource(),hp=ac.createBiquadFilter(),g=ac.createGain();src.buffer=b;hp.type='highpass';hp.frequency.value=5000;g.gain.value=vol*0.6;src.connect(hp);hp.connect(g);g.connect(out);src.start(t);}catch(e){}}
+// 동전이 쏟아지는 '찰랑찰랑'
+function coinJingle(ac,out,t,n,span){for(let i=0;i<n;i++){const k=i/n,st=t+span*(k*k*0.5+k*0.5)+Math.random()*0.025;coinClink(ac,out,st,0.16*(1-k*0.55));}}
+function sfxCoins(n){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;coinJingle(ac,sfxBus(ac,0.5),ac.currentTime+0.02,n||10,0.6);}
 function sfxWin(big){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;const t=ac.currentTime+0.02,out=sfxBus(ac,big?0.55:0.45);
   // 밝은 상승 아르페지오 (도-미-솔-도)
   const up=[523.25,659.25,783.99,1046.5];up.forEach((f,i)=>{tone(ac,out,f,t+i*0.075,0.32,'triangle',0.32);tone(ac,out,f*2,t+i*0.075,0.22,'sine',0.08);});
   // 마지막 화음을 길게
   [1046.5,1318.5,1568].forEach(f=>tone(ac,out,f,t+0.3,big?0.9:0.6,'triangle',0.16));
   // 코인 반짝임
-  for(let i=0;i<(big?14:7);i++){const st=t+0.32+i*0.055+Math.random()*0.03;tone(ac,out,2093+Math.random()*1600,st,0.12,'sine',0.07);}
+  for(let i=0;i<(big?6:3);i++){const st=t+0.32+i*0.055+Math.random()*0.03;tone(ac,out,2093+Math.random()*1600,st,0.12,'sine',0.06);}
+  // 돈 찰랑찰랑
+  coinJingle(ac,out,t+0.28,big?26:12,big?1.4:0.7);
   if(big){// 큰 당첨: 팡파르 한 번 더, 한 옥타브 위로
     const t2=t+0.75;[783.99,1046.5,1318.5,1568,2093].forEach((f,i)=>tone(ac,out,f,t2+i*0.06,0.45,'square',0.06));
     [1046.5,1318.5,1568,2093].forEach(f=>tone(ac,out,f,t2+0.32,1.1,'triangle',0.13));}}
