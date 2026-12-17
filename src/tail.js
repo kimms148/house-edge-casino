@@ -716,12 +716,17 @@ function paintRaceEnd(){const d=raceDone;if(!d)return;const r=d.r;
 /* ---------------- boot ---------------- */
 setBet(S.bet);showGate();svConnect();
 
+/* ---------- 파산 시 빚 갚기 안내 ---------- */
+const REPAY_HTML='<div class="rc-top">💸 파산했나요? 다시 시작할 수 있습니다</div><div class="rc-main">친구 초대와 출석 보상으로<br><em>건실하게 빚 갚으세요</em></div><div class="rc-sub">친구를 초대하면 보상 포인트, 매일 접속하면 출석 보너스를 받습니다. 또 빌려서 메우면 빚만 늘어납니다.</div><div class="rc-acts"><button type="button" class="btn primary" data-rc="invite">👫 친구 초대하기</button><button type="button" class="btn" data-rc="loan">💳 빚 확인하기</button></div>';
+function fillRepay(){document.querySelectorAll('[data-repay]').forEach(el=>{if(!el.dataset.f){el.dataset.f=1;el.innerHTML=REPAY_HTML;}});}
+fillRepay();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rc]');if(!b)return;e.stopPropagation();if(b.dataset.rc==='invite'){$('#inviteBtn').click();}else show('loan');},true);
 /* ---------- 파산 신청 ---------- */
 let BKME=null,BKLIST=[];
 function paintBk(){const el=$('#bkBox');if(!el)return;if(!S.me||S.admin||S.me.practice){el.innerHTML='';return;}
   const has=typeof activeOf==='function'&&activeOf().length>0,b=BKME;
   if(b&&b.st==='wait'){el.innerHTML='<div class="bk-card wait"><b>파산 신청 중</b><div class="hint">'+new Date(b.at).toLocaleString('ko-KR')+'에 신청했습니다. 관리자가 결정할 때까지 기다리세요. 그동안 빚과 이자는 그대로 늘어납니다.</div></div>';return;}
-  if(!has){el.innerHTML=b?'<div class="bk-card '+b.st+'"><b>지난 파산 신청: '+(b.st==='ok'?'받아들여짐':'거절됨')+'</b></div>':'';return;}
+  if(!has){el.innerHTML=b?'<div class="bk-card '+b.st+'"><b>지난 파산 신청: '+(b.st==='ok'?'받아들여짐':'거절됨')+'</b></div>'+(b.st==='ok'?'<div class="repay-call" data-repay></div>':''):'';fillRepay();return;}
   el.innerHTML='<div class="bk-card"><b>파산 신청</b><div class="hint">도저히 갚을 수 없을 때 마지막으로 하는 선택입니다. 관리자가 받아들이면 <b>빚은 모두 없어지지만</b>, 지금 가진 포인트는 <b>모두 압류</b>되고 신용 점수는 <b>0점</b>이 됩니다.</div><textarea id="bkReason" maxlength="300" placeholder="신청 사유 (선택)"></textarea><button class="btn" id="bkGo">파산 신청하기</button></div>'+
     (b?'<div class="hint" style="margin-top:6px">지난 신청: '+(b.st==='ok'?'받아들여짐':'거절됨')+'</div>':'');
   $('#bkGo').onclick=()=>{if(!confirm('정말 파산을 신청할까요? 받아들여지면 가진 포인트를 모두 잃고 신용 점수가 0점이 됩니다.'))return;svSend({t:'bankrupt',reason:$('#bkReason').value});};

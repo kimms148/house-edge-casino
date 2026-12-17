@@ -327,6 +327,7 @@ function updateBal(){
     $('#brokeText').textContent=expired?'만기가 지난 대출이 있습니다. 대출 탭에서 갚아야 다시 게임을 할 수 있습니다.':next?'무료 충전은 없습니다. '+next.name+'에서 바로 빌릴 수 있습니다.':'지금 빌려줄 수 있는 대출소가 없습니다. 대출 탭에서 시각을 확인하세요.';
     $('#brokeLoan').textContent=expired?'대출 탭으로 가기':next?'대출소 보러 가기':'대출 탭 보기';
     const ad=$('#brokeAd');ad.hidden=!!expired||!next;if(next)ad.innerHTML=lenderBanner(next.k,true);}
+  {const rl=$('#repayLobby');if(rl)rl.hidden=!(S.me&&!S.admin&&!S.me.practice&&S.bal<1&&!busy);}
   {const lad=$('#lobbyAd');const nx=S.me&&S.bal<1&&!busy?openLender():null;lad.hidden=!nx;if(nx&&!lad.dataset.k){lad.dataset.k=nx.k;lad.innerHTML=lenderBanner(nx.k,true);}if(!nx)lad.dataset.k='';}
   if(S.bet>S.bal&&S.bal>=1&&!busy)setBet(S.bal);
 }

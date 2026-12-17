@@ -586,3 +586,20 @@ body.role-manager .master-only{display:none!important}
 .log-nt{border:1px solid #c9a560;border-radius:8px;padding:10px;background:rgba(201,165,96,.08)}
 .log-nt textarea{width:100%;background:var(--steel2);border:1px solid var(--sline);color:var(--sink);border-radius:4px;padding:8px;font:inherit;font-size:13px;resize:vertical}
 #sndBtn{font-size:15px;line-height:1;padding-left:9px;padding-right:9px}#sndBtn.off{opacity:.55}
+
+.repay-call{margin:12px 0;padding:16px 18px;border-radius:12px;border:2px solid #f5c542;background:linear-gradient(135deg,rgba(245,197,66,.18),rgba(60,180,110,.14));text-align:center;display:grid;gap:8px;box-shadow:0 0 0 4px rgba(245,197,66,.08)}
+.repay-call[hidden]{display:none}
+.repay-call .rc-top{font-size:14px;font-weight:700;color:#f5c542;letter-spacing:.02em}
+.repay-call .rc-main{font-size:clamp(22px,4.4vw,34px);font-weight:900;line-height:1.25;color:#fff}
+.repay-call .rc-main em{font-style:normal;color:#7ef0a6}
+.repay-call .rc-sub{font-size:13px;opacity:.85}
+.repay-call .rc-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.broke .repay-call{margin:10px 0 4px}
+.bk-card+.repay-call{max-width:760px}
+@media (prefers-reduced-motion:no-preference){.repay-call{animation:rcPulse 2.4s ease-in-out infinite}@keyframes rcPulse{50%{box-shadow:0 0 0 8px rgba(245,197,66,.16)}}}
+.repay-call{word-break:keep-all}
+.broke .repay-call{padding:12px 10px;gap:6px}
+.broke .repay-call .rc-top{font-size:12px}
+.broke .repay-call .rc-main{font-size:20px}
+.broke .repay-call .rc-sub{font-size:12px}
+.broke .repay-call .btn{padding:6px 10px;font-size:13px}
