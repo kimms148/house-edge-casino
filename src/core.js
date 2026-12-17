@@ -184,6 +184,7 @@ function onServer(m){
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
     case 'daily':if(S.me)showDaily(m);break;
     case 'dun':if(S.me)showDun(m);break;
+    case 'rename':if(S.me){S.me.name=m.name;paintWho();toast('관리자가 이름을 '+m.name+'(으)로 바꿨습니다');}break;
     case 'dbinfo':DBINFO=m;paintDbInfo();break;
     case 'admack':toast(m.msg||(m.ok?'완료':'실패'));break;
     case 'loanerr':toast(m.msg);break;

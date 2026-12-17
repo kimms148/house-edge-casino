@@ -276,7 +276,7 @@ const PERM_GROUPS = {
   loan: { label: '대출 탕감 · 초기화 · 파산 처리', ops: ['forgive', 'loanreset', 'bkok', 'bkno'], def: false },
   notice: { label: '공지 보내기 (전체 · 개인)', ops: ['notice', 'noticedel'], def: false },
   settings: { label: '운영 설정 (포인트 · 배너 · 독촉 등)', ops: ['settings', 'stablereset'], def: false },
-  accounts: { label: '계정 관리 (비밀번호 초기화 · 삭제)', ops: ['pw', 'del', 'delall'], def: false },
+  accounts: { label: '계정 관리 (이름 · 비밀번호 · 삭제)', ops: ['rename', 'pw', 'del', 'delall'], def: false },
 };
 const ALWAYS_OK = ['userlog', 'userlogclose', 'pushsub', 'pushunsub', 'pushtest', 'adminpw'];
 function permsOf(aid) { if (adminRole(aid) === 'master') { const p = {}; for (const k in PERM_GROUPS) p[k] = true; return p; } const saved = (DB.meta.mgrPerm || {})[aid] || {}; const p = {}; for (const k in PERM_GROUPS) p[k] = k in saved ? !!saved[k] : PERM_GROUPS[k].def; return p; }
@@ -1107,6 +1107,14 @@ wss.on('connection', ws => {
           logEv(tu, m.op === 'add' ? 'give' : m.op === 'sub' ? 'take' : 'admin', m.op === 'add' ? '관리자 지급' : m.op === 'sub' ? '관리자 회수' : '관리자가 포인트 설정', tu.bal - before);
           adminPush(tu, { by: 'admin', delta: tu.bal - before }); store.saveUser(tu); scheduleUsers(); scheduleRank();
           return ack(true, `${tu.name}: ${before.toLocaleString()}P → ${tu.bal.toLocaleString()}P`);
+        }
+        if (m.op === 'rename') {
+          const nn = String(m.name || '').trim().replace(/\s+/g, ' ');
+          if (!/^[가-힣A-Za-z ]{2,12}$/.test(nn)) return ack(false, '이름은 한글 또는 영문 2~12자로 입력하세요.');
+          if (nn === tu.name) return ack(false, '지금 이름과 같습니다.');
+          const old = tu.name; tu.name = nn; logEv(tu, 'admin', '관리자가 이름 변경: ' + old + ' → ' + nn, 0); store.saveUser(tu);
+          for (const o of userConns(tu.sid)) send(o, { t: 'rename', name: nn });
+          scheduleUsers(); scheduleRank(); return ack(true, old + ' → ' + nn + ' 으로 이름을 바꿨습니다.');
         }
         if (m.op === 'pw') {
           const pw = String(m.pw || ''); if (pw.length < 4) return ack(false, '새 비밀번호는 4자 이상이어야 합니다.');

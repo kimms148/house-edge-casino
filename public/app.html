@@ -1080,7 +1080,8 @@ body.role-manager .master-only{display:none!important}
   <div class="tut-foot"><label><input type="checkbox" id="tutSkip">이 게임 설명 다시 보지 않기</label><button class="btn primary" type="button" id="tutClose">시작하기</button></div>
 </div></div>
 <div id="logModal" class="modal admin-scope" hidden style="border:0;border-radius:0;background:#000b"><div class="box" role="dialog" aria-modal="true" aria-labelledby="logT" style="max-width:860px;background:var(--steel);border-color:var(--sline)">
-  <div class="view-head" style="margin:0"><div><div class="eyebrow">STUDENT</div><h2 id="logT">학생 정보</h2></div><span class="abtns"><button class="abtn w" type="button" id="logNtBtn" data-perm="notice" style="padding:6px 14px">📢 공지 보내기</button><button class="abtn" type="button" id="logBig" style="padding:6px 14px">크게 보기</button><button class="abtn" type="button" id="logClose" style="padding:6px 14px">닫기</button></span></div>
+  <div class="view-head" style="margin:0"><div><div class="eyebrow">STUDENT</div><h2 id="logT">학생 정보</h2></div><span class="abtns"><button class="abtn" type="button" id="logRnBtn" data-perm="accounts" style="padding:6px 14px">✏️ 이름 바꾸기</button><button class="abtn w" type="button" id="logNtBtn" data-perm="notice" style="padding:6px 14px">📢 공지 보내기</button><button class="abtn" type="button" id="logBig" style="padding:6px 14px">크게 보기</button><button class="abtn" type="button" id="logClose" style="padding:6px 14px">닫기</button></span></div>
+  <div id="logRnBox" class="log-nt" hidden><div class="hint" style="color:var(--smute);margin-bottom:6px">학생의 <b>실명</b>을 바꿉니다 (한글·영문 2~12자). 랭킹 닉네임은 그대로 둡니다.</div><div style="display:flex;gap:6px"><input type="text" id="logRnName" maxlength="12" aria-label="새 이름" placeholder="새 이름" style="flex:1;background:var(--steel2);border:1px solid var(--sline);color:var(--sink);border-radius:4px;padding:8px;font:inherit"><button type="button" class="abtn" id="logRnCancel">취소</button><button type="button" class="abtn w" id="logRnSave">바꾸기</button></div></div>
   <div id="logNtBox" class="log-nt" hidden><div class="hint" style="color:var(--smute);margin-bottom:4px">이 학생에게만 보이는 <b>개인 공지</b>입니다. 학생 화면을 가리는 창으로 뜨고 [확인했습니다]를 눌러야 닫힙니다.</div><textarea id="logNtText" maxlength="500" rows="3" aria-label="개인 공지 내용" placeholder="이 학생에게 보낼 공지를 적으세요"></textarea><div class="abtns" style="justify-content:space-between;margin-top:6px"><span class="hint" id="logNtCount" style="color:var(--smute)">0 / 500</span><span class="abtns"><button type="button" class="abtn" id="logNtCancel">취소</button><button type="button" class="abtn w" id="logNtSend">보내기</button></span></div></div>
   <div class="akpis" id="logKpis" style="margin:0"></div>
   <div><div class="sub" style="color:var(--smute);font-size:12px;margin-bottom:4px">돈의 변동 (보유 포인트, 오래된 기록 → 지금)</div><canvas id="logChart" style="width:100%;height:200px;display:block;background:var(--steel2);border:1px solid var(--sline);border-radius:6px"></canvas></div>
@@ -1324,6 +1325,7 @@ function onServer(m){
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
     case 'daily':if(S.me)showDaily(m);break;
     case 'dun':if(S.me)showDun(m);break;
+    case 'rename':if(S.me){S.me.name=m.name;paintWho();toast('관리자가 이름을 '+m.name+'(으)로 바꿨습니다');}break;
     case 'dbinfo':DBINFO=m;paintDbInfo();break;
     case 'admack':toast(m.msg||(m.ok?'완료':'실패'));break;
     case 'loanerr':toast(m.msg);break;
@@ -3137,6 +3139,17 @@ $('#logNtSend').addEventListener('click',()=>{const v=$('#logNtText').value.trim
   const nm=(logData&&logData.name)||logSid;if(!confirm(nm+' 학생에게만 개인 공지를 보냅니다.\n\n'+v))return;
   if(svSend({t:'adm',op:'notice',text:v,to:logSid})){$('#logNtText').value='';$('#logNtCount').textContent='0 / 500';$('#logNtBox').hidden=true;}});
 new MutationObserver(()=>{if($('#logModal').hidden){$('#logNtBox').hidden=true;}}).observe($('#logModal'),{attributes:true,attributeFilter:['hidden']});
+
+/* ---------- 학생 콘솔에서 이름 바꾸기 ---------- */
+const curLogUser=()=>(USERS||[]).find(x=>x.sid===logSid);
+$('#logRnBtn').addEventListener('click',()=>{const bx=$('#logRnBox');bx.hidden=!bx.hidden;if(!bx.hidden){const u=curLogUser();$('#logRnName').value=u?u.name:'';setTimeout(()=>{$('#logRnName').focus();$('#logRnName').select();},30);}});
+$('#logRnCancel').addEventListener('click',()=>{$('#logRnBox').hidden=true;});
+const rnSave=()=>{const v=$('#logRnName').value.trim().replace(/\s+/g,' ');if(!/^[가-힣A-Za-z ]{2,12}$/.test(v)){toast('이름은 한글 또는 영문 2~12자로 입력하세요');return;}const u=curLogUser();if(u&&u.name===v){toast('지금 이름과 같습니다');return;}
+  if(!confirm((u?u.name:logSid)+' → '+v+'\n\n이 학생의 이름을 바꿀까요?'))return;if(svSend({t:'adm',op:'rename',sid:logSid,name:v}))$('#logRnBox').hidden=true;};
+$('#logRnSave').addEventListener('click',rnSave);$('#logRnName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rnSave();}});
+new MutationObserver(()=>{if($('#logModal').hidden)$('#logRnBox').hidden=true;}).observe($('#logModal'),{attributes:true,attributeFilter:['hidden']});
+// 이름이 바뀌면 열려 있는 학생 창 제목도 바꾼다
+const _renderAdminRn=renderAdmin;renderAdmin=function(){_renderAdminRn.apply(this,arguments);if(logSid&&!$('#logModal').hidden){const u=curLogUser();if(u)$('#logT').textContent=`${u.cls}반 ${u.num}번 ${u.name}${u.nick?' ('+u.nick+')':''}`;}};
 
 })();
 </script>

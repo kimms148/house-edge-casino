@@ -954,3 +954,14 @@ $('#logNtSend').addEventListener('click',()=>{const v=$('#logNtText').value.trim
   const nm=(logData&&logData.name)||logSid;if(!confirm(nm+' 학생에게만 개인 공지를 보냅니다.\n\n'+v))return;
   if(svSend({t:'adm',op:'notice',text:v,to:logSid})){$('#logNtText').value='';$('#logNtCount').textContent='0 / 500';$('#logNtBox').hidden=true;}});
 new MutationObserver(()=>{if($('#logModal').hidden){$('#logNtBox').hidden=true;}}).observe($('#logModal'),{attributes:true,attributeFilter:['hidden']});
+
+/* ---------- 학생 콘솔에서 이름 바꾸기 ---------- */
+const curLogUser=()=>(USERS||[]).find(x=>x.sid===logSid);
+$('#logRnBtn').addEventListener('click',()=>{const bx=$('#logRnBox');bx.hidden=!bx.hidden;if(!bx.hidden){const u=curLogUser();$('#logRnName').value=u?u.name:'';setTimeout(()=>{$('#logRnName').focus();$('#logRnName').select();},30);}});
+$('#logRnCancel').addEventListener('click',()=>{$('#logRnBox').hidden=true;});
+const rnSave=()=>{const v=$('#logRnName').value.trim().replace(/\s+/g,' ');if(!/^[가-힣A-Za-z ]{2,12}$/.test(v)){toast('이름은 한글 또는 영문 2~12자로 입력하세요');return;}const u=curLogUser();if(u&&u.name===v){toast('지금 이름과 같습니다');return;}
+  if(!confirm((u?u.name:logSid)+' → '+v+'\n\n이 학생의 이름을 바꿀까요?'))return;if(svSend({t:'adm',op:'rename',sid:logSid,name:v}))$('#logRnBox').hidden=true;};
+$('#logRnSave').addEventListener('click',rnSave);$('#logRnName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rnSave();}});
+new MutationObserver(()=>{if($('#logModal').hidden)$('#logRnBox').hidden=true;}).observe($('#logModal'),{attributes:true,attributeFilter:['hidden']});
+// 이름이 바뀌면 열려 있는 학생 창 제목도 바꾼다
+const _renderAdminRn=renderAdmin;renderAdmin=function(){_renderAdminRn.apply(this,arguments);if(logSid&&!$('#logModal').hidden){const u=curLogUser();if(u)$('#logT').textContent=`${u.cls}반 ${u.num}번 ${u.name}${u.nick?' ('+u.nick+')':''}`;}};
