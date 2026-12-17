@@ -965,3 +965,33 @@ $('#logRnSave').addEventListener('click',rnSave);$('#logRnName').addEventListene
 new MutationObserver(()=>{if($('#logModal').hidden)$('#logRnBox').hidden=true;}).observe($('#logModal'),{attributes:true,attributeFilter:['hidden']});
 // 이름이 바뀌면 열려 있는 학생 창 제목도 바꾼다
 const _renderAdminRn=renderAdmin;renderAdmin=function(){_renderAdminRn.apply(this,arguments);if(logSid&&!$('#logModal').hidden){const u=curLogUser();if(u)$('#logT').textContent=`${u.cls}반 ${u.num}번 ${u.name}${u.nick?' ('+u.nick+')':''}`;}};
+
+/* ---------- 효과음: 이기면 밝고 신나게, 지면 작고 짧게 (Web Audio로 직접 만든다) ---------- */
+const SFX={ac:null,on:LS.get('he.snd','1')!=='0'};
+function sfxCtx(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!SFX.ac)SFX.ac=new C();if(SFX.ac.state==='suspended')SFX.ac.resume();return SFX.ac;}catch(e){return null;}}
+function tone(ac,out,f,t,dur,type,vol,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+0.02);}
+function sfxBus(ac,vol){const g=ac.createGain();g.gain.value=vol;const c=ac.createDynamicsCompressor();g.connect(c);c.connect(ac.destination);return g;}
+function sfxWin(big){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;const t=ac.currentTime+0.02,out=sfxBus(ac,big?0.55:0.45);
+  // 밝은 상승 아르페지오 (도-미-솔-도)
+  const up=[523.25,659.25,783.99,1046.5];up.forEach((f,i)=>{tone(ac,out,f,t+i*0.075,0.32,'triangle',0.32);tone(ac,out,f*2,t+i*0.075,0.22,'sine',0.08);});
+  // 마지막 화음을 길게
+  [1046.5,1318.5,1568].forEach(f=>tone(ac,out,f,t+0.3,big?0.9:0.6,'triangle',0.16));
+  // 코인 반짝임
+  for(let i=0;i<(big?14:7);i++){const st=t+0.32+i*0.055+Math.random()*0.03;tone(ac,out,2093+Math.random()*1600,st,0.12,'sine',0.07);}
+  if(big){// 큰 당첨: 팡파르 한 번 더, 한 옥타브 위로
+    const t2=t+0.75;[783.99,1046.5,1318.5,1568,2093].forEach((f,i)=>tone(ac,out,f,t2+i*0.06,0.45,'square',0.06));
+    [1046.5,1318.5,1568,2093].forEach(f=>tone(ac,out,f,t2+0.32,1.1,'triangle',0.13));}}
+function sfxLose(){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;const t=ac.currentTime+0.02,out=sfxBus(ac,0.22);
+  // 작고 짧게 내려가는 두 음
+  tone(ac,out,392,t,0.16,'sine',0.22);tone(ac,out,294,t+0.13,0.28,'sine',0.18,262);}
+function sfxPush(){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;const t=ac.currentTime+0.02,out=sfxBus(ac,0.2);tone(ac,out,660,t,0.12,'sine',0.18);}
+function sfxBet(){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;const t=ac.currentTime+0.01,out=sfxBus(ac,0.18);tone(ac,out,1400,t,0.05,'square',0.06);tone(ac,out,2100,t+0.03,0.06,'sine',0.08);}
+function paintSnd(){$('#sndIc').textContent=SFX.on?'🔊':'🔇';$('#sndBtn').setAttribute('aria-label',SFX.on?'효과음 끄기':'효과음 켜기');$('#sndBtn').classList.toggle('off',!SFX.on);}
+$('#sndBtn').addEventListener('click',()=>{SFX.on=!SFX.on;LS.set('he.snd',SFX.on?'1':'0');paintSnd();if(SFX.on){sfxCtx();sfxPush();}toast(SFX.on?'효과음을 켰습니다':'효과음을 껐습니다');});
+paintSnd();
+// 결과가 나올 때 소리
+const _showResultSfx=showResult;showResult=function(bet,pay,text){_showResultSfx.apply(this,arguments);const net=pay-bet;
+  if(net>0)sfxWin(pay>=bet*3||net>=20000);else if(net<0)sfxLose();else sfxPush();};
+// 베팅할 때 작은 칩 소리 (첫 클릭에서 오디오도 깨운다)
+$('#playBtn').addEventListener('click',()=>{if(!busy&&cur&&S.me)sfxBet();},true);

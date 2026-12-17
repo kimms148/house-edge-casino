@@ -785,16 +785,17 @@ wss.on('connection', ws => {
         if (!u) return;
         const bet = Math.floor(+m.bet), g = String(m.g);
         if (!GAMES.includes(g) || !(bet >= 1)) return send(c, { t: 'betno', msg: '베팅 금액을 확인하세요.' });
-        // 끝나지 않은 채 남은 판 정리: 같은 창이 새 판을 걸거나(결과 전송이 유실됨), 그 창이 이미 닫혔거나, 10분이 지났으면
-        if (u.pending && (u.pending.conn === c.id || ![...conns].some(o => o.id === u.pending.conn) || Date.now() - u.pending.t > 600000)) abandonRound(u);
-        if (u.pending) return send(c, { t: 'betno', msg: '다른 창에서 진행 중인 판이 있습니다.' });
+        // 끝나지 않은 판이 남아 있으면 새로 거는 창이 이긴다: 남은 판은 정리하고(미리 정해진 결과가 있으면 그대로, 없으면 베팅 반환)
+        // 그 판을 연 다른 창에는 판이 취소됐다고 알린다. (다른 탭 · 백그라운드 앱에서 멈춘 판 때문에 막히지 않게)
+        if (u.pending) { const old = u.pending.conn; abandonRound(u); if (old !== c.id) for (const o of conns) if (o.id === old) send(o, { t: 'roundvoid' }); }
         if (chatOf(u.sid) && chatOf(u.sid).open) return send(c, { t: 'betno', msg: '관리자와 대화 중에는 게임을 할 수 없습니다.' });
         const pz = (DB.meta.cfg && DB.meta.cfg.paused) || {};
         if (!u.practice && (pz.all || (pz.games && pz.games[g]))) return send(c, { t: 'betno', msg: pz.all ? '지금은 관리자가 모든 게임을 멈춰 두었습니다.' : '지금은 관리자가 이 게임을 멈춰 두었습니다.' });
         if (loanExpired(u)) return send(c, { t: 'betno', msg: '대출 사용 기간(6시간)이 끝났습니다. 대출 탭에서 갚아야 게임을 할 수 있습니다.', loan: true });
         if (bet > u.bal) return send(c, { t: 'betno', msg: '보유 포인트가 부족합니다.', bal: u.bal });
-        u.bal -= bet; u.pending = { g, bet, conn: c.id, t: Date.now() };
-        store.saveUser(u); send(c, { t: 'betok', bal: u.bal }); for (const o of userConns(u.sid)) if (o !== c) send(o, { t: 'bal', bal: u.bal, stats: u.stats });
+        const rid = crypto.randomBytes(5).toString('hex');
+        u.bal -= bet; u.pending = { g, bet, conn: c.id, t: Date.now(), rid };
+        store.saveUser(u); send(c, { t: 'betok', bal: u.bal, rid }); for (const o of userConns(u.sid)) if (o !== c) send(o, { t: 'bal', bal: u.bal, stats: u.stats });
         scheduleUsers();
         break;
       }
@@ -807,11 +808,12 @@ wss.on('connection', ws => {
         break;
       }
       case 'betcancel': {
-        if (u && u.pending && u.pending.conn === c.id && !u.pending.commit) abandonRound(u);
+        if (u && u.pending && u.pending.conn === c.id && !u.pending.commit && (!m.rid || m.rid === u.pending.rid)) abandonRound(u);
         break;
       }
       case 'settle': {
         if (!u || !u.pending) return;
+        if (m.rid && u.pending.rid && m.rid !== u.pending.rid) return; // 이미 정리된 예전 판의 결과는 무시
         const { g, bet } = u.pending;
         let pay = Math.max(0, Math.floor(+m.pay || 0));
         pay = Math.min(pay, Math.floor(bet * MAX_MULT[g]));
@@ -820,7 +822,7 @@ wss.on('connection', ws => {
       }
       // 결과가 시작할 때 정해지는 게임은 결과를 미리 맡겨 둔다. 판 도중에 나가면 이 결과대로 정산한다.
       case 'commit': {
-        if (!u || !u.pending || u.pending.conn !== c.id) return;
+        if (!u || !u.pending || u.pending.conn !== c.id || (m.rid && m.rid !== u.pending.rid)) return;
         const { g, bet } = u.pending;
         u.pending.commit = { pay: Math.min(Math.max(0, Math.floor(+m.pay || 0)), Math.floor(bet * MAX_MULT[g])), manip: !!m.manip, d: +m.d || 0, winner: Number.isInteger(m.winner) ? m.winner : undefined };
         break;

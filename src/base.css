@@ -585,3 +585,4 @@ body.role-manager .master-only{display:none!important}
 .perm-row input{width:18px;height:18px;accent-color:#c9a560;cursor:pointer}
 .log-nt{border:1px solid #c9a560;border-radius:8px;padding:10px;background:rgba(201,165,96,.08)}
 .log-nt textarea{width:100%;background:var(--steel2);border:1px solid var(--sline);color:var(--sink);border-radius:4px;padding:8px;font:inherit;font-size:13px;resize:vertical}
+#sndBtn{font-size:15px;line-height:1;padding-left:9px;padding-right:9px}#sndBtn.off{opacity:.55}

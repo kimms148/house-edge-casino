@@ -589,6 +589,7 @@ body.role-manager .master-only{display:none!important}
 .perm-row input{width:18px;height:18px;accent-color:#c9a560;cursor:pointer}
 .log-nt{border:1px solid #c9a560;border-radius:8px;padding:10px;background:rgba(201,165,96,.08)}
 .log-nt textarea{width:100%;background:var(--steel2);border:1px solid var(--sline);color:var(--sink);border-radius:4px;padding:8px;font:inherit;font-size:13px;resize:vertical}
+#sndBtn{font-size:15px;line-height:1;padding-left:9px;padding-right:9px}#sndBtn.off{opacity:.55}
 
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
@@ -846,6 +847,7 @@ body.role-manager .master-only{display:none!important}
   <div class="wallet">
     <button id="installBtn" class="install" type="button" hidden><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>앱 설치</button>
     <button id="noticeBtn" class="install" type="button" data-role="player" aria-label="공지 보기" title="공지 보기" style="position:relative"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3 10v4h3l7 5V5L6 10H3z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="badge" id="noticeCnt" hidden>0</span></button>
+    <button id="sndBtn" class="install" type="button" data-role="player" aria-label="효과음 끄기" title="효과음 켜기/끄기"><span id="sndIc" aria-hidden="true">🔊</span></button>
     <div class="bal" id="bal" data-role="player"><span class="chip"></span><span class="num" id="balNum">0P</span><span class="debt-tag" id="debtTag" hidden></span></div>
     <div class="who"><span id="whoText"></span><button class="btn" id="logoutBtn" type="button">로그아웃</button></div>
   </div>
@@ -1222,7 +1224,7 @@ function resolve(g,bet,gen,payOf){
   return{o,pay,fairPay,manip,b};
 }
 // tell the server the result as soon as it is fixed, so leaving mid-round settles this result instead of losing the bet
-function commitRound(pay,manip,fairPay,winner){pay=Math.max(0,Math.floor(pay||0));svSend({t:'commit',pay,manip:!!manip,d:manip?pay-Math.floor(fairPay||0):0,winner:Number.isInteger(winner)?winner:undefined});}
+function commitRound(pay,manip,fairPay,winner){pay=Math.max(0,Math.floor(pay||0));if(!S.rid)return;svSend({t:'commit',rid:S.rid,pay,manip:!!manip,d:manip?pay-Math.floor(fairPay||0):0,winner:Number.isInteger(winner)?winner:undefined});}
 const isPaused=g=>{if(S.me&&S.me.practice)return false;const p=CFG.paused||{};return !!(p.all||(p.games&&p.games[g]));};
 function applyCfg(d){
   if(!d||typeof d!=='object')return;
@@ -1295,7 +1297,8 @@ function onServer(m){
     case 'notices':if(S.admin){NOTICES=m.list||[];renderNotices();}break;
     case 'autherr':{const el=m.where==='signup'?$('#suErr'):$('#liErr');el.textContent=m.msg;break;}
     case 'kicked':toast('계정이 삭제되었습니다');doLogout(true);break;
-    case 'betok':case 'betno':if(SV.wait){SV.wait.res(m);SV.wait=null;}else if(m.t==='betok')svSend({t:'betcancel'});break;
+    case 'betok':case 'betno':if(SV.wait){SV.wait.res(m);SV.wait=null;}else if(m.t==='betok')svSend({t:'betcancel',rid:m.rid});break;
+    case 'roundvoid':if(busy){S.rid=null;toast('다른 창에서 새 판을 시작해서 이 창의 판은 취소되었습니다 (베팅은 돌려받았습니다)');}break;
     case 'betaddok':case 'betaddno':if(SV.waitAdd){SV.waitAdd(m);SV.waitAdd=null;}if(m.t==='betaddok'){S.bal=m.bal;shownBal=S.bal;$('#balNum').textContent=fmt(S.bal);}else toast(m.msg);break;
     case 'bal':
       if(!S.me)break;
@@ -1522,14 +1525,14 @@ async function play(){
   busy=true;setPlayBtn();
   const ack=await betRequest(cur.id,bet);
   if(ack.t!=='betok'){busy=false;setPlayBtn();toast(ack.msg||'베팅할 수 없습니다');if(ack.bal!=null){S.bal=ack.bal;updateBal();}return;}
-  playing=true;S.bal=ack.bal;shownBal=S.bal+bet;updateBal();
+  S.rid=ack.rid||'';playing=true;S.bal=ack.bal;shownBal=S.bal+bet;updateBal();
   const pick=list.length?list[choice].label:'';
   curBetInfo={bet,pick};liveText='';pushPresence();
   $('#result').textContent='';$('#result').className='result';
   let r;
   try{r=await cur.play(bet,choice);}catch(e){console.error(e);r={pay:bet,manip:false,fairPay:bet,text:'오류로 원금 반환'};}
   const pay=Math.max(0,Math.floor(r.pay||0));
-  svSettle({t:'settle',pay,manip:!!r.manip,d:r.manip?pay-Math.floor(r.fairPay||0):0,winner:Number.isInteger(r.winner)?r.winner:undefined});
+  if(S.rid!==null)svSettle({t:'settle',rid:S.rid,pay,manip:!!r.manip,d:r.manip?pay-Math.floor(r.fairPay||0):0,winner:Number.isInteger(r.winner)?r.winner:undefined});
   showResult(r.bet||bet,pay,r.text);
   busy=false;playing=false;curBetInfo=null;liveText='';setPlayBtn();
   updateBal();pushPresence(); // the server answers with the new balance
@@ -3150,6 +3153,36 @@ $('#logRnSave').addEventListener('click',rnSave);$('#logRnName').addEventListene
 new MutationObserver(()=>{if($('#logModal').hidden)$('#logRnBox').hidden=true;}).observe($('#logModal'),{attributes:true,attributeFilter:['hidden']});
 // 이름이 바뀌면 열려 있는 학생 창 제목도 바꾼다
 const _renderAdminRn=renderAdmin;renderAdmin=function(){_renderAdminRn.apply(this,arguments);if(logSid&&!$('#logModal').hidden){const u=curLogUser();if(u)$('#logT').textContent=`${u.cls}반 ${u.num}번 ${u.name}${u.nick?' ('+u.nick+')':''}`;}};
+
+/* ---------- 효과음: 이기면 밝고 신나게, 지면 작고 짧게 (Web Audio로 직접 만든다) ---------- */
+const SFX={ac:null,on:LS.get('he.snd','1')!=='0'};
+function sfxCtx(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!SFX.ac)SFX.ac=new C();if(SFX.ac.state==='suspended')SFX.ac.resume();return SFX.ac;}catch(e){return null;}}
+function tone(ac,out,f,t,dur,type,vol,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+0.02);}
+function sfxBus(ac,vol){const g=ac.createGain();g.gain.value=vol;const c=ac.createDynamicsCompressor();g.connect(c);c.connect(ac.destination);return g;}
+function sfxWin(big){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;const t=ac.currentTime+0.02,out=sfxBus(ac,big?0.55:0.45);
+  // 밝은 상승 아르페지오 (도-미-솔-도)
+  const up=[523.25,659.25,783.99,1046.5];up.forEach((f,i)=>{tone(ac,out,f,t+i*0.075,0.32,'triangle',0.32);tone(ac,out,f*2,t+i*0.075,0.22,'sine',0.08);});
+  // 마지막 화음을 길게
+  [1046.5,1318.5,1568].forEach(f=>tone(ac,out,f,t+0.3,big?0.9:0.6,'triangle',0.16));
+  // 코인 반짝임
+  for(let i=0;i<(big?14:7);i++){const st=t+0.32+i*0.055+Math.random()*0.03;tone(ac,out,2093+Math.random()*1600,st,0.12,'sine',0.07);}
+  if(big){// 큰 당첨: 팡파르 한 번 더, 한 옥타브 위로
+    const t2=t+0.75;[783.99,1046.5,1318.5,1568,2093].forEach((f,i)=>tone(ac,out,f,t2+i*0.06,0.45,'square',0.06));
+    [1046.5,1318.5,1568,2093].forEach(f=>tone(ac,out,f,t2+0.32,1.1,'triangle',0.13));}}
+function sfxLose(){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;const t=ac.currentTime+0.02,out=sfxBus(ac,0.22);
+  // 작고 짧게 내려가는 두 음
+  tone(ac,out,392,t,0.16,'sine',0.22);tone(ac,out,294,t+0.13,0.28,'sine',0.18,262);}
+function sfxPush(){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;const t=ac.currentTime+0.02,out=sfxBus(ac,0.2);tone(ac,out,660,t,0.12,'sine',0.18);}
+function sfxBet(){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;const t=ac.currentTime+0.01,out=sfxBus(ac,0.18);tone(ac,out,1400,t,0.05,'square',0.06);tone(ac,out,2100,t+0.03,0.06,'sine',0.08);}
+function paintSnd(){$('#sndIc').textContent=SFX.on?'🔊':'🔇';$('#sndBtn').setAttribute('aria-label',SFX.on?'효과음 끄기':'효과음 켜기');$('#sndBtn').classList.toggle('off',!SFX.on);}
+$('#sndBtn').addEventListener('click',()=>{SFX.on=!SFX.on;LS.set('he.snd',SFX.on?'1':'0');paintSnd();if(SFX.on){sfxCtx();sfxPush();}toast(SFX.on?'효과음을 켰습니다':'효과음을 껐습니다');});
+paintSnd();
+// 결과가 나올 때 소리
+const _showResultSfx=showResult;showResult=function(bet,pay,text){_showResultSfx.apply(this,arguments);const net=pay-bet;
+  if(net>0)sfxWin(pay>=bet*3||net>=20000);else if(net<0)sfxLose();else sfxPush();};
+// 베팅할 때 작은 칩 소리 (첫 클릭에서 오디오도 깨운다)
+$('#playBtn').addEventListener('click',()=>{if(!busy&&cur&&S.me)sfxBet();},true);
 
 })();
 </script>

@@ -81,7 +81,7 @@ function resolve(g,bet,gen,payOf){
   return{o,pay,fairPay,manip,b};
 }
 // tell the server the result as soon as it is fixed, so leaving mid-round settles this result instead of losing the bet
-function commitRound(pay,manip,fairPay,winner){pay=Math.max(0,Math.floor(pay||0));svSend({t:'commit',pay,manip:!!manip,d:manip?pay-Math.floor(fairPay||0):0,winner:Number.isInteger(winner)?winner:undefined});}
+function commitRound(pay,manip,fairPay,winner){pay=Math.max(0,Math.floor(pay||0));if(!S.rid)return;svSend({t:'commit',rid:S.rid,pay,manip:!!manip,d:manip?pay-Math.floor(fairPay||0):0,winner:Number.isInteger(winner)?winner:undefined});}
 const isPaused=g=>{if(S.me&&S.me.practice)return false;const p=CFG.paused||{};return !!(p.all||(p.games&&p.games[g]));};
 function applyCfg(d){
   if(!d||typeof d!=='object')return;
@@ -154,7 +154,8 @@ function onServer(m){
     case 'notices':if(S.admin){NOTICES=m.list||[];renderNotices();}break;
     case 'autherr':{const el=m.where==='signup'?$('#suErr'):$('#liErr');el.textContent=m.msg;break;}
     case 'kicked':toast('계정이 삭제되었습니다');doLogout(true);break;
-    case 'betok':case 'betno':if(SV.wait){SV.wait.res(m);SV.wait=null;}else if(m.t==='betok')svSend({t:'betcancel'});break;
+    case 'betok':case 'betno':if(SV.wait){SV.wait.res(m);SV.wait=null;}else if(m.t==='betok')svSend({t:'betcancel',rid:m.rid});break;
+    case 'roundvoid':if(busy){S.rid=null;toast('다른 창에서 새 판을 시작해서 이 창의 판은 취소되었습니다 (베팅은 돌려받았습니다)');}break;
     case 'betaddok':case 'betaddno':if(SV.waitAdd){SV.waitAdd(m);SV.waitAdd=null;}if(m.t==='betaddok'){S.bal=m.bal;shownBal=S.bal;$('#balNum').textContent=fmt(S.bal);}else toast(m.msg);break;
     case 'bal':
       if(!S.me)break;
@@ -381,14 +382,14 @@ async function play(){
   busy=true;setPlayBtn();
   const ack=await betRequest(cur.id,bet);
   if(ack.t!=='betok'){busy=false;setPlayBtn();toast(ack.msg||'베팅할 수 없습니다');if(ack.bal!=null){S.bal=ack.bal;updateBal();}return;}
-  playing=true;S.bal=ack.bal;shownBal=S.bal+bet;updateBal();
+  S.rid=ack.rid||'';playing=true;S.bal=ack.bal;shownBal=S.bal+bet;updateBal();
   const pick=list.length?list[choice].label:'';
   curBetInfo={bet,pick};liveText='';pushPresence();
   $('#result').textContent='';$('#result').className='result';
   let r;
   try{r=await cur.play(bet,choice);}catch(e){console.error(e);r={pay:bet,manip:false,fairPay:bet,text:'오류로 원금 반환'};}
   const pay=Math.max(0,Math.floor(r.pay||0));
-  svSettle({t:'settle',pay,manip:!!r.manip,d:r.manip?pay-Math.floor(r.fairPay||0):0,winner:Number.isInteger(r.winner)?r.winner:undefined});
+  if(S.rid!==null)svSettle({t:'settle',rid:S.rid,pay,manip:!!r.manip,d:r.manip?pay-Math.floor(r.fairPay||0):0,winner:Number.isInteger(r.winner)?r.winner:undefined});
   showResult(r.bet||bet,pay,r.text);
   busy=false;playing=false;curBetInfo=null;liveText='';setPlayBtn();
   updateBal();pushPresence(); // the server answers with the new balance
