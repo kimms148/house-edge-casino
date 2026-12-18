@@ -635,6 +635,15 @@ body.role-manager .master-only{display:none!important}
 #gate .seg[hidden]{display:none}
 .perm-tabs .mgr-nm{justify-self:start;width:max-content}.gate-reset[hidden]{display:none}
 
+.xfer-btn{border-color:#c9a560;color:#f0d28a}
+.xfer-warn{display:grid;gap:4px;margin:8px 0 12px;padding:10px 12px;border:2px solid #d33;border-radius:8px;background:rgba(210,40,40,.12)}
+.xfer-warn>b{color:#ff7a7a;font-size:16px}.xfer-warn span{font-size:13px}
+.xfer-calc{display:grid;gap:4px;font-size:14px}.xfer-calc:empty{display:none}
+.xfer-calc div{display:flex;justify-content:space-between;padding:4px 8px;border-radius:5px;background:rgba(255,255,255,.04)}
+.xfer-calc .fee b{color:#ff7a7a}.xfer-calc .got{background:rgba(126,240,166,.1)}.xfer-calc .got b{color:#7ef0a6;font-size:16px}
+.xfer-calc .bad{color:#ff7a7a;background:none}
+#xfWho.ok{color:#7ef0a6}#xfWho.bad{color:#ff7a7a}
+
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
 .coin{width:170px;height:170px;position:relative;transform-style:preserve-3d;transition:transform 1.8s cubic-bezier(.2,.8,.25,1)}
@@ -911,7 +920,7 @@ body.role-manager .master-only{display:none!important}
 
 <main>
   <section class="view" id="v-lobby" hidden>
-    <div class="lobby-head"><h1>오늘의 테이블</h1><div class="lobby-acts"><button type="button" class="btn invite-btn" id="inviteBtn">친구 초대하기</button><button type="button" class="btn" id="nickBtn">닉네임 변경</button></div></div>
+    <div class="lobby-head"><h1>오늘의 테이블</h1><div class="lobby-acts"><button type="button" class="btn invite-btn" id="inviteBtn">친구 초대하기</button><button type="button" class="btn xfer-btn" id="xferBtn">💸 송금하기</button><button type="button" class="btn" id="nickBtn">닉네임 변경</button></div></div>
     <div class="repay-call" id="repayLobby" data-repay hidden></div>
     <button type="button" class="ad-slot" id="lobbyAd" hidden aria-label="대출소 광고"></button>
     <button type="button" class="pvp-card" id="pvpBtn"><span class="pvp-ic" aria-hidden="true">🐎🐌</span><span><b>함께 경주</b><small>학생끼리 판돈을 걸고 달립니다. 이긴 한 명이 판돈을 모두 가져갑니다.</small></span><span class="pvp-n" id="pvpN"></span></button>
@@ -1210,6 +1219,17 @@ body.role-manager .master-only{display:none!important}
   <p class="hint" id="invCount"></p>
   <div><button class="btn" type="button" id="invClose">닫기</button></div>
 </div></div>
+<div id="xferModal" class="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="xferT" style="max-width:440px">
+  <div class="eyebrow">TRANSFER</div><h2 id="xferT" style="font-size:20px">💸 친구에게 송금</h2>
+  <div class="xfer-warn"><b>수수료 90%</b><span>보낸 돈의 <b>90%는 수수료로 사라지고</b>, 받는 사람은 <b>10%만</b> 받습니다. 되돌릴 수 없습니다.</span></div>
+  <form id="xferForm" class="field" style="gap:10px" novalidate>
+    <div class="field"><label for="xfTo">받는 사람 학번</label><input type="text" id="xfTo" inputmode="numeric" maxlength="5" placeholder="예: 20319" autocomplete="off"><div class="note" id="xfWho"></div></div>
+    <div class="field"><label for="xfAmt">보낼 금액</label><input type="number" id="xfAmt" min="100" step="100" placeholder="최소 100P"></div>
+    <div class="xfer-calc" id="xfCalc"></div>
+    <div class="form-err" id="xfErr"></div>
+    <div style="display:flex;gap:8px"><button class="btn primary" type="submit" id="xfSend">보내기</button><button class="btn" type="button" id="xfClose">닫기</button></div>
+  </form>
+</div></div>
 <div id="nickModal" class="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="nickT" style="max-width:420px">
   <div class="eyebrow">NICKNAME</div><h2 id="nickT" style="font-size:20px">닉네임 변경</h2>
   <p class="hint">랭킹과 화면 위쪽에 보이는 이름입니다. 한글·영문·숫자 2~10자. <b id="nickCostTxt">닉네임을 바꾸는 데 500,000P가 듭니다.</b> 비워서 저장하면 무료로 실명으로 돌아갑니다. 관리자에게는 실명이 항상 함께 보입니다.</p>
@@ -1373,6 +1393,10 @@ function onServer(m){
     case 'signupwait':$('#signupForm').reset();$('#suSidNote').textContent='';try{sessionStorage.removeItem('he.inv');}catch(e){}setSeg(false);gateNote(m.msg);break;
     case 'approved':gateNote('관리자가 가입을 승인했습니다. 이제 로그인하세요.');if(!$('#liId').value)$('#liId').value=m.sid||'';toast('가입이 승인되었습니다');break;
     case 'nickok':if(S.me){S.me.nick=m.nick;paintWho();$('#nickModal').hidden=true;toast(m.nick?'닉네임을 '+m.nick+'(으)로 바꿨습니다'+(m.cost?' (−'+fmt(m.cost)+')':''):'닉네임을 지웠습니다. 실명이 보입니다');}break;
+    case 'xferchk':if(m.to===$('#xfTo').value.trim()){XF.ok=m.ok;$('#xfWho').textContent=m.ok?'받는 사람: '+m.who:m.msg;$('#xfWho').className='note'+(m.ok?' ok':' bad');xferCalc();}break;
+    case 'xfererr':$('#xfErr').textContent=m.msg;$('#xfSend').disabled=false;break;
+    case 'xferok':$('#xferModal').hidden=true;$('#xfSend').disabled=false;toast('💸 '+m.who+' 에게 '+fmt(m.amt)+' 보냈습니다. 수수료 '+fmt(m.fee)+' 떼고 '+fmt(m.got)+' 도착');break;
+    case 'xferin':adminNote?adminNote('💸 '+m.from+' 님이 '+fmt(m.amt)+'를 보냈습니다. 수수료 90%를 떼고 '+fmt(m.got)+'를 받았습니다.'):toast('💸 '+m.from+' 님에게서 '+fmt(m.got)+' 받음');if(typeof sfxCoins==='function')sfxCoins(8);break;
     case 'nickerr':$('#nickErr').textContent=m.msg;break;
     case 'invinfo':if(S.me)S.me.inviteReward=m.inviteReward;break;
     case 'reqnew':if(S.admin)reqAlert(m);break;
@@ -2689,7 +2713,7 @@ function renderLog(m){
   const when=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':');};
   $('#logCount').textContent=rows.length+'건 (게임 기록은 최근 300판까지)';
   $('#logBody').innerHTML=rows.length?rows.map(r=>r.ev
-    ?`<tr><td>${when(r.t)}</td><td><span class="tag" style="color:${r.ev.k==='give'||r.ev.k==='loan'?'#74c79a':r.ev.k==='take'||r.ev.k==='repay'?'#e08a80':'var(--sink)'}">${({give:'지급',take:'회수',loan:'대출',repay:'상환',admin:'관리'})[r.ev.k]||r.ev.k}</span> ${esc(r.ev.x)}</td><td class="n">–</td><td class="n">–</td><td class="n ${r.d>0?'pos':r.d<0?'neg':''}">${r.d?sfmt(r.d):'–'}</td><td class="n">${fmt(r.bal)}</td></tr>`
+    ?`<tr><td>${when(r.t)}</td><td><span class="tag" style="color:${r.ev.k==='give'||r.ev.k==='loan'||r.ev.k==='xferin'?'#74c79a':r.ev.k==='take'||r.ev.k==='repay'||r.ev.k==='xferout'?'#e08a80':'var(--sink)'}">${({give:'지급',take:'회수',loan:'대출',repay:'상환',admin:'관리',xferin:'송금 받음',xferout:'송금 보냄'})[r.ev.k]||r.ev.k}</span> ${esc(r.ev.x)}</td><td class="n">–</td><td class="n">–</td><td class="n ${r.d>0?'pos':r.d<0?'neg':''}">${r.d?sfmt(r.d):'–'}</td><td class="n">${fmt(r.bal)}</td></tr>`
     :`<tr><td>${when(r.t)}</td><td>${esc((META[r.game]||{}).name||r.game)}${r.m?' <span class="tag" style="color:#d9a66b;border-color:#6a5530">조작됨'+(r.md?' '+sfmt(r.md):'')+'</span>':''}</td><td class="n">${fmt(r.b)}</td><td class="n">${fmt(r.p)}</td><td class="n ${r.d>0?'pos':r.d<0?'neg':''}">${sfmt(r.d)}</td><td class="n">–</td></tr>`).join('')
     :'<tr><td colspan="6" class="empty-note">기록이 없습니다.</td></tr>';
 }
@@ -3339,6 +3363,21 @@ $('#mgrForm').addEventListener('submit',e=>{e.preventDefault();const sid=$('#mgS
   if(pw.length<4){er.textContent='비밀번호는 4자 이상으로 정하세요.';return;}
   if(pw!==pw2){er.textContent='비밀번호 확인이 일치하지 않습니다.';return;}
   if(!svSend({t:'mgrapply',sid,name,pw})){er.textContent='서버에 연결하는 중입니다. 잠시 후 다시 시도하세요.';}});
+
+/* ---------- 학생끼리 송금 (수수료 90%) ---------- */
+const XF={ok:false,t:0};
+function xferCalc(){const a=Math.floor(+$('#xfAmt').value)||0,el=$('#xfCalc');if(a<=0){el.innerHTML='';return;}
+  const got=Math.floor(a*0.1),fee=a-got;el.innerHTML='<div><span>보내는 돈</span><b>'+fmt(a)+'</b></div><div class="fee"><span>수수료 (90%)</span><b>−'+fmt(fee)+'</b></div><div class="got"><span>친구가 받는 돈</span><b>'+fmt(got)+'</b></div>'+(a>S.bal?'<div class="bad">보유 포인트('+fmt(S.bal)+')보다 많습니다</div>':'');}
+$('#xferBtn').onclick=()=>{if(!S.me)return;if(S.me.practice){toast('연습 계정은 송금할 수 없습니다');return;}XF.ok=false;$('#xfTo').value='';$('#xfAmt').value='';$('#xfWho').textContent='';$('#xfErr').textContent='';$('#xfCalc').innerHTML='';$('#xfSend').disabled=false;$('#xferModal').hidden=false;$('#xfTo').focus();};
+$('#xfClose').onclick=()=>{$('#xferModal').hidden=true;};
+$('#xferModal').addEventListener('click',e=>{if(e.target.id==='xferModal')$('#xferModal').hidden=true;});
+$('#xfTo').addEventListener('input',()=>{const v=$('#xfTo').value.replace(/\D/g,'');$('#xfTo').value=v;XF.ok=false;$('#xfWho').textContent='';if(v.length===5)svSend({t:'xferchk',to:v});});
+$('#xfAmt').addEventListener('input',xferCalc);
+$('#xferForm').addEventListener('submit',e=>{e.preventDefault();const to=$('#xfTo').value.trim(),a=Math.floor(+$('#xfAmt').value)||0,er=$('#xfErr');er.textContent='';
+  if(!XF.ok){er.textContent='받는 사람 학번을 확인하세요.';return;}if(a<100){er.textContent='최소 100P부터 보낼 수 있습니다.';return;}if(a>S.bal){er.textContent='보유 포인트가 모자랍니다.';return;}if(busy){er.textContent='판이 끝난 뒤에 보낼 수 있습니다.';return;}
+  const got=Math.floor(a*0.1);if(!confirm(fmt(a)+'를 보냅니다.\n수수료 90%('+fmt(a-got)+')가 사라지고 친구는 '+fmt(got)+'만 받습니다.\n되돌릴 수 없습니다. 보낼까요?'))return;
+  if(svSend({t:'xfer',to,amount:a}))$('#xfSend').disabled=true;else er.textContent='서버에 연결하는 중입니다.';});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#xferModal').hidden=true;});
 
 })();
 </script>

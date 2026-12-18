@@ -102,6 +102,7 @@ function parseSid(sid) {
   return { grade, cls, num };
 }
 // 가입 승인: 관리자가 승인하기 전에는 로그인할 수 없다. (이 기능 이전에 가입한 학생은 approved 값이 없고, 승인된 것으로 본다)
+const XFER_FEE = 90, XFER_MIN = 100; // 송금 수수료 %, 최소 송금액
 const isApproved = u => !!u && u.approved !== false;
 const approvedUsers = () => Object.values(DB.users).filter(isApproved);
 // 닉네임: 랭킹과 화면에 보이는 이름. 없으면 실명.
@@ -899,6 +900,35 @@ wss.on('connection', ws => {
         if (op === 'leave') { if (r.state === 'race') return err('경주가 시작되어 나갈 수 없습니다.'); roomLeave(u); break; }
         if (op === 'start') { if (r.host !== u.sid) return err('방장만 시작을 요청할 수 있습니다.'); if (r.state !== 'wait') break; if (r.players.length < 2) return err('두 명 이상 모여야 시작할 수 있습니다.'); voteStart(r, 'host'); break; }
         if (op === 'vote') { if (r.state !== 'vote') break; const v = r.vote; v.yes = v.yes.filter(x => x !== u.sid); v.no = v.no.filter(x => x !== u.sid); (m.yes ? v.yes : v.no).push(u.sid); pushRooms(); voteCheck(r); break; }
+        break;
+      }
+      // 학생끼리 송금: 보낸 돈의 90% 는 수수료로 사라지고, 받는 사람은 10% 만 받는다
+      case 'xferchk': {
+        if (!u) return; const to = String(m.to || '').trim(), tu = DB.users[to];
+        const ok = tu && isApproved(tu) && !tu.practice && to !== u.sid;
+        return send(c, { t: 'xferchk', to, ok: !!ok, who: ok ? tu.grade + '학년 ' + tu.cls + '반 ' + tu.num + '번 ' + disp(tu) : '', msg: to === u.sid ? '나에게는 보낼 수 없습니다.' : ok ? '' : '그 학번의 학생을 찾을 수 없습니다.' });
+      }
+      case 'xfer': {
+        if (!u) return; const err = msg => send(c, { t: 'xfererr', msg });
+        if (u.practice) return err('연습 계정은 송금할 수 없습니다.');
+        const to = String(m.to || '').trim(), tu = DB.users[to], amt = Math.floor(+m.amount);
+        if (to === u.sid) return err('나에게는 보낼 수 없습니다.');
+        if (!tu || !isApproved(tu) || tu.practice) return err('그 학번의 학생을 찾을 수 없습니다.');
+        if (!(amt >= XFER_MIN)) return err('최소 ' + XFER_MIN.toLocaleString() + 'P부터 보낼 수 있습니다.');
+        if (u.pending) return err('판이 끝난 뒤에 보낼 수 있습니다.');
+        if (amt > u.bal) return err('보유 포인트가 모자랍니다. (보유 ' + u.bal.toLocaleString() + 'P)');
+        if ((c.xfers = (c.xfers || []).filter(t => Date.now() - t < 60000)).length >= 10) return err('너무 자주 보냈습니다. 잠시 후 다시 시도하세요.');
+        c.xfers.push(Date.now());
+        const got = Math.floor(amt * (100 - XFER_FEE) / 100), fee = amt - got;
+        u.bal -= amt; tu.bal += got;
+        logEv(u, 'xferout', disp(tu) + ' (' + tu.sid + ') 에게 송금 ' + amt.toLocaleString() + 'P · 수수료 ' + fee.toLocaleString() + 'P', -amt);
+        logEv(tu, 'xferin', disp(u) + ' (' + u.sid + ') 이(가) 송금 · 수수료 떼고 ' + got.toLocaleString() + 'P 받음', got);
+        store.saveUser(u); store.saveUser(tu);
+        DB.meta.xferFee = (DB.meta.xferFee || 0) + fee; store.saveMeta('xferFee', DB.meta.xferFee);
+        pushBal(u.sid, {}); pushBal(tu.sid, {});
+        send(c, { t: 'xferok', to: tu.sid, who: disp(tu), amt, got, fee });
+        for (const o of userConns(tu.sid)) send(o, { t: 'xferin', from: disp(u), amt, got, fee });
+        scheduleUsers(); scheduleRank();
         break;
       }
       case 'nick': {

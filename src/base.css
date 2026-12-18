@@ -630,3 +630,12 @@ body.role-manager .master-only{display:none!important}
 .form-err.ok{color:#7ef0a6}
 #gate .seg[hidden]{display:none}
 .perm-tabs .mgr-nm{justify-self:start;width:max-content}.gate-reset[hidden]{display:none}
+
+.xfer-btn{border-color:#c9a560;color:#f0d28a}
+.xfer-warn{display:grid;gap:4px;margin:8px 0 12px;padding:10px 12px;border:2px solid #d33;border-radius:8px;background:rgba(210,40,40,.12)}
+.xfer-warn>b{color:#ff7a7a;font-size:16px}.xfer-warn span{font-size:13px}
+.xfer-calc{display:grid;gap:4px;font-size:14px}.xfer-calc:empty{display:none}
+.xfer-calc div{display:flex;justify-content:space-between;padding:4px 8px;border-radius:5px;background:rgba(255,255,255,.04)}
+.xfer-calc .fee b{color:#ff7a7a}.xfer-calc .got{background:rgba(126,240,166,.1)}.xfer-calc .got b{color:#7ef0a6;font-size:16px}
+.xfer-calc .bad{color:#ff7a7a;background:none}
+#xfWho.ok{color:#7ef0a6}#xfWho.bad{color:#ff7a7a}

@@ -410,7 +410,7 @@ function renderLog(m){
   const when=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':');};
   $('#logCount').textContent=rows.length+'건 (게임 기록은 최근 300판까지)';
   $('#logBody').innerHTML=rows.length?rows.map(r=>r.ev
-    ?`<tr><td>${when(r.t)}</td><td><span class="tag" style="color:${r.ev.k==='give'||r.ev.k==='loan'?'#74c79a':r.ev.k==='take'||r.ev.k==='repay'?'#e08a80':'var(--sink)'}">${({give:'지급',take:'회수',loan:'대출',repay:'상환',admin:'관리'})[r.ev.k]||r.ev.k}</span> ${esc(r.ev.x)}</td><td class="n">–</td><td class="n">–</td><td class="n ${r.d>0?'pos':r.d<0?'neg':''}">${r.d?sfmt(r.d):'–'}</td><td class="n">${fmt(r.bal)}</td></tr>`
+    ?`<tr><td>${when(r.t)}</td><td><span class="tag" style="color:${r.ev.k==='give'||r.ev.k==='loan'||r.ev.k==='xferin'?'#74c79a':r.ev.k==='take'||r.ev.k==='repay'||r.ev.k==='xferout'?'#e08a80':'var(--sink)'}">${({give:'지급',take:'회수',loan:'대출',repay:'상환',admin:'관리',xferin:'송금 받음',xferout:'송금 보냄'})[r.ev.k]||r.ev.k}</span> ${esc(r.ev.x)}</td><td class="n">–</td><td class="n">–</td><td class="n ${r.d>0?'pos':r.d<0?'neg':''}">${r.d?sfmt(r.d):'–'}</td><td class="n">${fmt(r.bal)}</td></tr>`
     :`<tr><td>${when(r.t)}</td><td>${esc((META[r.game]||{}).name||r.game)}${r.m?' <span class="tag" style="color:#d9a66b;border-color:#6a5530">조작됨'+(r.md?' '+sfmt(r.md):'')+'</span>':''}</td><td class="n">${fmt(r.b)}</td><td class="n">${fmt(r.p)}</td><td class="n ${r.d>0?'pos':r.d<0?'neg':''}">${sfmt(r.d)}</td><td class="n">–</td></tr>`).join('')
     :'<tr><td colspan="6" class="empty-note">기록이 없습니다.</td></tr>';
 }
@@ -1060,3 +1060,18 @@ $('#mgrForm').addEventListener('submit',e=>{e.preventDefault();const sid=$('#mgS
   if(pw.length<4){er.textContent='비밀번호는 4자 이상으로 정하세요.';return;}
   if(pw!==pw2){er.textContent='비밀번호 확인이 일치하지 않습니다.';return;}
   if(!svSend({t:'mgrapply',sid,name,pw})){er.textContent='서버에 연결하는 중입니다. 잠시 후 다시 시도하세요.';}});
+
+/* ---------- 학생끼리 송금 (수수료 90%) ---------- */
+const XF={ok:false,t:0};
+function xferCalc(){const a=Math.floor(+$('#xfAmt').value)||0,el=$('#xfCalc');if(a<=0){el.innerHTML='';return;}
+  const got=Math.floor(a*0.1),fee=a-got;el.innerHTML='<div><span>보내는 돈</span><b>'+fmt(a)+'</b></div><div class="fee"><span>수수료 (90%)</span><b>−'+fmt(fee)+'</b></div><div class="got"><span>친구가 받는 돈</span><b>'+fmt(got)+'</b></div>'+(a>S.bal?'<div class="bad">보유 포인트('+fmt(S.bal)+')보다 많습니다</div>':'');}
+$('#xferBtn').onclick=()=>{if(!S.me)return;if(S.me.practice){toast('연습 계정은 송금할 수 없습니다');return;}XF.ok=false;$('#xfTo').value='';$('#xfAmt').value='';$('#xfWho').textContent='';$('#xfErr').textContent='';$('#xfCalc').innerHTML='';$('#xfSend').disabled=false;$('#xferModal').hidden=false;$('#xfTo').focus();};
+$('#xfClose').onclick=()=>{$('#xferModal').hidden=true;};
+$('#xferModal').addEventListener('click',e=>{if(e.target.id==='xferModal')$('#xferModal').hidden=true;});
+$('#xfTo').addEventListener('input',()=>{const v=$('#xfTo').value.replace(/\D/g,'');$('#xfTo').value=v;XF.ok=false;$('#xfWho').textContent='';if(v.length===5)svSend({t:'xferchk',to:v});});
+$('#xfAmt').addEventListener('input',xferCalc);
+$('#xferForm').addEventListener('submit',e=>{e.preventDefault();const to=$('#xfTo').value.trim(),a=Math.floor(+$('#xfAmt').value)||0,er=$('#xfErr');er.textContent='';
+  if(!XF.ok){er.textContent='받는 사람 학번을 확인하세요.';return;}if(a<100){er.textContent='최소 100P부터 보낼 수 있습니다.';return;}if(a>S.bal){er.textContent='보유 포인트가 모자랍니다.';return;}if(busy){er.textContent='판이 끝난 뒤에 보낼 수 있습니다.';return;}
+  const got=Math.floor(a*0.1);if(!confirm(fmt(a)+'를 보냅니다.\n수수료 90%('+fmt(a-got)+')가 사라지고 친구는 '+fmt(got)+'만 받습니다.\n되돌릴 수 없습니다. 보낼까요?'))return;
+  if(svSend({t:'xfer',to,amount:a}))$('#xfSend').disabled=true;else er.textContent='서버에 연결하는 중입니다.';});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#xferModal').hidden=true;});

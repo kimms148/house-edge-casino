@@ -68,7 +68,7 @@
 
 <main>
   <section class="view" id="v-lobby" hidden>
-    <div class="lobby-head"><h1>오늘의 테이블</h1><div class="lobby-acts"><button type="button" class="btn invite-btn" id="inviteBtn">친구 초대하기</button><button type="button" class="btn" id="nickBtn">닉네임 변경</button></div></div>
+    <div class="lobby-head"><h1>오늘의 테이블</h1><div class="lobby-acts"><button type="button" class="btn invite-btn" id="inviteBtn">친구 초대하기</button><button type="button" class="btn xfer-btn" id="xferBtn">💸 송금하기</button><button type="button" class="btn" id="nickBtn">닉네임 변경</button></div></div>
     <div class="repay-call" id="repayLobby" data-repay hidden></div>
     <button type="button" class="ad-slot" id="lobbyAd" hidden aria-label="대출소 광고"></button>
     <button type="button" class="pvp-card" id="pvpBtn"><span class="pvp-ic" aria-hidden="true">🐎🐌</span><span><b>함께 경주</b><small>학생끼리 판돈을 걸고 달립니다. 이긴 한 명이 판돈을 모두 가져갑니다.</small></span><span class="pvp-n" id="pvpN"></span></button>
@@ -366,6 +366,17 @@
   <div class="inv-link"><input type="text" id="invLink" readonly aria-label="내 초대 링크"><button type="button" class="btn primary" id="invCopy">링크 복사</button></div>
   <p class="hint" id="invCount"></p>
   <div><button class="btn" type="button" id="invClose">닫기</button></div>
+</div></div>
+<div id="xferModal" class="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="xferT" style="max-width:440px">
+  <div class="eyebrow">TRANSFER</div><h2 id="xferT" style="font-size:20px">💸 친구에게 송금</h2>
+  <div class="xfer-warn"><b>수수료 90%</b><span>보낸 돈의 <b>90%는 수수료로 사라지고</b>, 받는 사람은 <b>10%만</b> 받습니다. 되돌릴 수 없습니다.</span></div>
+  <form id="xferForm" class="field" style="gap:10px" novalidate>
+    <div class="field"><label for="xfTo">받는 사람 학번</label><input type="text" id="xfTo" inputmode="numeric" maxlength="5" placeholder="예: 20319" autocomplete="off"><div class="note" id="xfWho"></div></div>
+    <div class="field"><label for="xfAmt">보낼 금액</label><input type="number" id="xfAmt" min="100" step="100" placeholder="최소 100P"></div>
+    <div class="xfer-calc" id="xfCalc"></div>
+    <div class="form-err" id="xfErr"></div>
+    <div style="display:flex;gap:8px"><button class="btn primary" type="submit" id="xfSend">보내기</button><button class="btn" type="button" id="xfClose">닫기</button></div>
+  </form>
 </div></div>
 <div id="nickModal" class="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="nickT" style="max-width:420px">
   <div class="eyebrow">NICKNAME</div><h2 id="nickT" style="font-size:20px">닉네임 변경</h2>
