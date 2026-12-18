@@ -23,6 +23,17 @@ services:
       - key: DB_EXPIRES
         value: "2027-01-15"
 
+  # 관리자 콘솔 앱: 카지노 화면을 그대로 쓰되 다른 주소 · 다른 아이콘으로, 관리자 로그인만 받는다.
+  - type: web
+    name: house-edge-console
+    runtime: static
+    buildCommand: node scripts/build-console.js
+    staticPublishPath: ./console-site
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+
   # 관리자 알리미: 카지노와 다른 주소의 정적 사이트 (브라우저가 별개의 앱으로 설치하도록). 무료, 잠들지 않음.
   - type: web
     name: house-edge-notify

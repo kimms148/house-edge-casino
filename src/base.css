@@ -663,3 +663,10 @@ body.role-manager .master-only{display:none!important}
 .bk-n{display:inline-block;padding:0 6px;border-radius:4px;background:rgba(210,40,40,.18);color:#ff8a8a;font-weight:700;font-size:12px;white-space:nowrap}
 .bust-n{display:block;color:var(--mute);font-size:11px;white-space:nowrap}
 .kpi b.neg{color:#ff8a8a}
+
+/* ---------- 관리자 콘솔 앱 (house-edge-console) ---------- */
+.he-console #segSignup,.he-console .gate-reset,.he-console #signupForm,.he-console #gateInstallNote,.he-console #mgOpen{display:none!important}
+.he-console .gate-brand .eyebrow{font-size:0}.he-console .gate-brand .eyebrow::after{content:"ADMIN CONSOLE";font-size:11px;color:#ff9b8f}
+.he-console #liId{background-image:none}
+.console-app{margin-top:8px;padding:10px 12px;border-radius:8px;border:1px dashed var(--line2,#34383d);font-size:13px}
+.console-app a{color:var(--brass2,#c9a560)}

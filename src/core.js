@@ -101,15 +101,18 @@ function applyCfg(d){
 /* ---------------- auto update (works inside the installed app too) ---------------- */
 // The server stamps each deploy with a version. When it changes, reload, but never in the middle of a round.
 const BUILD=(document.querySelector('meta[name=app-version]')||{}).content||'';
+// 관리자 콘솔 앱(다른 주소의 정적 사이트)에서는 window.HE_API 로 카지노 서버에 붙고, 관리자 로그인만 받는다
+const HE_CONSOLE=!!window.HE_CONSOLE,API_HOST=window.HE_API||location.host,API_ORIGIN=(location.protocol==='https:'?'https://':'http://')+API_HOST;
+if(HE_CONSOLE){document.documentElement.classList.add('he-console');document.addEventListener('DOMContentLoaded',()=>{const l=document.querySelector('label[for=liId]');if(l)l.textContent='관리자 아이디';const i=document.getElementById('liId');if(i)i.placeholder='master 또는 manager1';const g=document.getElementById('gateInstall');if(g&&g.lastChild)g.lastChild.textContent='콘솔 앱 설치하기';});}
 let updatePending=false;
 function checkVersion(v){
-  if(!v||!BUILD||v===BUILD)return false;
+  if(HE_CONSOLE||!v||!BUILD||v===BUILD)return false;
   if(busy){updatePending=true;return false;}
   toast('새 버전으로 업데이트합니다');
   setTimeout(()=>location.reload(),700);
   return true;
 }
-function pollVersion(){fetch('/version',{cache:'no-store'}).then(r=>r.json()).then(d=>checkVersion(d.v)).catch(()=>{});
+function pollVersion(){if(HE_CONSOLE){if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});return;}fetch('/version',{cache:'no-store'}).then(r=>r.json()).then(d=>checkVersion(d.v)).catch(()=>{});
   if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollVersion();});
 setInterval(pollVersion,5*60*1000);
@@ -120,7 +123,7 @@ function svSettle(m){if(!svSend(m))SV.out=m;}
 function svFlush(){if(SV.out&&svSend(SV.out))SV.out=null;}
 function svSend(m){if(SV.ws&&SV.ws.readyState===1){SV.ws.send(JSON.stringify(m));return true;}return false;}
 function svConnect(){
-  const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+  const url=(location.protocol==='https:'?'wss://':'ws://')+API_HOST+'/ws';
   let ws;try{ws=new WebSocket(url);}catch(e){setTimeout(svConnect,3000);return;}
   SV.ws=ws;
   ws.onopen=()=>{SV.ok=true;svSend({t:'hello',token:LS.get('he.token',null)});setConn();};
@@ -137,7 +140,7 @@ function onServer(m){
       if(checkVersion(m.ver))break;
       if(m.cfg)applyCfg(m.cfg);
       if(m.stable)onStable(m.stable);
-      if(m.admin)enterAdmin();else if(m.me){svFlush();enterPlayer(m.me,m.mymail);}else{LS.del('he.token');showGate();}
+      if(m.admin)enterAdmin();else if(m.me&&HE_CONSOLE){consoleReject();}else if(m.me){svFlush();enterPlayer(m.me,m.mymail);}else{LS.del('he.token');showGate();}
       if(typeof mgrLinkKick==='function')mgrLinkKick();
       break;
     case 'rostchk':rosChkRes(m);break;
@@ -149,7 +152,7 @@ function onServer(m){
     case 'lottopaid':ltPaid(m);break;
     case 'authok':
       LS.set('he.token',m.token);
-      if(m.admin)enterAdmin();else enterPlayer(m.me,m.mymail);
+      if(m.admin)enterAdmin();else if(HE_CONSOLE)consoleReject();else enterPlayer(m.me,m.mymail);
       break;
     case 'signupwait':$('#signupForm').reset();$('#suSidNote').textContent='';try{sessionStorage.removeItem('he.inv');}catch(e){}setSeg(false);gateNote(m.msg);break;
     case 'approved':gateNote('관리자가 가입을 승인했습니다. 이제 로그인하세요.');if(!$('#liId').value)$('#liId').value=m.sid||'';toast('가입이 승인되었습니다');break;
@@ -302,6 +305,7 @@ function enterAdmin(){
   if(!rigBuilt){buildRigPanel();rigBuilt=true;}
   show(['admin','inbox','rank'].includes(view)?view:'admin');setConn();
 }
+function consoleReject(){doLogout(false);gateNote('이 앱은 관리자 전용 콘솔입니다. 학생은 하우스 엣지 앱에서 로그인하세요.');}
 function doLogout(local){
   if(!local)svSend({t:'logout',token:LS.get('he.token',null)});
   $('#ticker').hidden=true;S.aid=null;S.role=null;document.body.classList.remove('role-manager');LS.del('he.token');busy=false;playing=false;cur=null;view='lobby';USERS=[];INBOX=[];REQS=[];NQ=[];S.admin=false;$('#noticeModal').hidden=true;$('#reqAlert').innerHTML='';document.title=BASE_TITLE;

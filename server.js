@@ -47,6 +47,7 @@ const STATIC = {
 for (const f of ['icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']) { STATIC['/icons/' + f] = ['icons/' + f, 'image/png']; STATIC['/notify-icons/' + f] = ['notify-icons/' + f, 'image/png']; }
 
 const NOTIFY_URL = process.env.NOTIFY_URL || 'https://house-edge-notify.onrender.com';
+const CONSOLE_ORIGINS = (process.env.CONSOLE_ORIGINS || 'https://house-edge-console.onrender.com,http://localhost:5175').split(',');
 const server = http.createServer((req, res) => {
   const url = (req.url || '/').split('?')[0];
   if (url === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); return; }
@@ -63,6 +64,13 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }); res.end(buf);
     });
     return;
+  }
+  // 관리자 콘솔 앱(다른 주소)이 백업 · 보고서를 받을 수 있게 허용
+  if (url.startsWith('/api/') && CONSOLE_ORIGINS.includes(req.headers.origin || '')) {
+    res.setHeader('access-control-allow-origin', req.headers.origin); res.setHeader('vary', 'Origin');
+    res.setHeader('access-control-allow-headers', 'authorization, content-type'); res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+    res.setHeader('access-control-expose-headers', 'content-disposition');
+    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   }
   if (url === '/api/report') { reportRoute(req, res); return; }
   if (url === '/api/backup' || url === '/api/restore') { backupRoute(req, res, url); return; }

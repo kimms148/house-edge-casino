@@ -748,7 +748,7 @@ function paintDbInfo(){const el=$('#dbInfo');if(!el||!DBINFO)return;const d=DBIN
   if(d.expires){const warn=d.left!=null&&d.left<=7;h+='DB 만료일: <b'+(warn?' style="color:var(--bad,#e5484d)"':'')+'>'+esc(d.expires)+(d.left!=null?' ('+(d.left<=0?'만료됨':'D-'+d.left)+')':'')+'</b><br>';}
   else if(d.kind!=='postgres')h+='<b style="color:var(--bad,#e5484d)">DB에 연결되지 않았습니다. 서버를 다시 켜면 데이터가 사라질 수 있으니 백업을 받아 두세요.</b><br>';
   h+='마지막 백업: '+(d.lastBackup?'<b>'+fmt(d.lastBackup)+'</b>':'<b>없음</b>');el.innerHTML=h;}
-async function bkFetch(url,body){const r=await fetch(url,{method:'POST',headers:{authorization:'Bearer '+(LS.get('he.token','')||'')},body:body||''});return r;}
+async function bkFetch(url,body){const r=await fetch(API_ORIGIN+url,{method:'POST',headers:{authorization:'Bearer '+(LS.get('he.token','')||'')},body:body||''});return r;}
 $('#bkDown').addEventListener('click',async()=>{const b=$('#bkDown');b.disabled=true;
   try{const r=await bkFetch('/api/backup');if(!r.ok){let msg='백업에 실패했습니다.';try{msg=(await r.json()).msg||msg}catch(e){}toast(msg);return;}
     const cd=r.headers.get('content-disposition')||'';const name=(cd.match(/filename="([^"]+)"/)||[])[1]||'house-edge-backup.json';
@@ -1097,7 +1097,7 @@ function paintMLinks(){const el=$('#mlList');if(!el||S.role!=='master')return;co
   el.innerHTML=L.length?'<div class="hint">쓸 수 있는 링크:</div>'+L.map(l=>'<div class="mlink-row"><b>🎟 링크</b><small>'+xwhen(l.exp)+'까지</small><button type="button" class="abtn l" data-mldel="'+esc(l.id)+'">취소</button></div>').join(''):'';}
 const _paintMgrL=paintMgr;paintMgr=function(){_paintMgrL.apply(this,arguments);paintMLinks();};
 $('#mlMake').onclick=()=>{svSend({t:'adm',op:'mgrlink'});};
-function mgrLinkMade(m){const url=location.origin+'/?mgr='+m.tok;$('#mlUrl').value=url;$('#mlNew').hidden=false;$('#mlUrl').select();}
+function mgrLinkMade(m){const url=API_ORIGIN+'/?mgr='+m.tok;$('#mlUrl').value=url;$('#mlNew').hidden=false;$('#mlUrl').select();}
 $('#mlCopy').onclick=()=>{const v=$('#mlUrl').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('임명 링크를 복사했습니다. 한 번만 쓸 수 있으니 맡길 사람에게만 보내세요'),()=>{$('#mlUrl').select();document.execCommand('copy');toast('복사했습니다');});};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mldel]');if(!b||!S.admin)return;if(!confirm('이 임명 링크를 취소할까요?'))return;svSend({t:'adm',op:'mgrlinkdel',id:b.dataset.mldel});});
 // 링크로 들어온 사람
