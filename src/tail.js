@@ -23,6 +23,8 @@ function paintPaused(){
 
 /* ---------------- ranking ---------------- */
 let rankCls=null;
+// 파산 칸: 받아들여진 파산은 빨간 배지, 포인트를 모두 잃은 횟수는 작게
+function bkCell(u){const b=u.bk||0,z=u.bust||0;if(!b&&!z)return '<span class="hint">–</span>';return (b?'<span class="bk-n">파산 '+b+'회</span>':'')+(z?'<small class="bust-n">0P '+z+'회</small>':'');}
 function renderRank(){
   const board=$('#classBoard'),tbl=$('#rankTbl');
   if(!RANK){board.innerHTML='<div class="hint">랭킹을 불러오는 중…</div>';tbl.innerHTML='';return;}
@@ -33,9 +35,9 @@ function renderRank(){
     return `<button type="button" class="cboard ${has&&place===1?'first':''}" data-c="${c.cls}" aria-pressed="${c.cls===rankCls}"><span class="rk">${has?place+'위':'–'}</span><b>${c.cls}반</b><span class="rate ${has?(c.avg>=0?'pos':'neg'):''}">${has?pfmt(c.avg):'참가자 없음'}</span><small>${c.n}명${c.top?' · 1등 '+esc(c.top.name):''}</small></button>`;}).join('');
   $('#classTabs').innerHTML=[0,1,2,3,4,5,6,7].map(k=>`<button type="button" data-c="${k}" aria-pressed="${k===rankCls}">${k?k+'반':'전체'}</button>`).join('');
   const list=rankCls===0?(RANK.all||[]):(RANK.byClass[rankCls]||[]);
-  tbl.innerHTML=`<thead><tr><th>순위</th><th>${rankCls===0?'반 · 번호':'번호'}</th><th>이름</th><th class="n">자산</th><th class="n">수익률</th><th class="n">판수</th></tr></thead><tbody>${
-    list.length?list.map((u,i)=>`<tr class="${S.me&&u.sid===S.me.sid?'me':''}"><td><span class="medal ${i<3?'m'+(i+1):''}">${i+1}</span></td><td>${rankCls===0?u.grade+'학년 '+u.cls+'반 '+u.num+'번':u.grade+'학년 '+u.num+'번'}</td><td>${S.admin?'<span class="namebtn" data-log="'+esc(u.sid)+'" role="button" tabindex="0">'+esc(u.name)+'</span>':esc(u.name)}${u.real?' <span class="hint">('+esc(u.real)+')</span>':''}${S.me&&u.sid===S.me.sid?' <span class="tag on">나</span>':''}</td><td class="n">${fmt(u.bal)}${u.debt?' <span class="debt-tag">빚 '+fmt(u.debt)+'</span>':''}</td><td class="n ${u.rate>=0?'pos':'neg'}">${pfmt(u.rate)}</td><td class="n">${u.rounds}</td></tr>`).join('')
-    :`<tr><td colspan="6" class="hint" style="text-align:center;padding:20px">${rankCls?rankCls+'반에는 ':''}아직 가입한 학생이 없습니다.</td></tr>`}</tbody>`;
+  tbl.innerHTML=`<thead><tr><th>순위</th><th>${rankCls===0?'반 · 번호':'번호'}</th><th>이름</th><th class="n">자산</th><th class="n">수익률</th><th class="n">판수</th><th class="n" title="파산이 받아들여진 횟수 / 포인트를 모두 잃은 횟수">파산</th></tr></thead><tbody>${
+    list.length?list.map((u,i)=>`<tr class="${S.me&&u.sid===S.me.sid?'me':''}"><td><span class="medal ${i<3?'m'+(i+1):''}">${i+1}</span></td><td>${rankCls===0?u.grade+'학년 '+u.cls+'반 '+u.num+'번':u.grade+'학년 '+u.num+'번'}</td><td>${S.admin?'<span class="namebtn" data-log="'+esc(u.sid)+'" role="button" tabindex="0">'+esc(u.name)+'</span>':esc(u.name)}${u.real?' <span class="hint">('+esc(u.real)+')</span>':''}${S.me&&u.sid===S.me.sid?' <span class="tag on">나</span>':''}</td><td class="n">${fmt(u.bal)}${u.debt?' <span class="debt-tag">빚 '+fmt(u.debt)+'</span>':''}</td><td class="n ${u.rate>=0?'pos':'neg'}">${pfmt(u.rate)}</td><td class="n">${u.rounds}</td><td class="n">${bkCell(u)}</td></tr>`).join('')
+    :`<tr><td colspan="7" class="hint" style="text-align:center;padding:20px">${rankCls?rankCls+'반에는 ':''}아직 가입한 학생이 없습니다.</td></tr>`}</tbody>`;
 }
 $('#classBoard').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){rankCls=+b.dataset.c;renderRank();}});
 $('#classTabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){rankCls=+b.dataset.c;renderRank();}});
@@ -43,7 +45,8 @@ $('#classTabs').addEventListener('click',e=>{const b=e.target.closest('[data-c]'
 /* ---------------- stats ---------------- */
 function renderStats(){
   if(!S.stats)return;const st=S.stats;
-  $('#statKpis').innerHTML=`<div class="kpi"><span>총 판수</span><b>${st.rounds.toLocaleString()}</b></div><div class="kpi"><span>승률</span><b>${st.rounds?(st.wins/st.rounds*100).toFixed(1):'0.0'}%</b></div><div class="kpi"><span>총 베팅액</span><b>${fmt(st.wag)}</b></div><div class="kpi"><span>게임 누적 손익</span><b class="${st.net>=0?'pos':'neg'}">${sfmt(st.net)}</b></div><div class="kpi"><span>보유 포인트</span><b>${fmt(S.bal)}</b></div>`;
+  const bkc=(S.me&&S.me.bkc)||{bk:0,bust:0};
+  $('#statKpis').innerHTML=`<div class="kpi"><span>파산 · 0P 된 횟수</span><b class="${bkc.bk||bkc.bust?'neg':''}">파산 ${bkc.bk}회 · 0P ${bkc.bust}회</b></div><div class="kpi"><span>총 판수</span><b>${st.rounds.toLocaleString()}</b></div><div class="kpi"><span>승률</span><b>${st.rounds?(st.wins/st.rounds*100).toFixed(1):'0.0'}%</b></div><div class="kpi"><span>총 베팅액</span><b>${fmt(st.wag)}</b></div><div class="kpi"><span>게임 누적 손익</span><b class="${st.net>=0?'pos':'neg'}">${sfmt(st.net)}</b></div><div class="kpi"><span>보유 포인트</span><b>${fmt(S.bal)}</b></div>`;
   $('#statTbl').innerHTML=`<thead><tr><th>게임</th><th class="n">판 수</th><th class="n">승률</th><th class="n">베팅액</th><th class="n">누적 손익</th></tr></thead><tbody>${GIDS.map(g=>{const r=(st.games&&st.games[g])||{n:0,w:0,net:0,wag:0};return`<tr><td>${META[g].name}</td><td class="n">${r.n}</td><td class="n">${r.n?(r.w/r.n*100).toFixed(1)+'%':'–'}</td><td class="n">${fmt(r.wag)}</td><td class="n ${r.net>=0?'pos':'neg'}">${sfmt(r.net)}</td></tr>`;}).join('')}</tbody>`;
   const sel=$('#chartSel');const v=sel.value||'all';sel.innerHTML=`<option value="all">전체</option>`+GIDS.map(g=>`<option value="${g}">${META[g].name}</option>`).join('');sel.value=v;
   drawChart();
@@ -340,7 +343,7 @@ function makeRow(u){
     else if(c==='del'){if(Date.now()-r.delArm>3000){r.delArm=Date.now();b.textContent='한 번 더 누르면 삭제';return;}svSend({t:'adm',op:'del',sid});}
   });
   r.updateEff=()=>{const p=r.u.presence||{};const g=GIDS.includes(p.game)?p.game:null;const e=biasFor(g||'_',sid,r.u.stats.rounds,r.u.stats.rounds,r.u.bal+((r.u.pending&&r.u.pending.bet)||0));tr.querySelector('.eff').textContent=(g?META[g].name+' ':'')+'실제 적용 '+biasText(e)+(p.force?` · 대기: 다음 판 ${p.force==='win'?'승리':'패배'}`:'');
-    const pm=tr.querySelector('.pc-meta');const s=r.u.stats;pm.textContent=`${s.rounds}판 · 승률 ${s.rounds?Math.round(s.wins/s.rounds*100):0}% · 조작 ${s.manip}판${s.md?' ('+sfmt(s.md)+')':''}${Math.round(e*100)?' · 확률 '+biasText(e):''}${p.force?' · 다음 판 '+(p.force==='win'?'승리':'패배')+' 대기':''}`;};
+    const pm=tr.querySelector('.pc-meta');const s=r.u.stats;pm.textContent=`${s.rounds}판 · 승률 ${s.rounds?Math.round(s.wins/s.rounds*100):0}%${r.u.bk?' · 파산 '+r.u.bk+'회':''}${r.u.bust?' · 0P '+r.u.bust+'회':''} · 조작 ${s.manip}판${s.md?' ('+sfmt(s.md)+')':''}${Math.round(e*100)?' · 확률 '+biasText(e):''}${p.force?' · 다음 판 '+(p.force==='win'?'승리':'패배')+' 대기':''}`;};
   r.update=(nu)=>{r.u=nu;const p=nu.presence||{};
     tr.querySelector('.odot').className='odot'+(nu.online?' on':'');
     tr.querySelector('.pc-name').textContent=nu.name+(nu.nick?' ('+nu.nick+')':'');
@@ -1051,7 +1054,7 @@ const _paintRoleT=paintRole;paintRole=function(){_paintRoleT.apply(this,argument
 paintAdmTabs();
 
 /* ---------- 로그인 화면: manager 등록 신청 ---------- */
-function showMgrForm(on){const gr=document.querySelector('#gate .gate-reset');if(gr)gr.hidden=on;$('#mgrForm').hidden=!on;$('#mgOpen').hidden=on;document.querySelector('#gate .seg').hidden=on;if(on){$('#loginForm').hidden=true;$('#signupForm').hidden=true;$('#mgErr').textContent='';$('#mgSid').focus();}else setSeg(false);}
+function showMgrForm(on){const gr=document.querySelector('#gate .gate-reset');if(gr)gr.hidden=on;$('#mgrForm').hidden=!on;$('#mgOpen').hidden=true;document.querySelector('#gate .seg').hidden=on;if(on){$('#loginForm').hidden=true;$('#signupForm').hidden=true;$('#mgErr').textContent='';$('#mgSid').focus();}else setSeg(false);}
 $('#mgOpen').onclick=()=>showMgrForm(true);$('#mgBack').onclick=()=>showMgrForm(false);
 $('#segLogin').addEventListener('click',()=>showMgrForm(false));
 $('#mgrForm').addEventListener('submit',e=>{e.preventDefault();const sid=$('#mgSid').value.trim(),name=$('#mgName').value.replace(/\s/g,''),pw=$('#mgPw').value,pw2=$('#mgPw2').value,er=$('#mgErr');er.className='form-err';

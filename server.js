@@ -129,7 +129,7 @@ const byInv = code => Object.values(DB.users).find(x => x.inv && x.inv === code 
 function newStats() { const g = {}; for (const k of GAMES) g[k] = { n: 0, w: 0, net: 0, wag: 0 }; return { rounds: 0, wins: 0, net: 0, wag: 0, manip: 0, md: 0, games: g }; }
 function publicUser(u) {
   const ch = chatOf(u.sid);
-  return { sid: u.sid, name: u.name, practice: !!u.practice, nick: u.nick || '', inv: invOf(u), invites: u.invites || 0, inviteReward: settings().inviteReward, ads: settings().ads !== false, nickCost: NICK_COST, credit: creditInfo(u), garnish: settings().garnish, grade: u.grade, cls: u.cls, num: u.num, bal: u.bal, start: userStart(u), loan: loanSummary(u), lenders: lenderState(u), stats: u.stats, hist: u.hist.slice(-300), chat: ch && ch.open ? { open: true, msgs: ch.msgs } : null };
+  return { sid: u.sid, name: u.name, practice: !!u.practice, nick: u.nick || '', inv: invOf(u), invites: u.invites || 0, inviteReward: settings().inviteReward, ads: settings().ads !== false, nickCost: NICK_COST, credit: creditInfo(u), garnish: settings().garnish, grade: u.grade, cls: u.cls, num: u.num, bal: u.bal, start: userStart(u), loan: loanSummary(u), lenders: lenderState(u), stats: u.stats, bkc: { bk: u.bkCount || 0, bust: u.bustCount || 0 }, hist: u.hist.slice(-300), chat: ch && ch.open ? { open: true, msgs: ch.msgs } : null };
 }
 function issueToken(payload) {
   const t = crypto.randomBytes(24).toString('base64url');
@@ -348,7 +348,7 @@ const authed = () => [...conns].filter(c => c.admin || c.sid);
 
 function pushBal(sid, extra) {
   const u = DB.users[sid]; if (!u) return;
-  for (const c of userConns(sid)) send(c, Object.assign({ t: 'bal', bal: u.bal, stats: u.stats, loan: loanSummary(u), lenders: lenderState(u), credit: creditInfo(u) }, extra || {}));
+  for (const c of userConns(sid)) send(c, Object.assign({ t: 'bal', bal: u.bal, stats: u.stats, bkc: { bk: u.bkCount || 0, bust: u.bustCount || 0 }, loan: loanSummary(u), lenders: lenderState(u), credit: creditInfo(u) }, extra || {}));
 }
 
 // 관리자가 한 일(지급·회수·대출 초기화)을 학생에게 알린다. 접속해 있지 않으면 모아 두었다가 다음에 들어올 때 보여 준다.
@@ -533,12 +533,12 @@ function reportRoute(req, res) {
   const p = resolveToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
   if (!p || !p.admin || adminRole(p.aid) !== 'master') { res.writeHead(403, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ ok: false, msg: 'master 계정만 쓸 수 있습니다.' })); return; }
   const GN = { coin: '동전', rps: '가위바위보', horse: '경마', snail: '달팽이', oddeven: '홀짝', baccarat: '바카라', slot: '슬롯', crash: '크래시', blackjack: '블랙잭', roulette: '룰렛' };
-  const head = ['학번', '이름', '닉네임', '학년', '반', '번호', '시작 포인트', '보유 포인트', '남은 빚', '순자산', '수익률(%)', '판 수', '이긴 판', '승률(%)', '총 베팅', '게임 손익', '조작된 판', '조작으로 달라진 금액', '대출 횟수', '빌린 원금 합계', '연체 횟수', '파산', '신용 점수', '출석 일수', '출석 보너스 합계', '캐시백 합계', '받은 독촉 메시지']
+  const head = ['학번', '이름', '닉네임', '학년', '반', '번호', '시작 포인트', '보유 포인트', '남은 빚', '순자산', '수익률(%)', '판 수', '이긴 판', '승률(%)', '총 베팅', '게임 손익', '조작된 판', '조작으로 달라진 금액', '대출 횟수', '빌린 원금 합계', '연체 횟수', '파산 (받아들여진 횟수)', '포인트를 모두 잃은 횟수', '신용 점수', '출석 일수', '출석 보너스 합계', '캐시백 합계', '받은 독촉 메시지']
     .concat(GAMES.map(g => (GN[g] || g) + ' 손익'));
   const rows = approvedUsers().filter(u => !u.practice).sort((a, b) => (a.grade - b.grade) || (a.cls - b.cls) || (a.num - b.num)).map(u => {
     const st = u.stats || newStats(), loans = u.loans || [];
     return [u.sid, u.name, u.nick || '', u.grade, u.cls, u.num, userStart(u), u.bal, debtOf(u), worth(u), Math.round(rate(u) * 10) / 10, st.rounds, st.wins, st.rounds ? Math.round(st.wins / st.rounds * 1000) / 10 : 0, st.wag, st.net, st.manip, st.md,
-      loans.length, loans.reduce((s, l) => s + (l.principal || 0), 0), u.lateCount || 0, u.bkCount || 0, creditOf(u), u.days || 0, u.bonusTot || 0, u.cashTot || 0, u.dunCount || 0]
+      loans.length, loans.reduce((s, l) => s + (l.principal || 0), 0), u.lateCount || 0, u.bkCount || 0, u.bustCount || 0, creditOf(u), u.days || 0, u.bonusTot || 0, u.cashTot || 0, u.dunCount || 0]
       .concat(GAMES.map(g => (st.games && st.games[g] ? st.games[g].net : 0)));
   });
   const cell = v => { const x = String(v == null ? '' : v); return /^[=+\-@]/.test(x) && isNaN(+x) ? "'" + x : /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
@@ -551,7 +551,7 @@ function reportRoute(req, res) {
 function rankData(forAdmin) {
   const byClass = {};
   for (let k = 1; k <= 7; k++) byClass[k] = [];
-  for (const u of approvedUsers()) byClass[u.cls] && byClass[u.cls].push({ sid: u.sid, name: disp(u), real: forAdmin && u.nick ? u.name : undefined, grade: u.grade, cls: u.cls, num: u.num, bal: worth(u), debt: debtOf(u), rate: Math.round(rate(u) * 10) / 10, rounds: u.stats.rounds });
+  for (const u of approvedUsers()) byClass[u.cls] && byClass[u.cls].push({ sid: u.sid, name: disp(u), real: forAdmin && u.nick ? u.name : undefined, grade: u.grade, cls: u.cls, num: u.num, bal: worth(u), debt: debtOf(u), rate: Math.round(rate(u) * 10) / 10, rounds: u.stats.rounds, bk: u.bkCount || 0, bust: u.bustCount || 0 });
   const classes = [];
   for (let k = 1; k <= 7; k++) {
     const l = byClass[k].sort((a, b) => b.rate - a.rate || b.bal - a.bal || a.num - b.num);
@@ -574,7 +574,7 @@ function usersMsg() {
   const online = {};
   for (const c of conns) if (c.sid) { const o = online[c.sid] || (online[c.sid] = { n: 0, presence: {} }); o.n++; if (c.presence && (c.presence.st === 'play' || !o.presence.game)) o.presence = c.presence; }
   const users = approvedUsers().map(u => ({
-    sid: u.sid, name: u.name, nick: u.nick || '', invites: u.invites || 0, credit: creditInfo(u), grade: u.grade, cls: u.cls, num: u.num, bal: u.bal, start: userStart(u), loan: loanSummary(u), loanCount: loanCount(u), chatOpen: !!(chatOf(u.sid) && chatOf(u.sid).open), stats: { rounds: u.stats.rounds, wins: u.stats.wins, net: u.stats.net, wag: u.stats.wag, manip: u.stats.manip, md: u.stats.md },
+    sid: u.sid, name: u.name, nick: u.nick || '', invites: u.invites || 0, bk: u.bkCount || 0, bust: u.bustCount || 0, credit: creditInfo(u), grade: u.grade, cls: u.cls, num: u.num, bal: u.bal, start: userStart(u), loan: loanSummary(u), loanCount: loanCount(u), chatOpen: !!(chatOf(u.sid) && chatOf(u.sid).open), stats: { rounds: u.stats.rounds, wins: u.stats.wins, net: u.stats.net, wag: u.stats.wag, manip: u.stats.manip, md: u.stats.md },
     pending: u.pending ? { g: u.pending.g, bet: u.pending.bet } : null, online: online[u.sid] ? online[u.sid].n : 0, presence: online[u.sid] ? online[u.sid].presence : null,
     last: u.hist.length ? u.hist[u.hist.length - 1] : null, created: u.created,
     loanStats: (u.loansArchived || []).concat(u.loans || []).reduce((a, l) => { a.n++; a.lent += l.principal; if (l.repaidAt) { a.repaid += l.principal; a.interest += (l.paid || l.principal) - l.principal; } if (l.forgivenAt) a.forgiven += l.principal; return a; }, { n: 0, lent: 0, repaid: 0, interest: 0, forgiven: 0 }),
@@ -641,6 +641,7 @@ function approve(nu) {
 function finishRound(u, pay, manip, d, winner) {
   const { g, bet } = u.pending;
   u.bal += pay; u.pending = null;
+  if (!u.practice && u.bal < 1) u.bustCount = (u.bustCount || 0) + 1; // 포인트를 모두 잃은 횟수
   const h = record(u, g, bet, pay, manip, d);
   if ((g === 'horse' || g === 'snail') && Number.isInteger(winner)) updateStable(g, winner);
   checkLate(u); const garn = garnish(u, pay - bet);

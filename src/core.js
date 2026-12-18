@@ -165,7 +165,7 @@ function onServer(m){
     case 'betaddok':case 'betaddno':if(SV.waitAdd){SV.waitAdd(m);SV.waitAdd=null;}if(m.t==='betaddok'){S.bal=m.bal;shownBal=S.bal;$('#balNum').textContent=fmt(S.bal);}else toast(m.msg);break;
     case 'bal':
       if(!S.me)break;
-      S.bal=m.bal;if(m.stats)S.stats=m.stats;if('loan' in m)S.me.loan=m.loan;if('lenders' in m)S.me.lenders=m.lenders;if(m.h){S.hist.push(m.h);if(S.hist.length>300)S.hist.shift();}
+      S.bal=m.bal;if(m.stats)S.stats=m.stats;if(m.bkc&&S.me)S.me.bkc=m.bkc;if('loan' in m)S.me.loan=m.loan;if('lenders' in m)S.me.lenders=m.lenders;if(m.h){S.hist.push(m.h);if(S.hist.length>300)S.hist.shift();}
       if(m.loanMsg){if(m.by==='admin')adminNote(m.loanMsg);else toast(m.loanMsg);}
       if(view==='loan')renderLoan();
       if(!busy)updateBal();else shownBalPending=true;
