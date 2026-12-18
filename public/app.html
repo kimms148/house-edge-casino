@@ -1701,7 +1701,7 @@ function applyCfg(d){
 const BUILD=(document.querySelector('meta[name=app-version]')||{}).content||'';
 // 관리자 콘솔 앱(다른 주소의 정적 사이트)에서는 window.HE_API 로 카지노 서버에 붙고, 관리자 로그인만 받는다
 const HE_CONSOLE=!!window.HE_CONSOLE,API_HOST=window.HE_API||location.host,API_ORIGIN=(location.protocol==='https:'?'https://':'http://')+API_HOST;
-if(HE_CONSOLE){document.documentElement.classList.add('he-console');document.addEventListener('DOMContentLoaded',()=>{const l=document.querySelector('label[for=liId]');if(l)l.textContent='관리자 아이디';const i=document.getElementById('liId');if(i)i.placeholder='master 또는 manager1';const g=document.getElementById('gateInstall');if(g&&g.lastChild)g.lastChild.textContent='콘솔 앱 설치하기';});}
+if(HE_CONSOLE){document.documentElement.classList.add('he-console');document.addEventListener('DOMContentLoaded',()=>{const l=document.querySelector('label[for=liId]');if(l)l.textContent='관리자 아이디';const i=document.getElementById('liId');if(i)i.placeholder='';const g=document.getElementById('gateInstall');if(g&&g.lastChild)g.lastChild.textContent='콘솔 앱 설치하기';});}
 let updatePending=false;
 function checkVersion(v){
   if(HE_CONSOLE||!v||!BUILD||v===BUILD)return false;
