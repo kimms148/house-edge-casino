@@ -658,3 +658,4 @@ body.role-manager .master-only{display:none!important}
 .mlink-new{display:flex;gap:6px}.mlink-new[hidden]{display:none}.mlink-new input{flex:1;min-width:0;font-size:12px}
 .mlink-row{display:flex;gap:8px;align-items:center;font-size:12.5px}.mlink-row small{color:var(--smute)}.mlink-row .abtn{margin-left:auto}
 .mg-head.link{border-color:rgba(201,165,96,.6);background:rgba(201,165,96,.1)}
+.perm-tabs{flex-wrap:wrap}.perm-tabs button{flex:1 1 120px}

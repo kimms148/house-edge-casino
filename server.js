@@ -89,10 +89,16 @@ function eqStr(a, b) { return eqHex(sha(a), sha(b)); }
 // 관리자 비밀번호: 콘솔에서 바꾸면 해시로 저장한다. 바꾼 적이 없으면 처음 정해진 비밀번호를 쓴다.
 // 관리자 계정 3개: master 는 모든 것을, manager1·manager2 는 게임 확률(조작)만 바꿀 수 있다.
 // 비밀번호를 콘솔에서 바꾸면 DB.meta.adminPws 에 해시로 저장한다. 바꾼 적이 없으면 아래 처음 비밀번호를 쓴다.
-const ADMIN_ACCTS = { manager1: { pw: '1111', role: 'manager' }, manager2: { pw: '2222', role: 'manager' }, master: { pw: 'master', role: 'master' } };
-const isAdminId = id => Object.prototype.hasOwnProperty.call(ADMIN_ACCTS, id);
-const adminRole = aid => (isAdminId(aid) ? ADMIN_ACCTS[aid].role : 'master');
-const adminPwOk = (aid, pw) => { if (!isAdminId(aid)) return false; const a = (DB.meta.adminPws || {})[aid]; return a && a.salt ? eqHex(hashPw(pw, a.salt), a.hash) : eqStr(pw, ADMIN_ACCTS[aid].pw); };
+// manager 계정은 manager1, manager2, manager3 … 차례대로 늘어나고 master 가 지울 수 있다
+const DEF_PW = { master: 'master', manager1: '1111', manager2: '2222' };
+const mgrNum = id => +(/^manager(\d+)$/.exec(id) || [])[1] || 0;
+const mgrList = () => (DB.meta.mgrList || ['manager1', 'manager2']).slice().sort((a, b) => mgrNum(a) - mgrNum(b));
+const isAdminId = id => id === 'master' || mgrList().includes(String(id));
+// 'master' 는 master 아이디(또는 아이디 없는 예전 세션)뿐. 지워진 manager 아이디는 절대 master 가 되지 않는다
+const adminRole = aid => (!aid || aid === 'master' ? 'master' : 'manager');
+const adminPwOk = (aid, pw) => { if (!isAdminId(aid)) return false; const a = (DB.meta.adminPws || {})[aid]; if (a && a.salt) return eqHex(hashPw(pw, a.salt), a.hash); return DEF_PW[aid] ? eqStr(pw, DEF_PW[aid]) : false; };
+const nextMgrId = () => { const used = new Set(mgrList().map(mgrNum)); let n = 1; while (used.has(n)) n++; return 'manager' + n; };
+function addMgr() { const id = nextMgrId(); DB.meta.mgrList = mgrList().concat([id]); store.saveMeta('mgrList', DB.meta.mgrList); return id; }
 
 // 학번 5자리: [학년][반 2자리][번호 2자리] — 20319 = 2학년 3반 19번
 function parseSid(sid) {
@@ -135,8 +141,8 @@ function issueToken(payload) {
 function resolveToken(t) {
   if (typeof t !== 'string' || t.length > 100) return null;
   const h = sha(t);
-  if (tokens.has(h)) return tokens.get(h);
-  const as = (DB.meta.adminSessions || []).find(x => x === h || x.startsWith(h + ':')); if (as) { const aid = as.split(':')[1] || 'master'; const p = { admin: true, aid: isAdminId(aid) ? aid : 'master' }; tokens.set(h, p); return p; }
+  if (tokens.has(h)) { const p = tokens.get(h); if (p && p.admin && p.aid && !isAdminId(p.aid)) { tokens.delete(h); return null; } return p; }
+  const as = (DB.meta.adminSessions || []).find(x => x === h || x.startsWith(h + ':')); if (as) { const aid = as.split(':')[1] || 'master'; if (!isAdminId(aid)) return null; const p = { admin: true, aid }; tokens.set(h, p); return p; }
   for (const u of Object.values(DB.users)) if ((u.sessions || []).includes(h)) { const p = { sid: u.sid }; tokens.set(h, p); return p; }
   return null;
 }
@@ -286,7 +292,7 @@ function permFor(op) { for (const k in PERM_GROUPS) if (PERM_GROUPS[k].ops.inclu
 const permList = () => Object.entries(PERM_GROUPS).map(([k, g]) => ({ k, label: g.label }));
 // manager 자리(manager1·manager2)에 등록된 사람 (학번 · 실명)
 const mgrInfo = () => DB.meta.mgrInfo || {};
-const mgrNames = () => { const o = {}; for (const aid of Object.keys(ADMIN_ACCTS)) if (adminRole(aid) !== 'master') { const x = mgrInfo()[aid]; o[aid] = x ? { sid: x.sid, name: x.name, at: x.at } : null; } return o; };
+const mgrNames = () => { const o = {}; for (const aid of mgrList()) { const x = mgrInfo()[aid]; o[aid] = x ? { sid: x.sid, name: x.name, at: x.at } : null; } return o; };
 const mgrReqs = () => DB.meta.mgrReqs || [];
 const mgrReqsPub = () => mgrReqs().slice(-20).reverse().map(r => ({ id: r.id, sid: r.sid, name: r.name, at: r.at, st: r.st, slot: r.slot, dt: r.dt, stu: !!DB.users[r.sid] }));
 // manager 자리에 사람을 넣는다: 비밀번호(신청자가 정한 것)·이름 저장, 예전 사람 내보내기
@@ -305,8 +311,8 @@ const findLink = tok => { const h = sha(String(tok || '')); return mgrLinks().fi
 const mgrLinksPub = () => mgrLinks().map(l => ({ id: l.id, slot: l.slot, at: l.at, exp: l.exp }));
 // 송금 기록
 const xferLog = () => DB.meta.xferLog || [];
-function pwAtAll() { const o = {}; for (const aid of Object.keys(ADMIN_ACCTS)) if (adminRole(aid) !== 'master') { const a = (DB.meta.adminPws || {})[aid]; o[aid] = a && a.at ? a.at : 0; } return o; }
-function pushPerms() { const all = {}; for (const aid of Object.keys(ADMIN_ACCTS)) if (adminRole(aid) !== 'master') all[aid] = permsOf(aid);
+function pwAtAll() { const o = {}; for (const aid of mgrList()) { const a = (DB.meta.adminPws || {})[aid]; o[aid] = a && a.at ? a.at : 0; } return o; }
+function pushPerms() { const all = {}; for (const aid of mgrList()) all[aid] = permsOf(aid);
   for (const c of admins()) { send(c, { t: 'whoami', aid: c.aid, role: c.role, perms: permsOf(c.aid || 'master'), groups: permList(), all: c.role === 'master' ? all : undefined, pwAt: c.role === 'master' ? pwAtAll() : undefined, names: mgrNames(), mreqs: c.role === 'master' ? mgrReqsPub() : undefined, mlinks: c.role === 'master' ? mgrLinksPub() : undefined }); } }
 function adminsOnline() { const by = {}; for (const c of admins()) { const k = c.aid || 'master'; if (!by[k]) by[k] = { aid: k, role: adminRole(k), name: (mgrInfo()[k] || {}).name || '', n: 0, since: c.since || Date.now() }; by[k].n++; by[k].since = Math.min(by[k].since, c.since || Date.now()); } return Object.values(by).sort((a, b) => (a.role === 'master' ? -1 : 1) - (b.role === 'master' ? -1 : 1) || a.aid.localeCompare(b.aid)); }
 function pushAdminsOnline() { const m = { t: 'admins', list: adminsOnline() }; for (const c of admins()) send(c, m); }
@@ -765,8 +771,8 @@ wss.on('connection', ws => {
         break;
       }
       case 'mgrlinkchk': {
-        const l = findLink(m.tok); const cur = l && mgrInfo()[l.slot];
-        return send(c, { t: 'mgrlinkchk', ok: !!l, slot: l ? l.slot : '', exp: l ? l.exp : 0, replaces: cur ? cur.name : '' });
+        const l = findLink(m.tok);
+        return send(c, { t: 'mgrlinkchk', ok: !!l, slot: l ? nextMgrId() : '', exp: l ? l.exp : 0, replaces: '' });
       }
       case 'mgrapply': {
         const sid = String(m.sid || '').trim(), name = String(m.name || '').replace(/\s/g, ''), pw = String(m.pw || '');
@@ -779,7 +785,7 @@ wss.on('connection', ws => {
           const l = findLink(m.tok); if (!l) return err('이 임명 링크는 이미 쓰였거나, 기간이 끝났거나, 취소되었습니다. master 에게 새 링크를 받으세요.');
           if (pw.length < 4 || pw.length > 64) return err('비밀번호는 4자 이상으로 정하세요.');
           const salt = crypto.randomBytes(16).toString('hex'), r = { id: 'mr' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), sid, name, salt, hash: hashPw(pw, salt), at: Date.now(), st: 'wait', via: 'link' };
-          l.used = Date.now(); store.saveMeta('mgrLinks', DB.meta.mgrLinks);
+          l.used = Date.now(); store.saveMeta('mgrLinks', DB.meta.mgrLinks); l.slot = addMgr();
           DB.meta.mgrReqs = mgrReqs().concat([r]).slice(-40);
           assignSlot(l.slot, r, null); r.st = 'ok'; r.slot = l.slot; r.dt = Date.now(); delete r.salt; delete r.hash; store.saveMeta('mgrReqs', DB.meta.mgrReqs);
           notifyMaster('manager 임명', name + ' (' + sid + ') 이(가) 임명 링크로 ' + l.slot + ' 권한을 받았습니다.');
@@ -1066,8 +1072,22 @@ wss.on('connection', ws => {
           const all = Object.assign({}, DB.meta.mgrPerm || {}); all[aid] = Object.assign({}, all[aid] || {}, { [k]: !!m.on }); DB.meta.mgrPerm = all; store.saveMeta('mgrPerm', all);
           pushPerms(); return ack(true, aid + ' · ' + PERM_GROUPS[k].label + ' 권한을 ' + (m.on ? '켰습니다.' : '껐습니다.'));
         }
-        if (m.op === 'mgrok' || m.op === 'mgrno' || m.op === 'mgrclear') {
+        if (m.op === 'mgrok' || m.op === 'mgrno' || m.op === 'mgrclear' || m.op === 'mgrdel') {
           if (c.role !== 'master') return ack(false, 'master 계정만 manager 를 등록할 수 있습니다.');
+          if (m.op === 'mgrdel') {
+            const aid = String(m.aid || ''); if (aid === 'master' || !mgrList().includes(aid)) return ack(false, '지울 수 없는 계정입니다.');
+            const who = (mgrInfo()[aid] || {}).name;
+            DB.meta.mgrList = mgrList().filter(x => x !== aid); store.saveMeta('mgrList', DB.meta.mgrList);
+            const pws = Object.assign({}, DB.meta.adminPws || {}); delete pws[aid]; DB.meta.adminPws = pws; store.saveMeta('adminPws', pws);
+            const mi = Object.assign({}, mgrInfo()); delete mi[aid]; DB.meta.mgrInfo = mi; store.saveMeta('mgrInfo', mi);
+            const mp = Object.assign({}, DB.meta.mgrPerm || {}); delete mp[aid]; DB.meta.mgrPerm = mp; store.saveMeta('mgrPerm', mp);
+            DB.meta.adminSessions = (DB.meta.adminSessions || []).filter(x => x.split(':')[1] !== aid); store.saveMeta('adminSessions', DB.meta.adminSessions);
+            for (const [k, p] of tokens) if (p && p.aid === aid) tokens.delete(k);
+            DB.meta.pushSubs = (DB.meta.pushSubs || []).filter(x => x.aid !== aid); store.saveMeta('pushSubs', DB.meta.pushSubs);
+            for (const x of mgrReqs()) if (x.st === 'ok' && x.slot === aid) x.st = 'gone'; store.saveMeta('mgrReqs', DB.meta.mgrReqs);
+            for (const o of admins()) if (o.aid === aid) { send(o, { t: 'admack', ok: false, msg: aid + ' 계정이 삭제되어 로그아웃됩니다.' }); setTimeout(() => { try { o.ws.close(4001); } catch (e) {} }, 200); }
+            pushPerms(); pushAdminsOnline(); return ack(true, aid + (who ? ' (' + who + ')' : '') + ' 계정을 삭제했습니다. 다음에 임명하는 사람은 비어 있는 가장 작은 번호를 받습니다.');
+          }
           if (m.op === 'mgrclear') {
             const slot = String(m.slot || ''); if (!mgrInfo()[slot]) return ack(false, '등록된 사람이 없습니다.');
             const who = mgrInfo()[slot].name; const mi = Object.assign({}, mgrInfo()); delete mi[slot]; DB.meta.mgrInfo = mi; store.saveMeta('mgrInfo', mi);
@@ -1075,19 +1095,19 @@ wss.on('connection', ws => {
           }
           const r = mgrReqs().find(x => x.id === String(m.id || '')); if (!r || r.st !== 'wait') return ack(false, '이미 처리했거나 없는 신청입니다.');
           if (m.op === 'mgrno') { r.st = 'no'; r.dt = Date.now(); delete r.salt; delete r.hash; store.saveMeta('mgrReqs', DB.meta.mgrReqs); pushPerms(); return ack(true, r.name + ' 의 manager 신청을 거절했습니다.'); }
-          const slot = String(m.slot || ''); if (!isAdminId(slot) || adminRole(slot) === 'master') return ack(false, '넣을 manager 자리를 고르세요.');
+          const slot = addMgr();
           assignSlot(slot, r, c); r.st = 'ok'; r.slot = slot; r.dt = Date.now(); delete r.salt; delete r.hash; store.saveMeta('mgrReqs', DB.meta.mgrReqs);
-          pushPerms(); pushAdminsOnline(); return ack(true, r.name + ' (' + r.sid + ') 을(를) ' + slot + ' 자리에 등록했습니다. 아이디 [' + slot + '] 와 본인이 정한 비밀번호로 들어옵니다.');
+          pushPerms(); pushAdminsOnline(); return ack(true, r.name + ' (' + r.sid + ') 을(를) ' + slot + ' 로 임명했습니다. 아이디 [' + slot + '] 와 본인이 정한 비밀번호로 들어옵니다.');
         }
         if (m.op === 'mgrlink' || m.op === 'mgrlinkdel') {
           if (c.role !== 'master') return ack(false, 'master 계정만 임명 링크를 만들 수 있습니다.');
           if (m.op === 'mgrlinkdel') { DB.meta.mgrLinks = (DB.meta.mgrLinks || []).filter(l => l.id !== String(m.id || '')); store.saveMeta('mgrLinks', DB.meta.mgrLinks); pushPerms(); return ack(true, '임명 링크를 취소했습니다. 그 링크는 이제 쓸 수 없습니다.'); }
-          const slot = String(m.slot || ''); if (!isAdminId(slot) || adminRole(slot) === 'master') return ack(false, 'manager 자리를 고르세요.');
+          const slot = '';
           const tok = crypto.randomBytes(12).toString('hex');
           const l = { id: 'ml' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), h: sha(tok), slot, at: Date.now(), exp: Date.now() + MLINK_MS };
           DB.meta.mgrLinks = (DB.meta.mgrLinks || []).filter(x => !x.used && x.exp > Date.now()).concat([l]).slice(-10); store.saveMeta('mgrLinks', DB.meta.mgrLinks);
           send(c, { t: 'mgrlinkok', id: l.id, slot, exp: l.exp, tok });
-          pushPerms(); return ack(true, slot + ' 임명 링크를 만들었습니다. 24시간 동안 한 번만 쓸 수 있습니다.');
+          pushPerms(); return ack(true, 'manager 임명 링크를 만들었습니다. 쓰는 사람은 다음 번호의 manager 가 됩니다. 24시간 동안 한 번만 쓸 수 있습니다.');
         }
         if (m.op === 'mgrpw') {
           if (c.role !== 'master') return ack(false, 'master 계정만 manager 비밀번호를 바꿀 수 있습니다.');

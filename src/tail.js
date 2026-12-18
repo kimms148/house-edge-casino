@@ -924,7 +924,7 @@ function adsPaint(){const on=!!(S.me&&!S.admin&&S.me.ads!==false&&!$('#appShell'
 setInterval(adsPaint,1000);window.addEventListener('resize',adsPaint);
 
 
-/* ---------- 관리자 계정 3개 (master · manager1 · manager2) ---------- */
+/* ---------- 관리자 계정 (master · manager1, 2, 3 …) ---------- */
 function paintRole(){const r=S.role||'master',a=S.aid||'master';
   document.body.classList.toggle('role-manager',r==='manager');
   $('#whoText').innerHTML='<b>'+esc(a)+'</b> <span class="role-tag '+r+'">'+(r==='master'?'MASTER':'MANAGER')+'</span>';
@@ -1031,18 +1031,18 @@ moveMyPw();
 const mgrName=aid=>{const x=(S.mgrNames||{})[aid];return x&&x.name?x.name:'';};
 const fdt=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 function paintMgr(){if(S.role!=='master'){setTabBadge('#atMgr',0);return;}const ids=Object.keys(S.mgrNames||{});
-  const sl=$('#mgrSlots');if(sl)sl.innerHTML=ids.map(a=>{const x=S.mgrNames[a];return '<div class="mgr-slot'+(x?' on':'')+'"><b>'+esc(a)+'</b>'+(x?'<span class="mgr-nm">'+esc(x.name)+'</span><small>'+esc(x.sid)+' · '+fdt(x.at)+' 등록</small><button type="button" class="abtn l" data-mclear="'+esc(a)+'">등록 풀기</button>':'<span class="hint">비어 있음</span>')+'</div>';}).join('');
+  const sl=$('#mgrSlots');if(sl)sl.innerHTML=(ids.length?'':'<span class="hint">manager 계정이 없습니다. 신청을 승인하거나 임명 링크를 만드세요.</span>')+ids.map(a=>{const x=S.mgrNames[a];return '<div class="mgr-slot'+(x?' on':'')+'"><b>'+esc(a)+'</b>'+(x?'<span class="mgr-nm">'+esc(x.name)+'</span><small>'+esc(x.sid)+' · '+fdt(x.at)+' 임명</small>':'<span class="hint">이름 없음 (처음부터 있던 계정)</span>')+'<button type="button" class="abtn l" data-mdel="'+esc(a)+'">🗑 삭제</button>'+'</div>';}).join('');
   const rl=$('#mgrReqList'),R=S.mreqs||[];const wait=R.filter(r=>r.st==='wait');
   if(rl)rl.innerHTML=(wait.length?'':'<span class="hint" style="color:var(--smute)">기다리는 신청이 없습니다.</span>')+
-    wait.map(r=>'<div class="mgr-req"><div><b>'+esc(r.name)+'</b> <span class="hint">'+esc(r.sid)+' · '+fdt(r.at)+(r.stu?' · 학생 계정 실명 확인됨':' · 학생 계정 없음')+'</span></div><div class="abtns">'+ids.map(a=>'<button type="button" class="abtn w" data-mok="'+esc(r.id)+'" data-slot="'+esc(a)+'">'+esc(a)+'에 넣기'+(mgrName(a)?' (교체)':'')+'</button>').join('')+'<button type="button" class="abtn l" data-mno="'+esc(r.id)+'">거절</button></div></div>').join('')+
-    (R.some(r=>r.st!=='wait')?'<div class="hint" style="margin-top:4px">지난 신청: '+R.filter(r=>r.st!=='wait').slice(0,6).map(r=>esc(r.name)+' '+(r.st==='ok'?'→ '+esc(r.slot):r.st==='gone'?'(교체됨)':'(거절)')).join(' · ')+'</div>':'');
+    wait.map(r=>'<div class="mgr-req"><div><b>'+esc(r.name)+'</b> <span class="hint">'+esc(r.sid)+' · '+fdt(r.at)+(r.stu?' · 학생 계정 실명 확인됨':' · 학생 계정 없음')+'</span></div><div class="abtns">'+'<button type="button" class="abtn w" data-mok="'+esc(r.id)+'">승인 → 새 manager</button>'+'<button type="button" class="abtn l" data-mno="'+esc(r.id)+'">거절</button></div></div>').join('')+
+    (R.some(r=>r.st!=='wait')?'<div class="hint" style="margin-top:4px">지난 신청: '+R.filter(r=>r.st!=='wait').slice(0,6).map(r=>esc(r.name)+' '+(r.st==='ok'?'→ '+esc(r.slot):r.st==='gone'?'(삭제됨)':'(거절)')).join(' · ')+'</div>':'');
   setTabBadge('#atMgr',wait.length);
   const pl=$('#mgrPwList');if(pl)pl.innerHTML=ids.map(a=>{const at=(S.pwAt||{})[a];return '<div class="mgr-pw"><label for="mpw_'+esc(a)+'"><b>'+esc(a)+'</b>'+(mgrName(a)?' <span class="mgr-nm">'+esc(mgrName(a))+'</span>':'')+'<small>'+(at?fdt(at)+'에 바꿈':'처음 비밀번호 그대로')+'</small></label><div class="abtns"><input type="password" id="mpw_'+esc(a)+'" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><button type="button" class="abtn" data-mpw="'+esc(a)+'">바꾸기</button></div></div>';}).join('');}
 document.addEventListener('click',e=>{if(!S.admin)return;let b;
   if((b=e.target.closest('[data-mpw]'))){const a=b.dataset.mpw,i=$('#mpw_'+a),v=i.value;if(v.length<4){toast('새 비밀번호는 4자 이상이어야 합니다');return;}if(!confirm(a+' 비밀번호를 바꿀까요? 그 계정은 다음 로그인부터 새 비밀번호를 써야 합니다.'))return;if(svSend({t:'adm',op:'mgrpw',aid:a,pw:v}))i.value='';}
-  else if((b=e.target.closest('[data-mok]'))){const r=(S.mreqs||[]).find(x=>x.id===b.dataset.mok),a=b.dataset.slot;if(!r)return;if(!confirm(r.name+' ('+r.sid+') 을(를) '+a+' 자리에 등록할까요?'+(mgrName(a)?'\n지금 '+a+' 자리의 '+mgrName(a)+' 은(는) 빠지고 로그아웃됩니다.':'')+'\n비밀번호는 신청자가 정한 것으로 바뀝니다.'))return;svSend({t:'adm',op:'mgrok',id:r.id,slot:a});}
+  else if((b=e.target.closest('[data-mok]'))){const r=(S.mreqs||[]).find(x=>x.id===b.dataset.mok);if(!r)return;if(!confirm(r.name+' ('+r.sid+') 을(를) 새 manager 로 임명할까요?\n다음 번호 아이디를 받고, 비밀번호는 신청자가 정한 것을 씁니다.'))return;svSend({t:'adm',op:'mgrok',id:r.id});}
   else if((b=e.target.closest('[data-mno]'))){if(!confirm('이 신청을 거절할까요?'))return;svSend({t:'adm',op:'mgrno',id:b.dataset.mno});}
-  else if((b=e.target.closest('[data-mclear]'))){const a=b.dataset.mclear;if(!confirm(a+' 자리에서 '+mgrName(a)+' 등록을 풀까요? 비밀번호는 그대로이니 함께 바꿔 두세요.'))return;svSend({t:'adm',op:'mgrclear',slot:a});}});
+  else if((b=e.target.closest('[data-mdel]'))){const a=b.dataset.mdel;if(!confirm(a+(mgrName(a)?' ('+mgrName(a)+')':'')+' 계정을 삭제할까요?\n바로 로그아웃되고 다시 들어올 수 없습니다. 권한 설정도 지워집니다.'))return;svSend({t:'adm',op:'mgrdel',aid:a});}});
 // 이름을 접속자 목록 · 권한 탭 · 내 계정 표시에 붙인다
 const _paintAdmOnlineN=paintAdminsOnline;paintAdminsOnline=function(list){_paintAdmOnlineN.call(this,list);const el=$('#admOnline');if(!el)return;
   el.querySelectorAll('.adm-chip').forEach((ch,i)=>{const x=list[i];if(x&&x.name){const b=ch.querySelector('b');if(b&&!ch.querySelector('.mgr-nm'))b.insertAdjacentHTML('afterend',' <span class="mgr-nm">'+esc(x.name)+'</span>');}});};
@@ -1091,9 +1091,9 @@ $('#xfAdmQ').addEventListener('input',paintXferAdm);
 
 /* ---------- manager 임명 링크 ---------- */
 function paintMLinks(){const el=$('#mlList');if(!el||S.role!=='master')return;const L=S.mlinks||[];
-  el.innerHTML=L.length?'<div class="hint">쓸 수 있는 링크:</div>'+L.map(l=>'<div class="mlink-row"><b>'+esc(l.slot)+'</b><small>'+xwhen(l.exp)+'까지'+(mgrName(l.slot)?' · 쓰면 지금 '+esc(mgrName(l.slot))+' 은(는) 빠짐':'')+'</small><button type="button" class="abtn l" data-mldel="'+esc(l.id)+'">취소</button></div>').join(''):'';}
+  el.innerHTML=L.length?'<div class="hint">쓸 수 있는 링크:</div>'+L.map(l=>'<div class="mlink-row"><b>🎟 링크</b><small>'+xwhen(l.exp)+'까지</small><button type="button" class="abtn l" data-mldel="'+esc(l.id)+'">취소</button></div>').join(''):'';}
 const _paintMgrL=paintMgr;paintMgr=function(){_paintMgrL.apply(this,arguments);paintMLinks();};
-$('#mlMake').onclick=()=>{const s=$('#mlSlot').value;if(mgrName(s)&&!confirm(s+' 자리에는 지금 '+mgrName(s)+' 이(가) 있습니다. 이 링크가 쓰이면 '+mgrName(s)+' 은(는) 빠지고 로그아웃됩니다. 만들까요?'))return;svSend({t:'adm',op:'mgrlink',slot:s});};
+$('#mlMake').onclick=()=>{svSend({t:'adm',op:'mgrlink'});};
 function mgrLinkMade(m){const url=location.origin+'/?mgr='+m.tok;$('#mlUrl').value=url;$('#mlNew').hidden=false;$('#mlUrl').select();}
 $('#mlCopy').onclick=()=>{const v=$('#mlUrl').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('임명 링크를 복사했습니다. 한 번만 쓸 수 있으니 맡길 사람에게만 보내세요'),()=>{$('#mlUrl').select();document.execCommand('copy');toast('복사했습니다');});};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mldel]');if(!b||!S.admin)return;if(!confirm('이 임명 링크를 취소할까요?'))return;svSend({t:'adm',op:'mgrlinkdel',id:b.dataset.mldel});});
@@ -1104,7 +1104,7 @@ function mgrLinkRes(m){
   if(!m.ok){ML.tok='';try{sessionStorage.removeItem('he.mgr');}catch(e){}toast('이 manager 임명 링크는 이미 쓰였거나 기간이 끝났습니다');gateNote('이 manager 임명 링크는 이미 쓰였거나, 기간이 끝났거나, 취소되었습니다. master 에게 새 링크를 받으세요.');return;}
   ML.slot=m.slot;
   if(S.me||S.admin){if(!confirm('manager 임명 링크로 들어왔습니다. 지금 계정에서 로그아웃하고 '+m.slot+' 권한을 받을까요?')){ML.tok='';try{sessionStorage.removeItem('he.mgr');}catch(e){}return;}if(busy){toast('판이 끝난 뒤에 다시 링크를 여세요');return;}doLogout(false);}
-  setTimeout(()=>{showMgrForm(true);const h=document.querySelector('#mgrForm .mg-head');h.classList.add('link');h.innerHTML='<b>🎟 manager 임명 링크</b><span><b>'+esc(m.slot)+'</b> 권한을 승인 없이 바로 받습니다. 학번·본명·쓸 비밀번호를 적으세요. 링크는 '+xwhen(m.exp)+'까지, 한 번만 쓸 수 있습니다.'+(m.replaces?' (지금 이 자리의 '+esc(m.replaces)+' 은(는) 빠집니다)':'')+'</span>';
+  setTimeout(()=>{showMgrForm(true);const h=document.querySelector('#mgrForm .mg-head');h.classList.add('link');h.innerHTML='<b>🎟 manager 임명 링크</b><span><b>'+esc(m.slot)+'</b> (다음 번호) 권한을 승인 없이 바로 받습니다. 학번·본명·쓸 비밀번호를 적으세요. 링크는 '+xwhen(m.exp)+'까지, 한 번만 쓸 수 있습니다.'+(m.replaces?' (지금 이 자리의 '+esc(m.replaces)+' 은(는) 빠집니다)':'')+'</span>';
     $('#mgrForm button[type=submit]').textContent='🎟 '+m.slot+' 권한 받기';},50);}
 
 $('#xfRetc').addEventListener('change',()=>{$('#xfEtc').hidden=!$('#xfRetc').checked;if($('#xfRetc').checked)$('#xfEtc').focus();});
