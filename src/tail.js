@@ -770,7 +770,7 @@ function tickNext(){const e=TKQ.shift();if(!e){tkBusy=false;return;}tkBusy=true;
   const g=(META[e.g]&&META[e.g].name)||'게임',big=e.amt>=1000000;
   const el=document.createElement('div');el.className='tk-item'+(big?' big':'');
   el.innerHTML='<span class="tk-who"><b>'+esc(e.n)+'</b> 님 · <b>'+esc(g)+'</b> 당첨'+(big?' 🎉':'')+'</span><span class="tk-amt">+'+fmt(e.amt)+'</span>';
-  const tr=$('#tkTrack');tr.innerHTML='';tr.appendChild(el);
+  const tr=$('#tkTrack');tr.innerHTML='';tr.appendChild(el);$('#ticker').classList.toggle('tk-real',!e.fake);
   setTimeout(tickNext,6500);}
 
 /* ---------- 출석 보너스 · 손실 캐시백 ---------- */

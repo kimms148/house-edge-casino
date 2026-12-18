@@ -450,6 +450,7 @@ details.more[open] summary{color:var(--cyan)}
 .ticker::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,220,140,.18) 50%,transparent 70%);background-size:250% 100%;animation:tkShine 2.6s linear infinite;pointer-events:none}
 @keyframes tkShine{from{background-position:150% 0}to{background-position:-100% 0}}
 .ticker .tk-ic{flex:none;font-size:24px;animation:tkPulse 1.2s ease-in-out infinite}
+.ticker.tk-real .tk-ic{animation:none}
 .tk-track{flex:1;overflow:hidden;white-space:nowrap;position:relative;height:100%}
 .tk-item{position:absolute;top:50%;left:0;right:0;transform:translate(100%,-50%);animation:tkSlide .9s cubic-bezier(.2,.9,.3,1) forwards;white-space:nowrap;display:flex;flex-direction:column;line-height:1.15;overflow:hidden}
 .tk-who{font-size:13.5px;color:#e9d9b8;overflow:hidden;text-overflow:ellipsis}
