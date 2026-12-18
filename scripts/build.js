@@ -21,6 +21,7 @@ ${src('games.js')}
 ${src('games2.js')}
 ${src('tutorial.js')}
 ${src('tail.js')}
+${src('race3d.js')}
 ${src('lotto.js')}
 })();
 </script>

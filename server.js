@@ -43,6 +43,7 @@ const STATIC = {
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
   '/notify.webmanifest': ['notify.webmanifest', 'application/manifest+json'],
   '/favicon.ico': ['icons/favicon-32.png', 'image/png'],
+  '/vendor/three.module.min.js': ['vendor/three.module.min.js', 'text/javascript; charset=utf-8'],
 };
 for (const f of ['icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']) { STATIC['/icons/' + f] = ['icons/' + f, 'image/png']; STATIC['/notify-icons/' + f] = ['notify-icons/' + f, 'image/png']; }
 

@@ -675,13 +675,15 @@ function startRoomRace(r){raceRun={id:r.id};$('#voteModal').hidden=true;
   if(view!=='rooms'){setTimeout(finish,Math.max(0,end-srvNow()));return;}
   let seed=0;for(const ch of r.id)seed=(seed*31+ch.charCodeAt(0))>>>0;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   const T=r.players.map((p,i)=>r.race.dur*(i===r.race.winner?.8+rand()*.04:.9+rand()*.1)),K=r.players.map(()=>2+Math.floor(rand()*3)),PH=r.players.map(()=>rand()*6.28);
-  $('#roomsBody').innerHTML=`<div class="room-box"><div class="eyebrow">${RICON[r.g]} ${RNAME[r.g]} · 판돈 ${fmt(r.pot)}</div><div class="race-track">${r.players.map(p=>`<div class="rc-lane ${p.sid===me?'me':''}"><span class="rc-name">${p.lane+1}. ${esc(p.name)}</span><div class="rc-road"><span class="rc-run" data-l="${p.lane}">${RICON[r.g]}</span></div></div>`).join('')}</div><div class="hint" id="rcMsg" style="text-align:center;font-size:15px">곧 출발합니다…</div></div>`;
-  const runs=[...document.querySelectorAll('#roomsBody .rc-run')];
+  $('#roomsBody').innerHTML=`<div class="room-box"><div class="eyebrow">${RICON[r.g]} ${RNAME[r.g]} · 판돈 ${fmt(r.pot)}</div><div class="r3-host" id="rcHost"></div><div class="race-track">${r.players.map(p=>`<div class="rc-lane ${p.sid===me?'me':''}"><span class="rc-name">${p.lane+1}. ${esc(p.name)}</span><div class="rc-road"><span class="rc-run" data-l="${p.lane}">${RICON[r.g]}</span></div></div>`).join('')}</div><div class="hint" id="rcMsg" style="text-align:center;font-size:15px">곧 출발합니다…</div></div>`;
+  const runs=[...document.querySelectorAll('#roomsBody .rc-run')];let v3=null;
+  R3D.mount($('#rcHost'),{kind:r.g==='snail'?'snail':'horse',names:r.players.map(p=>p.name),colors:r.players.map((p,i)=>COLORS[i%COLORS.length]),mine:r.players.findIndex(p=>p.sid===me)}).then(v=>{v3=v;});
   const iv=setInterval(()=>{const t=srvNow()-r.race.startAt;const msg=$('#rcMsg');
     if(t<0){if(msg)msg.textContent='출발 '+Math.ceil(-t/1000)+'초 전';return;}
+    if(v3)v3.set(T.map((Ti,i)=>{const u=Math.min(1,t/Ti);return u>=1?1:Math.max(0,Math.min(.999,u+.07*Math.sin(u*Math.PI*K[i]+PH[i])*(1-u)*Math.min(1,u*6)));}),null);
     if(msg&&msg.textContent!=='달리는 중!')msg.textContent='달리는 중!';
     runs.forEach((el,i)=>{const u=Math.min(1,t/T[i]);const pos=Math.max(0,Math.min(1,u+.07*Math.sin(u*Math.PI*K[i]+PH[i])*(1-u)*Math.min(1,u*6)));el.style.left='calc('+(pos*100).toFixed(2)+'% - '+(pos*34).toFixed(1)+'px)';if(u>=1)el.classList.add('fin');});
-    if(t>=r.race.dur){clearInterval(iv);finish();}},50);}
+    if(t>=r.race.dur){clearInterval(iv);if(v3)v3.finish(r.race.winner);setTimeout(()=>{if(v3)v3.destroy();finish();},v3?1200:0);}},50);}
 function paintRaceEnd(){const d=raceDone;if(!d)return;const r=d.r;
   $('#roomsBody').innerHTML=`<div class="room-box" id="rcEnd"><div class="eyebrow">${RICON[r.g]} ${RNAME[r.g]} 결과</div><div class="loan-big" style="color:${d.iWon?'var(--brass2)':'#e08a80'}">${d.iWon?'승리! +'+fmt(r.pot-d.mine.bet):'패배 −'+fmt(d.mine.bet)}</div>
     <p style="font-size:14px">🏆 <b>${esc(d.win.name)}</b> 님이 판돈 ${fmt(r.pot)}를 모두 가져갔습니다.</p>

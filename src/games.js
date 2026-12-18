@@ -62,6 +62,7 @@ function startRace(o){
     }
     const w=width();
     for(let i=0;i<n;i++)o.runners[i].style.transform=`translateX(${x[i]*w}px)`;
+    if(o.on3d)o.on3d(x.map((v,i)=>fin[i]>=0?1:v),o.kind==='snail'?x.map((_,i)=>stopU[i]>t?1:burstU[i]>t?2:0):null);
     leadTimer+=dt;if(leadTimer>.3){leadTimer=0;let li=0;for(let i=1;i<n;i++)if(x[i]>x[li])li=i;o.onLead&&o.onLead(li);}
     if(firstFin>=0&&!api.finished){api.finished=true;api.winner=firstFin;o.onFinish&&o.onFinish(firstFin);setTimeout(()=>resolveDone(firstFin),900);}
     if(fin.every(v=>v>=0))return;
@@ -88,7 +89,13 @@ function raceGame(cfg){
       if(!this.field||!this.field.length)this.newField();
       st.innerHTML=`<div class="track ${cfg.id==='snail'?'snail':''}"><div class="finish"></div>${this.field.map((h,i)=>`<div class="lane" data-i="${i}"><span class="no" style="background:${h.color}">${i+1}</span><div class="runner"><i>${cfg.glyph}</i></div></div>`).join('')}<div class="photo"></div><div class="commentary" id="comm">출발 대기 중</div></div>`;
       if(cfg.extra)extra.innerHTML=cfg.extra();
+      this.mount3d(st,null);
     },
+    // 3D 화면: 위치는 엔진이 계산하고 3D 는 그리기만 한다. 못 쓰면 2D 그대로.
+    mount3d(st,mine){if(this.v3){this.v3.destroy();this.v3=null;}st.classList.remove('r3-on');const F=this.field,me=this;
+      const tk=st.querySelector('.track');
+      if(!R3D.enabled()){if(R3D.supported()&&tk&&!tk.querySelector('.r3-on2')){const b=document.createElement('button');b.type='button';b.className='r3-on2';b.textContent='🎥 3D로 보기';b.onclick=()=>{if(busy)return;R3D.enable();b.remove();me.mount3d(st,null);};tk.appendChild(b);}return Promise.resolve(null);}
+      return R3D.mount(st,{kind:cfg.id,names:F.map(h=>h.name),colors:F.map(h=>h.color),mine,onOff:()=>{me.v3=null;me.mount3d(st,null);}}).then(v=>{if(!v)return null;if(me.field!==F||!document.body.contains(st)){v.destroy();return null;}me.v3=v;return v;});},
     async play(bet,pick){
       const F=this.field;const payOf=w=>w===pick?Math.floor(bet*F[w].odds):0;
       const r=resolve(cfg.id,bet,()=>{let u=rnd();for(let i=0;i<F.length;i++){u-=F[i].p;if(u<=0)return i;}return F.length-1;},payOf);
@@ -96,11 +103,13 @@ function raceGame(cfg){
       const lanes=[...stage.querySelectorAll('.lane')],runners=lanes.map(l=>l.querySelector('.runner'));
       lanes.forEach((l,i)=>l.classList.toggle('mine',i===pick));
       const comm=$('#comm');
+      const v3p=this.v3?this.mount3d(stage,pick):null;
       for(const c of['3','2','1','출발!']){comm.textContent=c;await wait(450);}
+      if(v3p)await Promise.race([v3p,wait(300)]);const v3=this.v3;
       let manip=r.manip;
-      const race=startRace({n:F.length,winner:r.o,close:r.o!==pick&&nmHit(cfg.id,1)?pick:null,base:cfg.base,spread:cfg.spread,kind:cfg.id,runners,lanes,
+      const race=startRace({n:F.length,winner:r.o,close:r.o!==pick&&nmHit(cfg.id,1)?pick:null,base:cfg.base,spread:cfg.spread,kind:cfg.id,runners,lanes,on3d:v3?(xs,st)=>{if(this.v3===v3)v3.set(xs,st);}:null,
         onLead:li=>{comm.textContent='선두: '+(li+1)+'번 '+F[li].name;liveText='선두 '+(li+1)+'번 '+F[li].name+' / 선택 '+(pick+1)+'번';pushPresence();},
-        onFinish:w=>{stage.querySelector('.photo').classList.add('flash');lanes[w].classList.add('winner');comm.textContent='우승: '+(w+1)+'번 '+F[w].name;}});
+        onFinish:w=>{if(v3)v3.finish(w);stage.querySelector('.photo').classList.add('flash');lanes[w].classList.add('winner');comm.textContent='우승: '+(w+1)+'번 '+F[w].name;}});
       this.liveOverride=(want)=>{
         const lead=race.leader;let nw;
         if(want==='lose'){if(race.winner===pick||true){const others=F.map((_,i)=>i).filter(i=>i!==pick);nw=others.includes(lead)?lead:others[Math.floor(rnd()*others.length)];}}
