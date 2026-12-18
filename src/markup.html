@@ -283,9 +283,10 @@
           <label>1등 상금 (4개) <span><input type="number" id="ltAdmP4" min="0" step="1000000"> P</span></label>
           <label>2등 상금 (3개) <span><input type="number" id="ltAdmP3" min="0" step="100000"> P</span></label>
           <label>3등 상금 (2개) <span><input type="number" id="ltAdmP2" min="0" step="100000"> P</span></label>
+          <label>미수령 당첨금 받을 학생 <span><input type="text" id="ltAdmHeir" maxlength="5" inputmode="numeric" placeholder="학번"></span></label>
         </div>
         <div class="filters"><button type="button" class="abtn w" id="ltAdmSave">설정 저장</button><label style="margin-left:8px"><input type="checkbox" id="ltAdmOn"> 로또 판매</label></div>
-        <p class="hint">같은 등수 당첨이 여러 장이면 상금을 장수대로 나눕니다. 1개 이하는 꽝. 추첨은 매일 오후 1시(한국 시각)에 서버가 자동으로 하고, LIVE 방송(약 27초)이 끝난 뒤 당첨금을 넣습니다.</p>
+        <p class="hint">같은 등수 당첨이 여러 장이면 상금을 장수대로 나눕니다. 1개 이하는 꽝. 추첨은 매일 오후 1시(한국 시각)에 서버가 자동으로 하고, 당첨된 학생은 추첨 후 <b>1시간 안에 [받기]</b>를 눌러야 당첨금을 받고, 1시간이 지나면 받지 않은 당첨금은 모두 위의 학생에게 넘어갑니다 (비우면 하우스가 가져감). <span id="ltAdmHeirNow"></span></p>
       </div>
       <div class="abox master-only">
         <h3>🎲 로또 조작 <span class="hint" style="font-weight:400" id="ltRigNow"></span></h3>
@@ -471,6 +472,7 @@
   <h3 class="xh-title">📜 내 송금 내역</h3>
   <div id="xfHist" class="xh-list"><span class="hint">불러오는 중…</span></div>
 </div></div>
+<button type="button" id="ltClaimBar" class="lt-claimbar" hidden>🎁 로또 당첨금 <b id="ltClaimAmt"></b> 받기 · 남은 시간 <b class="num" id="ltClaimLeft"></b><small>1시간이 지나면 끝</small></button>
 <button type="button" id="ltLiveBar" class="lt-livebar" hidden><i></i><b>LIVE</b> 로또 추첨 방송 중 <span id="ltLiveMine"></span> ▶ 들어가기</button>
 <div id="ltWarn" class="lt-warn" hidden role="alert"><button type="button" class="lt-warn-x" id="ltWarnX" aria-label="작게">✕</button><div class="lt-warn-t">⏰ 로또 추첨 <b id="ltWarnS">60</b>초 전!</div><div class="lt-warn-s">오후 1시 <b>LIVE</b> 추첨이 곧 시작됩니다 · <span id="ltWarnMine"></span></div></div>
 <div id="ltShow" class="lt-show" hidden role="dialog" aria-modal="true" aria-label="로또 추첨 방송">

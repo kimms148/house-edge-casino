@@ -150,6 +150,8 @@ function onServer(m){
     case 'lottodraw':ltDrawMsg(m);break;
     case 'lottoadm':paintLtAdm(m);break;
     case 'lottopaid':ltPaid(m);break;
+    case 'lottoclaimed':ltClaimed(m);break;
+    case 'lottoheir':ltHeir(m);break;
     case 'authok':
       LS.set('he.token',m.token);
       if(m.admin)enterAdmin();else if(HE_CONSOLE)consoleReject();else enterPlayer(m.me,m.mymail);
