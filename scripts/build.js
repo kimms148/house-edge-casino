@@ -11,6 +11,7 @@ ${src('base.css')}
 ${src('games.css')}
 ${src('games2.css')}
 ${src('tutorial.css')}
+${src('lotto.css')}
 </style>
 ${src('markup.html')}
 <script>
@@ -20,6 +21,7 @@ ${src('games.js')}
 ${src('games2.js')}
 ${src('tutorial.js')}
 ${src('tail.js')}
+${src('lotto.js')}
 })();
 </script>
 `;

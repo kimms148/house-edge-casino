@@ -1,6 +1,10 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// 판이 진행 중일 때 뜨는 창(독촉 · 출석 · 알림)은 판이 끝날 때까지 미뤄서 게임 화면을 가리지 않게 한다
+const IDLEQ=[];function whenIdle(key,fn){if(!busy){fn();return;}const i=IDLEQ.findIndex(x=>x.key===key);if(i>=0)IDLEQ.splice(i,1);IDLEQ.push({key,fn});document.body.classList.add('is-busy');}
+function idleFlush(){document.body.classList.toggle('is-busy',!!busy);if(!busy&&typeof noticePump==='function'&&NQ.length)setTimeout(()=>{if(!busy)noticePump();},1500);if(busy||!IDLEQ.length)return;setTimeout(()=>{if(busy)return;const q=IDLEQ.splice(0);q.forEach((x,i)=>setTimeout(()=>{if(!busy)x.fn();else IDLEQ.push(x);},i*600));},1200);}
+setInterval(()=>{document.body.classList.toggle('is-busy',!!busy);if(!busy&&IDLEQ.length)idleFlush();},2000);
 const rnd=Math.random;
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const fmt=n=>Math.floor(n).toLocaleString('ko-KR')+'P';
@@ -136,6 +140,13 @@ function onServer(m){
       if(m.admin)enterAdmin();else if(m.me){svFlush();enterPlayer(m.me,m.mymail);}else{LS.del('he.token');showGate();}
       if(typeof mgrLinkKick==='function')mgrLinkKick();
       break;
+    case 'rostchk':rosChkRes(m);break;
+    case 'roster':paintRoster(m);break;
+    case 'lotto':ltState(m);break;
+    case 'lottoerr':ltErr(m.msg);break;
+    case 'lottodraw':ltDrawMsg(m);break;
+    case 'lottoadm':paintLtAdm(m);break;
+    case 'lottopaid':ltPaid(m);break;
     case 'authok':
       LS.set('he.token',m.token);
       if(m.admin)enterAdmin();else enterPlayer(m.me,m.mymail);
@@ -195,8 +206,8 @@ function onServer(m){
     case 'admins':paintAdminsOnline(m.list||[]);break;
     case 'admlog':admLogRecv(m);break;
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
-    case 'daily':if(S.me){showDaily(m);if(typeof sfxCoins==='function')sfxCoins(8);}break;
-    case 'dun':if(S.me)showDun(m);break;
+    case 'daily':if(S.me)whenIdle('daily',()=>{showDaily(m);if(typeof sfxCoins==='function')sfxCoins(8);});break;
+    case 'dun':if(S.me)whenIdle('dun',()=>showDun(m));break;
     case 'rename':if(S.me){S.me.name=m.name;paintWho();toast('관리자가 이름을 '+m.name+'(으)로 바꿨습니다');}break;
     case 'dbinfo':DBINFO=m;paintDbInfo();break;
     case 'admack':toast(m.msg||(m.ok?'완료':'실패'));break;
@@ -304,7 +315,7 @@ function show(v){
   if(busy&&v!=='game'){toast('판이 끝난 뒤에 이동할 수 있습니다');return;}
   if(!S.admin&&S.chat&&S.chat.open&&v!=='chat'){toast('관리자와 대화가 끝날 때까지 다른 화면으로 갈 수 없습니다');v='chat';}
   view=v;
-  for(const id of['lobby','game','rooms','rank','stats','loan','chat','mail','admin','inbox','chats'])$('#v-'+id).hidden=id!==v;
+  for(const id of['lobby','game','rooms','rank','stats','lotto','loan','chat','mail','admin','inbox','chats'])$('#v-'+id).hidden=id!==v;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===v||(v==='game'&&b.dataset.v==='lobby'))));
   if(v==='stats')renderStats();
   if(v==='rank'){if(!RANK)svSend({t:'rank'});renderRank();}
@@ -392,9 +403,9 @@ async function play(){
   if(list.length&&choice==null){toast((cur.choiceLabel||'선택')+'을(를) 먼저 고르세요');return;}
   if(S.chat&&S.chat.open){handleChat();return;}
   if(isPaused(cur.id)){toast('지금은 관리자가 이 게임을 멈춰 두었습니다');setPlayBtn();return;}
-  busy=true;setPlayBtn();
+  busy=true;document.body.classList.add('is-busy');setPlayBtn();
   const ack=await betRequest(cur.id,bet);
-  if(ack.t!=='betok'){busy=false;setPlayBtn();toast(ack.msg||'베팅할 수 없습니다');if(ack.bal!=null){S.bal=ack.bal;updateBal();}return;}
+  if(ack.t!=='betok'){busy=false;setPlayBtn();idleFlush();toast(ack.msg||'베팅할 수 없습니다');if(ack.bal!=null){S.bal=ack.bal;updateBal();}return;}
   S.rid=ack.rid||'';playing=true;S.bal=ack.bal;shownBal=S.bal+bet;updateBal();
   const pick=list.length?list[choice].label:'';
   curBetInfo={bet,pick};liveText='';pushPresence();
@@ -404,7 +415,7 @@ async function play(){
   const pay=Math.max(0,Math.floor(r.pay||0));
   if(S.rid!==null)svSettle({t:'settle',rid:S.rid,pay,manip:!!r.manip,d:r.manip?pay-Math.floor(r.fairPay||0):0,winner:Number.isInteger(r.winner)?r.winner:undefined});
   showResult(r.bet||bet,pay,r.text);
-  busy=false;playing=false;curBetInfo=null;liveText='';setPlayBtn();
+  busy=false;playing=false;curBetInfo=null;liveText='';setPlayBtn();idleFlush();
   updateBal();pushPresence(); // the server answers with the new balance
   if(cur.after)cur.after();
   if(cur&&cur.pendingStable&&cur.refresh){cur.pendingStable=false;}

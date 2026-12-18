@@ -17,6 +17,7 @@
       <form id="signupForm" class="field" style="gap:12px" novalidate hidden>
         <div class="field"><label for="suSid">학번 (5자리)</label><input type="text" id="suSid" inputmode="numeric" maxlength="5" autocomplete="username" placeholder="예: 20319"><div class="note" id="suSidNote">학년(1~3) 1자리 + 반 2자리 + 번호 2자리</div></div>
         <div class="field"><label for="suName">이름 (실명, 필수)</label><input type="text" id="suName" maxlength="12" autocomplete="name"></div>
+        <p class="ros-note" id="suRos" hidden></p>
         <div class="field"><label for="suNick">닉네임 (선택)</label><input type="text" id="suNick" maxlength="10" autocomplete="off" placeholder="랭킹에 보이는 이름"><div class="note">비워 두면 실명이 보입니다. 나중에 바꿀 수 있습니다.</div></div>
         <div class="field"><label for="suPw">비밀번호 (4자 이상)</label><input type="password" id="suPw" autocomplete="new-password"></div>
         <div class="field"><label for="suPw2">비밀번호 확인</label><input type="password" id="suPw2" autocomplete="new-password"></div>
@@ -50,6 +51,7 @@
     <button type="button" data-v="lobby" data-role="player">로비</button>
     <button type="button" data-v="rank">랭킹</button>
     <button type="button" data-v="stats" data-role="player">기록</button>
+    <button type="button" data-v="lotto" data-role="player">🎟 로또<span class="lt-livepill">LIVE</span></button>
     <button type="button" data-v="loan" data-role="player">대출</button>
     <button type="button" data-v="mail" data-role="player">건의함</button>
     <button type="button" data-v="admin" data-role="admin">관리자 콘솔<span class="badge" id="reqBadge" hidden>0</span></button>
@@ -109,6 +111,33 @@
     </div>
   </section>
 
+  <section class="view" id="v-lotto" hidden>
+    <div class="lt-head">
+      <div><div class="eyebrow">HOUSE LOTTO · 4 / 12</div><h2>하우스 로또 <em>4/12</em></h2><p class="hint">1부터 12 중 숫자 4개를 고르세요. 매일 <b>오후 1시</b>에 4개를 추첨합니다.</p></div>
+      <div class="lt-cd"><small>다음 추첨까지</small><b class="num" id="ltCd">--:--:--</b><small id="ltWhen"></small></div>
+    </div>
+    <button type="button" class="lt-livebig" id="ltLiveBig" hidden><i></i><b>LIVE</b> 지금 로또 추첨 방송 중 — 들어가서 보기 ▶</button>
+    <div class="lt-grid">
+      <section class="lt-card">
+        <h3>🎟 번호 고르기</h3>
+        <p class="hint">공을 눌러 4개를 고르세요. 다시 누르면 빠집니다.</p>
+        <div class="lt-pick" id="ltPick"></div>
+        <div class="lt-foot"><span class="lt-cnt num" id="ltCnt">0 / 4</span><button type="button" class="abtn" id="ltAuto">🎲 자동 선택</button><button type="button" class="abtn" id="ltClr">지우기</button><span class="sp"></span><span class="hint" id="ltPrice"></span><button type="button" class="lt-buy" id="ltBuy" disabled>구매하기</button></div>
+        <p class="lt-err" id="ltErr" hidden></p>
+        <h3 style="margin-top:16px">이번 회차 내 로또 <span class="hint" style="font-weight:400" id="ltMineN"></span></h3>
+        <div class="lt-tks" id="ltMine"></div>
+      </section>
+      <section class="lt-card">
+        <h3>📺 지난 추첨</h3>
+        <div id="ltLast"><p class="hint">아직 추첨한 적이 없습니다.</p></div>
+        <h3 style="margin-top:16px">최근 당첨 번호</h3>
+        <div id="ltHist" class="lt-hist"></div>
+        <h3 style="margin-top:16px">📊 당첨금과 확률</h3>
+        <table class="lt-odds" id="ltOdds"></table>
+        <p class="lt-note" id="ltRule"></p>
+      </section>
+    </div>
+  </section>
   <section class="view" id="v-rank" hidden>
     <div class="view-head"><div><div class="eyebrow">수익률 = (현재 자산 − 10,000P) ÷ 10,000P</div><h2>랭킹</h2></div><span class="hint" id="rankAt"></span></div>
     <div class="lbl" style="margin-bottom:6px">반별 순위 · 반 평균 수익률 (아래에서 전체 순위나 반별 순위를 고르세요)</div>
@@ -180,6 +209,8 @@
       <button type="button" role="tab" data-at="ops">⚙️ 운영 설정</button>
       <button type="button" role="tab" data-at="loan">💸 파산 · 경주방<i class="at-badge" id="atBk" hidden></i></button>
       <button type="button" role="tab" data-at="xfer">🔁 송금 내역</button>
+      <button type="button" role="tab" data-at="lotto">🎟 로또</button>
+      <button type="button" role="tab" data-at="roster">📋 학생 명단</button>
       <button type="button" role="tab" data-at="acct">🔐 계정 · 권한<i class="at-badge" id="atMgr" hidden></i></button>
       <button type="button" role="tab" data-at="tools">💾 백업 · 도구</button>
     </div>
@@ -235,6 +266,44 @@
         <h3>🔁 학생끼리 송금 내역 <span class="hint" style="font-weight:400" id="xfAdmSum"></span></h3>
         <div class="filters"><input type="text" id="xfAdmQ" placeholder="이름·학번 검색" style="width:160px"></div>
         <div id="xfAdmList" class="xh-list adm"><span class="hint" style="color:var(--smute)">아직 송금이 없습니다.</span></div>
+      </div>
+    </div>
+    <div class="apanel" data-ap="lotto" role="tabpanel">
+      <div class="abox">
+        <h3>🎟 로또 4/12 — 이번 회차</h3>
+        <div id="ltAdmNow" class="lt-adm-now"><span class="hint">불러오는 중…</span></div>
+        <div id="ltAdmLast" class="lt-adm-last"></div>
+      </div>
+      <div class="abox master-only">
+        <h3>로또 설정 <span class="hint" style="font-weight:400">master 전용</span></h3>
+        <div class="lt-set">
+          <label>한 장 가격 <span><input type="number" id="ltAdmPrice" min="100" step="1000"> P</span></label>
+          <label>한 사람 장수 제한 <span><input type="number" id="ltAdmMax" min="1" max="100"> 장</span></label>
+          <label>세금 <span><input type="number" id="ltAdmTax" min="0" max="100"> %</span></label>
+          <label>1등 상금 (4개) <span><input type="number" id="ltAdmP4" min="0" step="1000000"> P</span></label>
+          <label>2등 상금 (3개) <span><input type="number" id="ltAdmP3" min="0" step="100000"> P</span></label>
+          <label>3등 상금 (2개) <span><input type="number" id="ltAdmP2" min="0" step="100000"> P</span></label>
+        </div>
+        <div class="filters"><button type="button" class="abtn w" id="ltAdmSave">설정 저장</button><label style="margin-left:8px"><input type="checkbox" id="ltAdmOn"> 로또 판매</label></div>
+        <p class="hint">같은 등수 당첨이 여러 장이면 상금을 장수대로 나눕니다. 1개 이하는 꽝. 추첨은 매일 오후 1시(한국 시각)에 서버가 자동으로 하고, LIVE 방송(약 27초)이 끝난 뒤 당첨금을 넣습니다.</p>
+      </div>
+      <div class="abox master-only">
+        <h3>🎲 로또 조작 <span class="hint" style="font-weight:400" id="ltRigNow"></span></h3>
+        <div class="filters"><select id="ltRigMode"><option value="random">조작 없음 (무작위)</option><option value="fixed">번호 직접 정하기</option><option value="nojack">1등 안 나오게</option><option value="min">당첨금 가장 적게</option><option value="max">당첨금 가장 많게</option></select><button type="button" class="abtn" id="ltRigSave">적용</button></div>
+        <div class="lt-pick sm" id="ltRigPick" hidden></div>
+        <p class="hint">다음 추첨 한 번에만 적용되고, 추첨이 끝나면 무작위로 돌아갑니다. 학생 화면에서는 평소처럼 공이 뽑히는 것처럼 보입니다.</p>
+      </div>
+    </div>
+    <div class="apanel" data-ap="roster" role="tabpanel">
+      <div class="abox master-only">
+        <h3>📋 학생 명단 · 누가 들어왔나 <span class="hint" style="font-weight:400" id="rosSum"></span></h3>
+        <div class="filters"><input type="text" id="rosQ" placeholder="이름·학번 검색" style="width:160px"><button type="button" class="abtn" id="rosOpenAll">모두 펴기</button><button type="button" class="abtn" id="rosCloseAll">모두 접기</button><button type="button" class="abtn" id="rosEditBtn">명단 고치기</button></div>
+        <div id="rosList" class="ros-list"><span class="hint">명단이 아직 없습니다. [명단 고치기]에서 붙여 넣으세요.</span></div>
+        <div id="rosEdit" class="ros-edit" hidden>
+          <p class="hint">한 줄에 한 명씩 <b>학번 이름</b> 으로 적습니다. 예: <span class="num">20101 홍길동</span>. 저장하면 지금 명단을 통째로 바꿉니다.</p>
+          <textarea id="rosText" rows="12" spellcheck="false"></textarea>
+          <div class="filters"><button type="button" class="abtn w" id="rosSave">명단 저장</button><button type="button" class="abtn" id="rosCancel">닫기</button><span class="hint" id="rosCount"></span></div>
+        </div>
       </div>
     </div>
     <div class="apanel cols" data-ap="acct" role="tabpanel">
@@ -397,6 +466,20 @@
   <h3 class="xh-title">📜 내 송금 내역</h3>
   <div id="xfHist" class="xh-list"><span class="hint">불러오는 중…</span></div>
 </div></div>
+<button type="button" id="ltLiveBar" class="lt-livebar" hidden><i></i><b>LIVE</b> 로또 추첨 방송 중 <span id="ltLiveMine"></span> ▶ 들어가기</button>
+<div id="ltWarn" class="lt-warn" hidden role="alert"><button type="button" class="lt-warn-x" id="ltWarnX" aria-label="작게">✕</button><div class="lt-warn-t">⏰ 로또 추첨 <b id="ltWarnS">60</b>초 전!</div><div class="lt-warn-s">오후 1시 <b>LIVE</b> 추첨이 곧 시작됩니다 · <span id="ltWarnMine"></span></div></div>
+<div id="ltShow" class="lt-show" hidden role="dialog" aria-modal="true" aria-label="로또 추첨 방송">
+  <div class="lt-sbox">
+    <div class="lt-live"><i></i>LIVE · <span id="ltShowT">오후 1시 로또 추첨</span></div>
+    <button type="button" class="lt-skip" id="ltSkip">건너뛰기 ⏭</button>
+    <div class="lt-mach"><canvas id="ltCan" width="300" height="330"></canvas></div>
+    <div class="lt-cap" id="ltCap">곧 추첨을 시작합니다</div>
+    <div class="lt-slots" id="ltSlots"></div>
+    <div class="lt-tks show" id="ltShowTks"></div>
+  </div>
+  <div class="lt-result" id="ltResult"><div class="lt-rbox" id="ltRbox"></div></div>
+  <canvas id="ltFx" class="lt-fx"></canvas>
+</div>
 <div id="nickModal" class="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="nickT" style="max-width:420px">
   <div class="eyebrow">NICKNAME</div><h2 id="nickT" style="font-size:20px">닉네임 변경</h2>
   <p class="hint">랭킹과 화면 위쪽에 보이는 이름입니다. 한글·영문·숫자 2~10자. <b id="nickCostTxt">닉네임을 바꾸는 데 500,000P가 듭니다.</b> 비워서 저장하면 무료로 실명으로 돌아갑니다. 관리자에게는 실명이 항상 함께 보입니다.</p>
