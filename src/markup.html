@@ -283,10 +283,9 @@
           <label>1등 상금 (4개) <span><input type="number" id="ltAdmP4" min="0" step="1000000"> P</span></label>
           <label>2등 상금 (3개) <span><input type="number" id="ltAdmP3" min="0" step="100000"> P</span></label>
           <label>3등 상금 (2개) <span><input type="number" id="ltAdmP2" min="0" step="100000"> P</span></label>
-          <label>미수령 당첨금 받을 학생 <span><input type="text" id="ltAdmHeir" maxlength="5" inputmode="numeric" placeholder="학번"></span></label>
         </div>
         <div class="filters"><button type="button" class="abtn w" id="ltAdmSave">설정 저장</button><label style="margin-left:8px"><input type="checkbox" id="ltAdmOn"> 로또 판매</label></div>
-        <p class="hint">같은 등수 당첨이 여러 장이면 상금을 장수대로 나눕니다. 1개 이하는 꽝. 추첨은 매일 오후 1시(한국 시각)에 서버가 자동으로 하고, 당첨된 학생은 추첨 후 <b>1시간 안에 [받기]</b>를 눌러야 당첨금을 받고, 1시간이 지나면 받지 않은 당첨금은 모두 위의 학생에게 넘어갑니다 (비우면 하우스가 가져감). <span id="ltAdmHeirNow"></span></p>
+        <p class="hint">같은 등수 당첨이 여러 장이면 상금을 장수대로 나눕니다. 1개 이하는 꽝. 추첨은 매일 오후 1시(한국 시각)에 서버가 자동으로 하고, 당첨된 학생은 추첨 후 <b>1시간 안에 [받기]</b>를 눌러야 당첨금을 받고, 1시간이 지나면 받지 않은 당첨금은 <b>같은 등수에서 받은 사람들이 나눠 갖습니다</b> (같은 등수에서 아무도 안 받았으면 하우스).</p>
       </div>
       <div class="abox master-only">
         <h3>🎲 로또 조작 <span class="hint" style="font-weight:400" id="ltRigNow"></span></h3>

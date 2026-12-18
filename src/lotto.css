@@ -221,3 +221,4 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
 .lt-later{display:block;margin:8px auto 0;background:none;border:0;color:#8a857c;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
 .lt-lost{color:#ff8a80;font-weight:700}.lt-got{color:#7ef0a6;font-weight:700}
 .lt-lostmsg{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:rgba(180,71,62,.12);border:1px solid #6a3a34;color:#ff9b8f;font-size:13px}
+.lt-bonusmsg{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:rgba(90,158,119,.12);border:1px solid #3f6e53;color:#8fd8aa;font-size:13px}

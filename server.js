@@ -600,24 +600,22 @@ const drawTime = day => Date.parse(day + 'T13:00:00+09:00');
 const curDrawId = (now = Date.now()) => { const d = kstDay(now); return now < drawTime(d) ? d : kstDay(now + 86400e3); };
 const lottoDraws = () => (DB.meta.lottoDraws = DB.meta.lottoDraws || {});
 const lastDraw = () => { const ks = Object.keys(lottoDraws()).filter(k => lottoDraws()[k].done).sort(); return ks.length ? Object.assign({ id: ks[ks.length - 1] }, lottoDraws()[ks[ks.length - 1]]) : null; };
-const pubTk = t => ({ id: t.id, d: t.d, n: t.n, p: t.p, at: t.at, m: t.m, pay: t.pay, gross: t.gross, paid: t.paid });
-// 미수령 당첨금을 받을 학생 (master 가 정함). 없으면 하우스가 가져간다.
-const lottoHeir = () => { const sid = settings().lottoHeir; const u = sid && DB.users[sid]; return u && isApproved(u) && !u.practice ? u : null; };
+const pubTk = t => ({ id: t.id, d: t.d, n: t.n, p: t.p, at: t.at, m: t.m, pay: t.pay, gross: t.gross, paid: t.paid, bonus: t.bonus });
 const COMBOS = (() => { const r = []; for (let a = 1; a <= LOTTO_N; a++) for (let b = a + 1; b <= LOTTO_N; b++) for (let c = b + 1; c <= LOTTO_N; c++) for (let d = c + 1; d <= LOTTO_N; d++) r.push([a, b, c, d]); return r; })();
 const drawTickets = id => { const out = []; for (const u of Object.values(DB.users)) for (const t of (u.lotto || [])) if (t.d === id) out.push({ u, t }); return out; };
 function lottoState(u) {
   const id = curDrawId(), ld = lastDraw(), tk = (u && u.lotto) || [], cf = lcfg();
   const hist = Object.keys(lottoDraws()).filter(k => lottoDraws()[k].done).sort().slice(-7).reverse().map(k => ({ id: k, nums: lottoDraws()[k].nums }));
   return { t: 'lotto', n: LOTTO_N, on: cf.on, price: cf.price, max: cf.max, tax: cf.tax, pools: cf.pools, drawId: id, next: drawTime(id), now: Date.now(),
-    heir: lottoHeir() ? disp(lottoHeir()) : '', claimMs: LOTTO_CLAIM_MS, mine: tk.filter(t => t.d === id).map(pubTk), last: ld ? { id: ld.id, nums: ld.nums, at: ld.at, liveEnd: ld.at + LOTTO_LIVE_MS, deadline: ld.at + LOTTO_CLAIM_MS, expired: !!ld.expired, cnt: ld.cnt, mine: tk.filter(t => t.d === ld.id).map(pubTk) } : null, hist };
+    claimMs: LOTTO_CLAIM_MS, mine: tk.filter(t => t.d === id).map(pubTk), last: ld ? { id: ld.id, nums: ld.nums, at: ld.at, liveEnd: ld.at + LOTTO_LIVE_MS, deadline: ld.at + LOTTO_CLAIM_MS, expired: !!ld.expired, cnt: ld.cnt, mine: tk.filter(t => t.d === ld.id).map(pubTk) } : null, hist };
 }
 const lottoRig = () => DB.meta.lottoRig || { mode: 'random' };
 function lottoAdm() {
   const id = curDrawId(), tks = drawTickets(id), ld = lastDraw(), buyers = new Set(tks.map(x => x.u.sid));
   const list = tks.sort((a, b) => a.t.at - b.t.at).map(({ u, t }) => ({ sid: u.sid, name: disp(u), n: t.n, p: t.p, at: t.at }));
-  const lastList = ld ? drawTickets(ld.id).map(({ u, t }) => ({ sid: u.sid, name: disp(u), n: t.n, p: t.p, m: t.m, pay: t.pay, paid: t.paid })).sort((a, b) => (b.m || 0) - (a.m || 0)) : [];
-  return { t: 'lottoadm', heir: lottoHeir() ? disp(lottoHeir()) + ' (' + lottoHeir().sid + ')' : '', drawId: id, next: drawTime(id), sold: tks.length, buyers: buyers.size, list, rig: lottoRig(),
-    last: ld ? { id: ld.id, nums: ld.nums, sold: ld.sold, take: ld.take, payout: ld.payout, tax: ld.tax, cnt: ld.cnt, rigged: ld.rigged || '', claimed: ld.claimed || 0, lost: ld.lost || 0, expired: !!ld.expired, deadline: ld.at + LOTTO_CLAIM_MS, heirSid: ld.heir || '', list: lastList } : null };
+  const lastList = ld ? drawTickets(ld.id).map(({ u, t }) => ({ sid: u.sid, name: disp(u), n: t.n, p: t.p, m: t.m, pay: t.pay, paid: t.paid, bonus: t.bonus || 0 })).sort((a, b) => (b.m || 0) - (a.m || 0)) : [];
+  return { t: 'lottoadm', drawId: id, next: drawTime(id), sold: tks.length, buyers: buyers.size, list, rig: lottoRig(),
+    last: ld ? { id: ld.id, nums: ld.nums, sold: ld.sold, take: ld.take, payout: ld.payout, tax: ld.tax, cnt: ld.cnt, rigged: ld.rigged || '', claimed: ld.claimed || 0, lost: ld.lost || 0, moved: ld.moved || 0, house: ld.house || 0, expired: !!ld.expired, deadline: ld.at + LOTTO_CLAIM_MS, list: lastList } : null };
 }
 function pushLottoAdm() { const m = lottoAdm(); for (const c of admins()) send(c, m); }
 // 조작: random 무작위 · fixed 정한 번호 · nojack 1등 없게 · min 당첨금이 가장 적게 · max 당첨금이 가장 많게
@@ -654,7 +652,7 @@ function claimLotto(u, id) {
   const d = lottoDraws()[id], now = Date.now();
   if (!d || !d.done) return { ok: false, msg: '아직 추첨하지 않았습니다.' };
   if (now < d.at + 15000) return { ok: false, msg: 'LIVE 추첨 결과가 나온 뒤에 받을 수 있습니다.' };
-  if (d.expired || now > d.at + LOTTO_CLAIM_MS) return { ok: false, msg: '⏰ 받을 수 있는 1시간이 지나 당첨금이 사라졌습니다.' };
+  if (d.expired || now > d.at + LOTTO_CLAIM_MS) return { ok: false, msg: '⏰ 받을 수 있는 1시간이 지나 당첨금이 같은 등수에게 넘어갔습니다.' };
   let pay = 0, m = 0;
   for (const t of (u.lotto || [])) if (t.d === id && t.paid === false && t.pay) { t.paid = true; pay += t.pay; m = Math.max(m, t.m);
     logEv(u, 'give', '로또 ' + id + ' ' + LT_RANK[t.m] + ' 당첨금 받음 (' + d.nums.join('·') + ') +' + t.pay.toLocaleString() + 'P (세금 ' + (t.gross - t.pay).toLocaleString() + 'P 뗌)', t.pay); }
@@ -664,15 +662,29 @@ function claimLotto(u, id) {
   pushBal(u.sid, {}); scheduleUsers(); scheduleRank(); pushLottoAdm();
   return { ok: true, pay, m };
 }
-// 1시간이 지나면 끝: 아무도 받지 않은 당첨금은 정해 둔 학생에게 모두 넘긴다
+// 1시간이 지나면 끝: 받지 않은 당첨금은 같은 등수에서 [받기]를 누른 사람들이 나눠 갖는다 (아무도 안 받았으면 하우스)
 function expireLotto(id) {
   const d = lottoDraws()[id]; if (!d || d.expired) return;
-  let lost = 0; const who = [];
-  for (const { u, t } of drawTickets(id)) { if (t.paid !== false) continue; if (t.pay) { lost += t.pay; who.push(disp(u)); t.paid = 'lost'; logEv(u, 'take', '로또 ' + id + ' ' + LT_RANK[t.m] + ' 당첨금 ' + t.pay.toLocaleString() + 'P를 1시간 안에 받지 않아 사라졌습니다', 0); } else t.paid = true; store.saveUser(u); }
-  const heir = lottoHeir(); d.expired = true; d.lost = lost; d.heir = heir && lost ? heir.sid : '';
-  if (heir && lost) { heir.bal += lost; logEv(heir, 'give', '로또 ' + id + ' 미수령 당첨금을 모두 받음 +' + lost.toLocaleString() + 'P', lost); store.saveUser(heir); pushBal(heir.sid, {}); for (const c of userConns(heir.sid)) send(c, { t: 'lottoheir', id, pay: lost }); }
+  const tks = drawTickets(id), lost = { 4: 0, 3: 0, 2: 0 }, takers = { 4: [], 3: [], 2: [] };
+  for (const { u, t } of tks) {
+    if (!t.pay || lost[t.m] == null) { if (t.paid === false) t.paid = true; continue; }
+    if (t.paid === false) { lost[t.m] += t.pay; t.paid = 'lost'; logEv(u, 'take', '로또 ' + id + ' ' + LT_RANK[t.m] + ' 당첨금 ' + t.pay.toLocaleString() + 'P를 1시간 안에 받지 않아 같은 등수에게 넘어갔습니다', 0); }
+    else if (t.paid === true) takers[t.m].push({ u, t });
+  }
+  let moved = 0, house = 0; const got = {}, notes = [];
+  for (const m of [4, 3, 2]) {
+    if (!lost[m]) continue;
+    if (!takers[m].length) { house += lost[m]; notes.push(LT_RANK[m] + ' ' + lost[m].toLocaleString() + 'P → 하우스'); continue; }
+    const each = Math.floor(lost[m] / takers[m].length);
+    for (const { u, t } of takers[m]) { t.bonus = (t.bonus || 0) + each; u.bal += each; got[u.sid] = (got[u.sid] || 0) + each;
+      logEv(u, 'give', '로또 ' + id + ' ' + LT_RANK[m] + ' 미수령 당첨금 몫 +' + each.toLocaleString() + 'P (같은 등수가 받지 않음)', each); }
+    moved += each * takers[m].length; notes.push(LT_RANK[m] + ' ' + lost[m].toLocaleString() + 'P → 받은 ' + takers[m].length + '장이 나눔');
+  }
+  for (const { u } of tks) store.saveUser(u);
+  d.expired = true; d.lost = lost[4] + lost[3] + lost[2]; d.moved = moved; d.house = house;
   store.saveMeta('lottoDraws', DB.meta.lottoDraws);
-  if (lost) logNotif('로또 미수령', id + ' 회차 당첨금 ' + lost.toLocaleString() + 'P를 ' + who.length + '명이 1시간 안에 받지 않았습니다 → ' + (heir ? disp(heir) + '(' + heir.sid + ')에게 넘김' : '하우스가 가져감'), 'sys-lotto');
+  for (const sid of Object.keys(got)) { pushBal(sid, {}); for (const c of userConns(sid)) send(c, { t: 'lottobonus', id, pay: got[sid] }); }
+  if (d.lost) logNotif('로또 미수령', id + ' 회차 미수령 ' + d.lost.toLocaleString() + 'P — ' + notes.join(', '), 'sys-lotto');
   for (const c of conns) if (c.sid && DB.users[c.sid]) send(c, lottoState(DB.users[c.sid]));
   scheduleUsers(); scheduleRank(); pushLottoAdm();
 }
@@ -1318,7 +1330,6 @@ wss.on('connection', ws => {
           if ('lottoMax' in m) { const lm = Math.floor(+m.lottoMax); if (!(lm >= 1 && lm <= 100)) return ack(false, '장수 제한은 1~100장입니다.'); set.lottoMax = lm; msg = '이제 한 사람이 한 회차에 ' + lm + '장까지 살 수 있습니다.'; }
           if ('lottoTax' in m) { const lt = Math.floor(+m.lottoTax); if (!(lt >= 0 && lt <= 100)) return ack(false, '세금은 0~100%입니다.'); set.lottoTax = lt; msg = '로또 당첨금 세금을 ' + lt + '%로 바꿨습니다.'; }
           for (const k of ['lottoP4', 'lottoP3', 'lottoP2']) if (k in m) { const v = Math.floor(+m[k]); if (!(v >= 0 && v <= 1e12)) return ack(false, '상금을 확인하세요.'); set[k] = v; msg = '로또 상금을 바꿨습니다.'; }
-          if ('lottoHeir' in m) { const h = String(m.lottoHeir || '').trim(); if (h && !(DB.users[h] && isApproved(DB.users[h]))) return ack(false, '그 학번의 승인된 학생이 없습니다.'); set.lottoHeir = h; msg = h ? '1시간 안에 받지 않은 로또 당첨금은 이제 ' + disp(DB.users[h]) + '(' + h + ')에게 모두 넘어갑니다.' : '미수령 당첨금은 이제 하우스가 가져갑니다.'; }
           if ('lottoOn' in m) { set.lottoOn = !!m.lottoOn; msg = set.lottoOn ? '로또 판매를 켰습니다.' : '로또 판매를 멈췄습니다. 이미 산 로또는 그대로 추첨합니다.'; }
           if ('dun' in m) { set.dun = !!m.dun; msg = set.dun ? '빚이 있는 학생에게 독촉 메시지를 보냅니다.' : '독촉 메시지를 껐습니다.'; }
           DB.meta.settings = Object.assign({}, DB.meta.settings || {}, set); store.saveMeta('settings', DB.meta.settings);
