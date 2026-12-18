@@ -179,6 +179,7 @@
       <button type="button" role="tab" data-at="rig">🎲 확률 조작</button>
       <button type="button" role="tab" data-at="ops">⚙️ 운영 설정</button>
       <button type="button" role="tab" data-at="loan">💸 파산 · 경주방<i class="at-badge" id="atBk" hidden></i></button>
+      <button type="button" role="tab" data-at="xfer">🔁 송금 내역</button>
       <button type="button" role="tab" data-at="acct">🔐 계정 · 권한<i class="at-badge" id="atMgr" hidden></i></button>
       <button type="button" role="tab" data-at="tools">💾 백업 · 도구</button>
     </div>
@@ -229,6 +230,13 @@
           <div id="roomsAdm" style="display:grid;gap:6px;font-size:12.5px"><span class="hint" style="color:var(--smute)">열린 방이 없습니다.</span></div>
         </div>
     </div>
+    <div class="apanel" data-ap="xfer" role="tabpanel">
+      <div class="abox">
+        <h3>🔁 학생끼리 송금 내역 <span class="hint" style="font-weight:400" id="xfAdmSum"></span></h3>
+        <div class="filters"><input type="text" id="xfAdmQ" placeholder="이름·학번 검색" style="width:160px"></div>
+        <div id="xfAdmList" class="xh-list adm"><span class="hint" style="color:var(--smute)">아직 송금이 없습니다.</span></div>
+      </div>
+    </div>
     <div class="apanel cols" data-ap="acct" role="tabpanel">
     <div class="abox master-only" id="permBox">
       <h3>🔐 manager 권한 <span class="hint" style="font-weight:400">· 켜면 그 manager 계정도 쓸 수 있습니다. 바로 적용됩니다.</span></h3>
@@ -237,6 +245,11 @@
       <div class="abox master-only" id="mgrRegBox">
         <h3>🛡 manager 등록 <span class="hint" style="font-weight:400">· 로그인 화면의 [manager 등록 신청]으로 들어온 신청</span></h3>
         <div id="mgrSlots" class="mgr-slots"></div>
+        <div class="mlink-make"><b>🎟 임명 링크</b><span class="hint">링크를 받은 사람이 학번·본명·비밀번호를 적으면 승인 없이 바로 그 자리의 manager 가 됩니다. 한 번만 쓸 수 있고 24시간 뒤 끝납니다.</span>
+          <div class="abtns"><select id="mlSlot"><option value="manager1">manager1</option><option value="manager2">manager2</option></select><button type="button" class="abtn w" id="mlMake">링크 만들기</button></div>
+          <div id="mlNew" hidden class="mlink-new"><input type="text" id="mlUrl" readonly aria-label="임명 링크"><button type="button" class="abtn w" id="mlCopy">복사</button></div>
+          <div id="mlList" style="display:grid;gap:4px"></div>
+        </div>
         <div id="mgrReqList" style="display:grid;gap:6px;margin-top:10px"></div>
       </div>
       <div class="abox master-only" id="mgrPwBox">
@@ -373,10 +386,16 @@
   <form id="xferForm" class="field" style="gap:10px" novalidate>
     <div class="field"><label for="xfTo">받는 사람 학번</label><input type="text" id="xfTo" inputmode="numeric" maxlength="5" placeholder="예: 20319" autocomplete="off"><div class="note" id="xfWho"></div></div>
     <div class="field"><label for="xfAmt">보낼 금액</label><input type="number" id="xfAmt" min="100" step="100" placeholder="최소 100P"></div>
+    <fieldset class="xf-rs"><legend>송금 사유 <span>(하나 이상 고르세요)</span></legend>
+      <div class="xf-opts"><label><input type="checkbox" name="xfR" value="빚 갚기"><span>빚 갚기</span></label><label><input type="checkbox" name="xfR" value="빌린 돈 돌려주기"><span>빌린 돈 돌려주기</span></label><label><input type="checkbox" name="xfR" value="선물"><span>선물</span></label><label><input type="checkbox" name="xfR" value="내기 정산"><span>내기 정산</span></label><label><input type="checkbox" name="xfR" value="친구 도와주기"><span>친구 도와주기</span></label><label><input type="checkbox" name="xfR" value="기타 사유" id="xfRetc"><span>기타 사유</span></label></div>
+      <textarea id="xfEtc" maxlength="100" rows="2" placeholder="기타 사유를 적어 주세요 (2~100자)" aria-label="기타 사유 설명" hidden></textarea>
+    </fieldset>
     <div class="xfer-calc" id="xfCalc"></div>
     <div class="form-err" id="xfErr"></div>
     <div style="display:flex;gap:8px"><button class="btn primary" type="submit" id="xfSend">보내기</button><button class="btn" type="button" id="xfClose">닫기</button></div>
   </form>
+  <h3 class="xh-title">📜 내 송금 내역</h3>
+  <div id="xfHist" class="xh-list"><span class="hint">불러오는 중…</span></div>
 </div></div>
 <div id="nickModal" class="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="nickT" style="max-width:420px">
   <div class="eyebrow">NICKNAME</div><h2 id="nickT" style="font-size:20px">닉네임 변경</h2>

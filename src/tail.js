@@ -1059,19 +1059,52 @@ $('#mgrForm').addEventListener('submit',e=>{e.preventDefault();const sid=$('#mgS
   if(!/^[가-힣]{2,5}$/.test(name)){er.textContent='이름은 본명(한글 2~5자)으로 적어 주세요.';return;}
   if(pw.length<4){er.textContent='비밀번호는 4자 이상으로 정하세요.';return;}
   if(pw!==pw2){er.textContent='비밀번호 확인이 일치하지 않습니다.';return;}
-  if(!svSend({t:'mgrapply',sid,name,pw})){er.textContent='서버에 연결하는 중입니다. 잠시 후 다시 시도하세요.';}});
+  if(!svSend({t:'mgrapply',sid,name,pw,tok:(typeof ML!=='undefined'&&ML.tok)||undefined})){er.textContent='서버에 연결하는 중입니다. 잠시 후 다시 시도하세요.';}});
 
 /* ---------- 학생끼리 송금 (수수료 90%) ---------- */
 const XF={ok:false,t:0};
 function xferCalc(){const a=Math.floor(+$('#xfAmt').value)||0,el=$('#xfCalc');if(a<=0){el.innerHTML='';return;}
   const got=Math.floor(a*0.1),fee=a-got;el.innerHTML='<div><span>보내는 돈</span><b>'+fmt(a)+'</b></div><div class="fee"><span>수수료 (90%)</span><b>−'+fmt(fee)+'</b></div><div class="got"><span>친구가 받는 돈</span><b>'+fmt(got)+'</b></div>'+(a>S.bal?'<div class="bad">보유 포인트('+fmt(S.bal)+')보다 많습니다</div>':'');}
-$('#xferBtn').onclick=()=>{if(!S.me)return;if(S.me.practice){toast('연습 계정은 송금할 수 없습니다');return;}XF.ok=false;$('#xfTo').value='';$('#xfAmt').value='';$('#xfWho').textContent='';$('#xfErr').textContent='';$('#xfCalc').innerHTML='';$('#xfSend').disabled=false;$('#xferModal').hidden=false;$('#xfTo').focus();};
+$('#xferBtn').onclick=()=>{if(!S.me)return;if(S.me.practice){toast('연습 계정은 송금할 수 없습니다');return;}XF.ok=false;$('#xfTo').value='';$('#xfAmt').value='';$('#xfWho').textContent='';$('#xfErr').textContent='';$('#xfCalc').innerHTML='';document.querySelectorAll('input[name=xfR]').forEach(x=>x.checked=false);$('#xfEtc').value='';$('#xfEtc').hidden=true;$('#xfSend').disabled=false;$('#xferModal').hidden=false;$('#xfTo').focus();};
 $('#xfClose').onclick=()=>{$('#xferModal').hidden=true;};
 $('#xferModal').addEventListener('click',e=>{if(e.target.id==='xferModal')$('#xferModal').hidden=true;});
 $('#xfTo').addEventListener('input',()=>{const v=$('#xfTo').value.replace(/\D/g,'');$('#xfTo').value=v;XF.ok=false;$('#xfWho').textContent='';if(v.length===5)svSend({t:'xferchk',to:v});});
 $('#xfAmt').addEventListener('input',xferCalc);
 $('#xferForm').addEventListener('submit',e=>{e.preventDefault();const to=$('#xfTo').value.trim(),a=Math.floor(+$('#xfAmt').value)||0,er=$('#xfErr');er.textContent='';
-  if(!XF.ok){er.textContent='받는 사람 학번을 확인하세요.';return;}if(a<100){er.textContent='최소 100P부터 보낼 수 있습니다.';return;}if(a>S.bal){er.textContent='보유 포인트가 모자랍니다.';return;}if(busy){er.textContent='판이 끝난 뒤에 보낼 수 있습니다.';return;}
+  if(!XF.ok){er.textContent='받는 사람 학번을 확인하세요.';return;}
+  const reasons=[...document.querySelectorAll('input[name=xfR]:checked')].map(x=>x.value),etc=$('#xfEtc').value.trim();if(!reasons.length){er.textContent='송금 사유를 하나 이상 고르세요.';return;}if(reasons.includes('기타 사유')&&etc.length<2){er.textContent='기타 사유를 골랐으면 무슨 일인지 적어 주세요.';$('#xfEtc').focus();return;}if(a<100){er.textContent='최소 100P부터 보낼 수 있습니다.';return;}if(a>S.bal){er.textContent='보유 포인트가 모자랍니다.';return;}if(busy){er.textContent='판이 끝난 뒤에 보낼 수 있습니다.';return;}
   const got=Math.floor(a*0.1);if(!confirm(fmt(a)+'를 보냅니다.\n수수료 90%('+fmt(a-got)+')가 사라지고 친구는 '+fmt(got)+'만 받습니다.\n되돌릴 수 없습니다. 보낼까요?'))return;
-  if(svSend({t:'xfer',to,amount:a}))$('#xfSend').disabled=true;else er.textContent='서버에 연결하는 중입니다.';});
+  if(svSend({t:'xfer',to,amount:a,reasons,etc}))$('#xfSend').disabled=true;else er.textContent='서버에 연결하는 중입니다.';});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#xferModal').hidden=true;});
+
+/* ---------- 송금 내역 (학생 · 관리자) ---------- */
+const XFL={list:[],total:0};
+const xwhen=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+function paintXferHist(){const el=$('#xfHist');if(!el||!S.me)return;const L=(XF.hist||[]).slice().reverse();
+  el.innerHTML=L.length?L.map(e=>{const out=e.f===S.me.sid;return '<div class="xh '+(out?'out':'in')+'"><span class="xh-t">'+xwhen(e.at)+'</span><span class="xh-w">'+(out?'→ '+esc(e.tn)+' 에게 보냄':'← '+esc(e.fn)+' 에게서 받음')+'</span><b>'+(out?'−'+fmt(e.amt):'+'+fmt(e.got))+'</b>'+(out?'<small>친구는 '+fmt(e.got)+' 받음</small>':'<small>보낸 돈 '+fmt(e.amt)+'</small>')+(e.r?'<em class="xh-r">사유: '+esc(e.r)+'</em>':'')+'</div>';}).join(''):'<span class="hint">아직 주고받은 송금이 없습니다.</span>';}
+$('#xferBtn').addEventListener('click',()=>{if(S.me)svSend({t:'xferhist'});});
+function paintXferAdm(){const el=$('#xfAdmList');if(!el)return;const q=($('#xfAdmQ').value||'').trim();
+  let L=XFL.list.slice().reverse();if(q)L=L.filter(e=>(e.fn+e.f+e.tn+e.to+(e.r||'')).includes(q));
+  const sum=XFL.list.reduce((a,e)=>a+e.amt,0);$('#xfAdmSum').textContent='· '+XFL.list.length+'건 · 보낸 돈 합계 '+fmt(sum)+' · 수수료로 사라진 돈 '+fmt(XFL.total||0);
+  el.innerHTML=L.length?L.slice(0,200).map(e=>'<div class="xh"><span class="xh-t">'+xwhen(e.at)+'</span><span class="xh-w"><b class="namebtn" data-log="'+esc(e.f)+'">'+esc(e.fn)+'</b> <small>'+esc(e.f)+'</small> → <b class="namebtn" data-log="'+esc(e.to)+'">'+esc(e.tn)+'</b> <small>'+esc(e.to)+'</small></span><b>'+fmt(e.amt)+'</b><small>받음 '+fmt(e.got)+' · 수수료 '+fmt(e.fee)+'</small>'+(e.r?'<em class="xh-r">사유: '+esc(e.r)+'</em>':'')+'</div>').join(''):'<span class="hint" style="color:var(--smute)">'+(q?'검색 결과가 없습니다.':'아직 송금이 없습니다.')+'</span>';}
+$('#xfAdmQ').addEventListener('input',paintXferAdm);
+
+/* ---------- manager 임명 링크 ---------- */
+function paintMLinks(){const el=$('#mlList');if(!el||S.role!=='master')return;const L=S.mlinks||[];
+  el.innerHTML=L.length?'<div class="hint">쓸 수 있는 링크:</div>'+L.map(l=>'<div class="mlink-row"><b>'+esc(l.slot)+'</b><small>'+xwhen(l.exp)+'까지'+(mgrName(l.slot)?' · 쓰면 지금 '+esc(mgrName(l.slot))+' 은(는) 빠짐':'')+'</small><button type="button" class="abtn l" data-mldel="'+esc(l.id)+'">취소</button></div>').join(''):'';}
+const _paintMgrL=paintMgr;paintMgr=function(){_paintMgrL.apply(this,arguments);paintMLinks();};
+$('#mlMake').onclick=()=>{const s=$('#mlSlot').value;if(mgrName(s)&&!confirm(s+' 자리에는 지금 '+mgrName(s)+' 이(가) 있습니다. 이 링크가 쓰이면 '+mgrName(s)+' 은(는) 빠지고 로그아웃됩니다. 만들까요?'))return;svSend({t:'adm',op:'mgrlink',slot:s});};
+function mgrLinkMade(m){const url=location.origin+'/?mgr='+m.tok;$('#mlUrl').value=url;$('#mlNew').hidden=false;$('#mlUrl').select();}
+$('#mlCopy').onclick=()=>{const v=$('#mlUrl').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('임명 링크를 복사했습니다. 한 번만 쓸 수 있으니 맡길 사람에게만 보내세요'),()=>{$('#mlUrl').select();document.execCommand('copy');toast('복사했습니다');});};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mldel]');if(!b||!S.admin)return;if(!confirm('이 임명 링크를 취소할까요?'))return;svSend({t:'adm',op:'mgrlinkdel',id:b.dataset.mldel});});
+// 링크로 들어온 사람
+const ML={tok:(()=>{try{return sessionStorage.getItem('he.mgr')||'';}catch(e){return'';}})(),slot:'',asked:false};
+function mgrLinkKick(){if(ML.tok&&!ML.asked){ML.asked=true;svSend({t:'mgrlinkchk',tok:ML.tok});}}
+function mgrLinkRes(m){
+  if(!m.ok){ML.tok='';try{sessionStorage.removeItem('he.mgr');}catch(e){}toast('이 manager 임명 링크는 이미 쓰였거나 기간이 끝났습니다');gateNote('이 manager 임명 링크는 이미 쓰였거나, 기간이 끝났거나, 취소되었습니다. master 에게 새 링크를 받으세요.');return;}
+  ML.slot=m.slot;
+  if(S.me||S.admin){if(!confirm('manager 임명 링크로 들어왔습니다. 지금 계정에서 로그아웃하고 '+m.slot+' 권한을 받을까요?')){ML.tok='';try{sessionStorage.removeItem('he.mgr');}catch(e){}return;}if(busy){toast('판이 끝난 뒤에 다시 링크를 여세요');return;}doLogout(false);}
+  setTimeout(()=>{showMgrForm(true);const h=document.querySelector('#mgrForm .mg-head');h.classList.add('link');h.innerHTML='<b>🎟 manager 임명 링크</b><span><b>'+esc(m.slot)+'</b> 권한을 승인 없이 바로 받습니다. 학번·본명·쓸 비밀번호를 적으세요. 링크는 '+xwhen(m.exp)+'까지, 한 번만 쓸 수 있습니다.'+(m.replaces?' (지금 이 자리의 '+esc(m.replaces)+' 은(는) 빠집니다)':'')+'</span>';
+    $('#mgrForm button[type=submit]').textContent='🎟 '+m.slot+' 권한 받기';},50);}
+
+$('#xfRetc').addEventListener('change',()=>{$('#xfEtc').hidden=!$('#xfRetc').checked;if($('#xfRetc').checked)$('#xfEtc').focus();});

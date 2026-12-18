@@ -13,6 +13,7 @@ function parseSid(sid){if(!/^\d{5}$/.test(sid))return null;const grade=+sid[0],c
 const dispName=u=>u.nick||u.name;
 // invite code from a friend's link (?inv=...) is kept until signup
 (()=>{try{const q=new URLSearchParams(location.search).get('inv');if(q&&/^[0-9a-f]{6,20}$/.test(q)){sessionStorage.setItem('he.inv',q);history.replaceState(null,'',location.pathname);}}catch(e){}})();
+(()=>{try{const q=new URLSearchParams(location.search).get('mgr');if(q&&/^[0-9a-f]{24}$/.test(q)){sessionStorage.setItem('he.mgr',q);history.replaceState(null,'',location.pathname);}}catch(e){}})();
 const invCode=()=>{try{return sessionStorage.getItem('he.inv')||'';}catch(e){return'';}};
 function gateNote(t){const el=$('#gateNote');el.textContent=t||'';el.hidden=!t;}
 
@@ -133,6 +134,7 @@ function onServer(m){
       if(m.cfg)applyCfg(m.cfg);
       if(m.stable)onStable(m.stable);
       if(m.admin)enterAdmin();else if(m.me){svFlush();enterPlayer(m.me,m.mymail);}else{LS.del('he.token');showGate();}
+      if(typeof mgrLinkKick==='function')mgrLinkKick();
       break;
     case 'authok':
       LS.set('he.token',m.token);
@@ -144,7 +146,7 @@ function onServer(m){
     case 'xferchk':if(m.to===$('#xfTo').value.trim()){XF.ok=m.ok;$('#xfWho').textContent=m.ok?'받는 사람: '+m.who:m.msg;$('#xfWho').className='note'+(m.ok?' ok':' bad');xferCalc();}break;
     case 'xfererr':$('#xfErr').textContent=m.msg;$('#xfSend').disabled=false;break;
     case 'xferok':$('#xferModal').hidden=true;$('#xfSend').disabled=false;toast('💸 '+m.who+' 에게 '+fmt(m.amt)+' 보냈습니다. 수수료 '+fmt(m.fee)+' 떼고 '+fmt(m.got)+' 도착');break;
-    case 'xferin':adminNote?adminNote('💸 '+m.from+' 님이 '+fmt(m.amt)+'를 보냈습니다. 수수료 90%를 떼고 '+fmt(m.got)+'를 받았습니다.'):toast('💸 '+m.from+' 님에게서 '+fmt(m.got)+' 받음');if(typeof sfxCoins==='function')sfxCoins(8);break;
+    case 'xferin':adminNote?adminNote('💸 '+m.from+' 님이 '+fmt(m.amt)+'를 보냈습니다. 수수료 90%를 떼고 '+fmt(m.got)+'를 받았습니다.'+(m.reason?' (사유: '+m.reason+')':'')):toast('💸 '+m.from+' 님에게서 '+fmt(m.got)+' 받음');if(typeof sfxCoins==='function')sfxCoins(8);break;
     case 'nickerr':$('#nickErr').textContent=m.msg;break;
     case 'invinfo':if(S.me)S.me.inviteReward=m.inviteReward;break;
     case 'reqnew':if(S.admin)reqAlert(m);break;
@@ -183,8 +185,13 @@ function onServer(m){
     case 'feed':if(S.admin)addFeed(m.e);break;
     case 'userlog':if(S.admin)renderLog(m);break;
     case 'tick':if(S.me)tickPush(m.e);break;
-    case 'whoami':S.aid=m.aid;S.role=m.role;S.perms=m.perms||null;S.permGroups=m.groups||[];S.permAll=m.all||null;S.pwAt=m.pwAt||null;S.mgrNames=m.names||{};S.mreqs=m.mreqs||null;paintRole();break;
-    case 'mgrapplyres':{const el=$('#mgErr');if(el){el.textContent=m.msg;el.className='form-err'+(m.ok?' ok':'');}break;}
+    case 'whoami':S.aid=m.aid;S.role=m.role;S.perms=m.perms||null;S.permGroups=m.groups||[];S.permAll=m.all||null;S.pwAt=m.pwAt||null;S.mgrNames=m.names||{};S.mreqs=m.mreqs||null;S.mlinks=m.mlinks||null;paintRole();break;
+    case 'mgrlinkchk':if(typeof mgrLinkRes==='function')mgrLinkRes(m);break;
+    case 'mgrlinkok':if(typeof mgrLinkMade==='function')mgrLinkMade(m);break;
+    case 'xferhist':XF.hist=m.list||[];paintXferHist();break;
+    case 'xfermine':XF.hist=(XF.hist||[]).concat([m.e]).slice(-50);paintXferHist();break;
+    case 'xferlog':if(m.list)XFL.list=m.list;if(m.e)XFL.list=XFL.list.concat([m.e]).slice(-500);if('total' in m)XFL.total=m.total;paintXferAdm();break;
+    case 'mgrapplyres':{if(m.done&&typeof ML!=='undefined'&&ML.tok){ML.tok='';try{sessionStorage.removeItem('he.mgr');}catch(e){}toast('🎟 '+m.slot+' 권한을 받았습니다');}const el=$('#mgErr');if(el){el.textContent=m.msg;el.className='form-err'+(m.ok?' ok':'');}break;}
     case 'admins':paintAdminsOnline(m.list||[]);break;
     case 'admlog':admLogRecv(m);break;
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
