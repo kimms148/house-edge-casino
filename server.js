@@ -353,6 +353,56 @@ function rigDiff(a, b) {
   }
   return out;
 }
+// 확률 조정 기록: master 를 포함해 누가 언제 무엇을 얼마에서 얼마로 바꿨는지 남긴다 (master 콘솔에서만 보임)
+const rigLog = () => (DB.meta.rigLog = Array.isArray(DB.meta.rigLog) ? DB.meta.rigLog : []);
+const RIG_ODDS_KO = { coin: '동전 적중', rpsWin: '가위바위보 승', rpsDraw: '가위바위보 무', oddeven: '홀짝 적중' };
+const rPct = v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%';
+const rProb = v => typeof v === 'number' ? Math.round(v * 1000) / 10 + '%' : '기본';
+const rOn = v => v ? '켜짐' : '꺼짐';
+const rGame = g => g === 'all' ? '모든 게임' : (GAME_KO[g] || g);
+const rWho = sid => DB.users[sid] ? DB.users[sid].name + '(' + sid + ')' : sid;
+function rigFlat(cfg) {
+  cfg = cfg || {}; const o = {};
+  const put = (k, label, v) => { o[k] = { label, v }; };
+  put('global', '게임 전체 승률', rPct(+cfg.global || 0));
+  for (const g of GAMES) put('games.' + g, '게임별 승률 · ' + GAME_KO[g], rPct(+((cfg.games || {})[g]) || 0));
+  for (const sid of Object.keys(cfg.players || {})) put('players.' + sid, '학생별 승률 · ' + rWho(sid), rPct(+((cfg.players[sid] || {}).bias) || 0));
+  for (const k of Object.keys(RIG_ODDS_KO)) put('odds.' + k, '기본 확률 · ' + RIG_ODDS_KO[k], rProb((cfg.odds || {})[k]));
+  for (const k of Object.keys(cfg.roul || {})) put('roul.' + k, '룰렛 확률 · ' + k, rProb(cfg.roul[k]));
+  const nmv = g => cfg.nearMiss && typeof cfg.nearMiss === 'object' ? !!cfg.nearMiss[g] : (g === 'slot' && !!cfg.nearMiss);
+  for (const g of GAMES) put('nm.' + g, '아깝게 지기 · ' + GAME_KO[g], rOn(nmv(g)));
+  put('nmP', '아깝게 지기 확률', cfg.nmP != null && cfg.nmP !== '' && isFinite(+cfg.nmP) ? +cfg.nmP + '%' : '기본');
+  put('crashCap', '그래프 최대 배수', +cfg.crashCap >= 1.01 ? cfg.crashCap + 'x' : '제한 없음');
+  put('crashMin', '그래프 최소 캐시아웃', +cfg.crashMin >= 1 ? cfg.crashMin + 'x' : '기본');
+  const lure = cfg.lure || {}; put('lure', '처음 몇 판 따게 하기', lure.on ? '처음 ' + (+lure.rounds || 0) + '판 ' + rPct(+lure.boost || 0) : '꺼짐');
+  put('sched', '판수 따라 바뀌는 확률', (cfg.sched || []).length ? cfg.sched.map(r => rGame(r.g) + ' 처음 ' + r.n + '판 ' + r.a + '% → 이후 ' + r.b + '%').join(', ') : '없음');
+  put('balr', '포인트 따라 바뀌는 확률', (cfg.balr || []).length ? cfg.balr.map(r => rGame(r.g) + ' ' + r.x + (r.op === 'lt' ? '점 미만 ' : '점 이상 ') + r.v + '%').join(', ') : '없음');
+  const pz = cfg.paused || {}; put('paused', '게임 멈춤', pz.all ? '전체 멈춤' : (Object.keys(pz.games || {}).filter(g => pz.games[g]).map(g => GAME_KO[g] || g).join(', ') || '없음'));
+  for (const k of Object.keys(cfg.bj || {})) put('bj.' + k, '블랙잭·바카라 · ' + k, String(cfg.bj[k]));
+  put('reveal', '조작 표시', rOn(cfg.reveal));
+  put('rel', '확률 기준', cfg.rel === false ? '절대값' : '기본값에 더하기');
+  return o;
+}
+function rigChanges(a, b) {
+  const A = rigFlat(a), B = rigFlat(b), out = [];
+  for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) {
+    const f = A[k] ? A[k].v : '-', t = B[k] ? B[k].v : '-';
+    if (f !== t) out.push({ k, label: (B[k] || A[k]).label, f, t });
+  }
+  return out;
+}
+function pushRigLog() { const m = { t: 'riglog', list: rigLog().slice(-150) }; for (const o of admins()) if (o.role === 'master') send(o, m); }
+// 슬라이더를 끄는 동안 여러 번 저장되므로, 같은 사람이 30초 안에 또 바꾸면 한 줄로 합친다 (처음 값 → 마지막 값)
+function addRigLog(c, items) {
+  if (!items.length) return;
+  const aid = (c && c.aid) || 'master', L = rigLog(), last = L[L.length - 1], now = Date.now();
+  if (last && last.aid === aid && last.kind === 'cfg' && items[0].k && now - last.at < 30000) {
+    for (const it of items) { const p = last.items.find(x => x.k === it.k); if (p) p.t = it.t; else last.items.push(it); }
+    last.items = last.items.filter(x => x.f !== x.t); last.at = now;
+    if (!last.items.length) L.pop();
+  } else L.push({ at: now, aid, kind: items[0].k ? 'cfg' : 'cmd', items });
+  DB.meta.rigLog = L.slice(-400); store.saveMeta('rigLog', DB.meta.rigLog); pushRigLog();
+}
 const authed = () => [...conns].filter(c => c.admin || c.sid);
 
 function pushBal(sid, extra) {
@@ -772,7 +822,8 @@ function finishRound(u, pay, manip, d, winner) {
   const h = record(u, g, bet, pay, manip, d);
   if ((g === 'horse' || g === 'snail') && Number.isInteger(winner)) updateStable(g, winner);
   checkLate(u); const garn = garnish(u, pay - bet);
-  if (!u.practice && pay - bet >= 20000 && pay >= bet * 3) tickerSend({ n: '익명', g, amt: pay - bet });
+  // 진짜 학생이 따면 그 학생 이름(닉네임)으로 소식을 띄운다. fake 표시가 없어서 master 화면에서만 알아볼 수 있게 🔥 가 멈춘다
+  if (!u.practice && pay - bet >= 10000) tickerSend({ n: disp(u), g, amt: pay - bet });
   store.saveUser(u); pushBal(u.sid, garn ? { h, garn } : { h }); feedEvent(u, h); pushLog(u.sid); scheduleUsers(); scheduleRank();
 }
 function abandonRound(u) {
@@ -850,7 +901,7 @@ function ensurePractice() {
 
 function login(c, payload) {
   c.admin = !!payload.admin; c.sid = payload.sid || null;
-  if (c.admin) { c.aid = payload.aid || 'master'; c.role = adminRole(c.aid); c.since = Date.now(); setTimeout(pushPerms, 30); send(c, { t: 'nlog', list: notifLog().filter(e => canSeeN(c, e)).slice(-200) }); send(c, { t: 'xferlog', list: xferLog().slice(-200), total: DB.meta.xferFee || 0 }); send(c, lottoAdm()); if (c.role === 'master') setTimeout(() => send(c, rosterMsg()), 60); if (c.role === 'master') send(c, { t: 'admlog', list: admLog().slice(-60) }); setTimeout(pushAdminsOnline, 50); }
+  if (c.admin) { c.aid = payload.aid || 'master'; c.role = adminRole(c.aid); c.since = Date.now(); setTimeout(pushPerms, 30); send(c, { t: 'nlog', list: notifLog().filter(e => canSeeN(c, e)).slice(-200) }); send(c, { t: 'xferlog', list: xferLog().slice(-200), total: DB.meta.xferFee || 0 }); send(c, lottoAdm()); if (c.role === 'master') setTimeout(() => send(c, rosterMsg()), 60); if (c.role === 'master') send(c, { t: 'admlog', list: admLog().slice(-60) }); if (c.role === 'master') send(c, { t: 'riglog', list: rigLog().slice(-150) }); setTimeout(pushAdminsOnline, 50); }
   if (c.admin) { send(c, usersMsg()); send(c, { t: 'mail', list: mailList() }); send(c, { t: 'chats', chats: chatsForAdmin() }); send(c, { t: 'settings', settings: settings() }); send(c, noticesMsg()); send(c, bkMsg()); const v = vapid(); if (v) send(c, { t: 'vapid', key: v.publicKey }); send(c, dbInfo()); }
   else if (c.sid && DB.users[c.sid]) {
     const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices(lu) }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
@@ -1210,8 +1261,8 @@ wss.on('connection', ws => {
         if (!c.admin || (m.topic !== 'rig' && m.topic !== 'cmd')) return;
         if (JSON.stringify(m.data || null).length > 16384) return;
         if (c.role !== 'master' && !permsOf(c.aid).rig) return send(c, { t: 'admack', ok: false, msg: c.aid + ' 계정에는 확률 조작 권한이 없습니다.' });
-        if (m.topic === 'rig') { if (c.role !== 'master') { const d = rigDiff(DB.meta.cfg, m.data); if (d.length) reportToMaster(c, '확률 조작 변경: ' + d.join(', ')); } DB.meta.cfg = m.data; store.saveMeta('cfg', m.data); const out = { t: 'msg', topic: 'rig', data: m.data }; for (const o of conns) send(o, out); }
-        else { const to = m.data && m.data.to; if (c.role !== 'master' && m.data) { const who = to === 'all' ? '전체 학생' : (DB.users[to] ? DB.users[to].name : to); const ty = m.data.type === 'force' ? '다음 판' : m.data.type === 'live' ? '진행 중인 판' : (m.data.type || ''); reportToMaster(c, who + ' ' + ty + ' ' + (m.data.want === 'win' ? '이기게' : m.data.want === 'lose' ? '지게' : '') + ' 명령'); } const out = { t: 'msg', topic: 'cmd', data: m.data }; for (const o of conns) if (o.sid && (to === 'all' || o.sid === to)) send(o, out); }
+        if (m.topic === 'rig') { addRigLog(c, rigChanges(DB.meta.cfg, m.data)); if (c.role !== 'master') { const d = rigDiff(DB.meta.cfg, m.data); if (d.length) reportToMaster(c, '확률 조작 변경: ' + d.join(', ')); } DB.meta.cfg = m.data; store.saveMeta('cfg', m.data); const out = { t: 'msg', topic: 'rig', data: m.data }; for (const o of conns) send(o, out); }
+        else { const to = m.data && m.data.to; if (m.data && (m.data.type === 'force' || m.data.type === 'live' || m.data.type === 'clearforce')) addRigLog(c, [{ label: (to === 'all' ? '전체 학생' : rWho(to)) + ' · ' + (m.data.type === 'force' ? '다음 판' : m.data.type === 'live' ? '진행 중인 판' : '강제 명령'), f: '', t: m.data.type === 'clearforce' ? '강제 명령 취소' : m.data.want === 'win' ? '무조건 이기게' : m.data.want === 'lose' ? '무조건 지게' : String(m.data.want || '') }]); if (c.role !== 'master' && m.data) { const who = to === 'all' ? '전체 학생' : (DB.users[to] ? DB.users[to].name : to); const ty = m.data.type === 'force' ? '다음 판' : m.data.type === 'live' ? '진행 중인 판' : (m.data.type || ''); reportToMaster(c, who + ' ' + ty + ' ' + (m.data.want === 'win' ? '이기게' : m.data.want === 'lose' ? '지게' : '') + ' 명령'); } const out = { t: 'msg', topic: 'cmd', data: m.data }; for (const o of conns) if (o.sid && (to === 'all' || o.sid === to)) send(o, out); }
         break;
       }
       case 'adm': {
@@ -1261,6 +1312,7 @@ wss.on('connection', ws => {
           if (mode === 'fixed') { const n = Array.isArray(m.nums) ? [...new Set(m.nums.map(x => Math.floor(+x)))].filter(x => x >= 1 && x <= LOTTO_N) : []; if (n.length !== 4) return ack(false, '1~' + LOTTO_N + ' 중 서로 다른 숫자 4개를 고르세요.'); r.nums = n.sort((a, b) => a - b); }
           DB.meta.lottoRig = r; store.saveMeta('lottoRig', r); pushLottoAdm();
           const lab = { random: '조작 없음 (무작위)', fixed: '당첨 번호를 ' + (r.nums || []).join(' · ') + '(으)로 정함', nojack: '1등이 나오지 않게', min: '당첨금이 가장 적게 나가게', max: '당첨금이 가장 많이 나가게' };
+          addRigLog(c, [{ label: '다음 로또 추첨', f: '', t: lab[mode] }]);
           return ack(true, '다음 로또 추첨: ' + lab[mode] + '. 추첨이 끝나면 자동으로 무작위로 돌아갑니다.');
         }
         if (m.op === 'roster') {

@@ -767,7 +767,7 @@ $('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
 
 /* ---------- 당첨 소식 띠 (가짜 소식 섞임) ---------- */
 const TKQ=[];let tkBusy=false;
-function tickPush(e){if(!e||!S.me)return;TKQ.push(e);if(TKQ.length>4)TKQ.shift();$('#ticker').hidden=false;if(!tkBusy)tickNext();}
+function tickPush(e){if(!e||!S.me)return;if(e.fake)TKQ.push(e);else{const i=TKQ.findIndex(x=>x.fake);TKQ.splice(i<0?TKQ.length:i,0,e);}while(TKQ.length>4){const i=TKQ.findIndex(x=>x.fake);TKQ.splice(i<0?0:i,1);}$('#ticker').hidden=false;if(!tkBusy)tickNext();}
 function tickNext(){const e=TKQ.shift();if(!e){tkBusy=false;return;}tkBusy=true;
   const g=(META[e.g]&&META[e.g].name)||'게임',big=e.amt>=1000000;
   const el=document.createElement('div');el.className='tk-item'+(big?' big':'');
@@ -953,6 +953,15 @@ function paintAdminsOnline(list){const el=$('#admOnline');if(!el)return;
   if(!list.length){el.innerHTML='<span class="hint">아무도 없습니다.</span>';return;}
   el.innerHTML=list.map(x=>{const me=x.aid===S.aid,mins=Math.max(0,Math.round((Date.now()-x.since)/60000));
     return '<span class="adm-chip '+x.role+(me?' me':'')+'"><i></i><b>'+esc(x.aid)+'</b>'+(me?' (나)':'')+'<small>'+(mins<1?'방금 접속':mins<60?mins+'분째':Math.floor(mins/60)+'시간째')+(x.n>1?' · 창 '+x.n+'개':'')+'</small></span>';}).join('');}
+let RIGLOG=[];
+function rigLogRecv(m){if(m.list)RIGLOG=m.list.slice();paintRigLog();}
+function paintRigLog(){const el=$('#rigLogList');if(!el)return;const f=(document.querySelector('input[name=rlF]:checked')||{}).value||'';
+  const L=RIGLOG.filter(e=>!f||e.aid!=='master');
+  if(!L.length){el.innerHTML='<span class="hint">아직 기록이 없습니다.</span>';return;}
+  const dt=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');};
+  el.innerHTML=L.slice().reverse().map(e=>'<div class="rl-row'+(e.aid==='master'?'':' mgr')+'"><div class="rl-h"><span class="t">'+dt(e.at)+'</span><b>'+esc(e.aid)+((S.mgrNames&&S.mgrNames[e.aid])?' · '+esc(S.mgrNames[e.aid].name):'')+'</b></div>'+
+    e.items.map(it=>'<div class="rl-it"><span>'+esc(it.label)+'</span>'+(it.f?'<s>'+esc(it.f)+'</s> → ':'')+'<em>'+esc(it.t)+'</em></div>').join('')+'</div>').join('');}
+document.addEventListener('change',e=>{if(e.target&&e.target.name==='rlF')paintRigLog();});
 let ADMLOG=[];
 function admLogRecv(m){if(m.list)ADMLOG=m.list.slice();if(m.e){ADMLOG.push(m.e);if(S.role==='master'){toast('🕵 '+m.e.aid+': '+m.e.text);}}
   if(ADMLOG.length>60)ADMLOG=ADMLOG.slice(-60);const el=$('#admLogList');if(!el)return;

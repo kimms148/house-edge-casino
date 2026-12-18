@@ -671,3 +671,11 @@ body.role-manager .master-only{display:none!important}
 .he-console #liId{background-image:none}
 .console-app{margin-top:8px;padding:10px 12px;border-radius:8px;border:1px dashed var(--line2,#34383d);font-size:13px}
 .console-app a{color:var(--brass2,#c9a560)}
+
+.rig-log{display:grid;gap:6px;max-height:420px;overflow:auto;font-size:12.5px;margin-top:6px}
+.rl-row{border:1px solid var(--sline,#333);border-left:3px solid #4a7;border-radius:8px;padding:6px 8px}
+.rl-row.mgr{border-left-color:#e8a91f}
+.rl-h{display:flex;gap:8px;align-items:baseline;margin-bottom:3px}.rl-h .t{color:var(--smute,#999);font-family:var(--mono,monospace)}
+.rl-it{display:flex;flex-wrap:wrap;gap:4px 6px;padding-left:4px}.rl-it span{color:var(--smute,#aaa)}.rl-it span::after{content:':'}
+.rl-it s{opacity:.6}.rl-it em{font-style:normal;font-weight:700}
+.rl-filter{font-size:12.5px;display:flex;gap:12px}

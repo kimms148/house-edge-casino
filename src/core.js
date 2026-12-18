@@ -210,6 +210,7 @@ function onServer(m){
     case 'mgrapplyres':{if(m.done&&typeof ML!=='undefined'&&ML.tok){ML.tok='';try{sessionStorage.removeItem('he.mgr');}catch(e){}toast('🎟 '+m.slot+' 권한을 받았습니다');}const el=$('#mgErr');if(el){el.textContent=m.msg;el.className='form-err'+(m.ok?' ok':'');}break;}
     case 'admins':paintAdminsOnline(m.list||[]);break;
     case 'admlog':admLogRecv(m);break;
+    case 'riglog':rigLogRecv(m);break;
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
     case 'daily':if(S.me)whenIdle('daily',()=>{showDaily(m);if(typeof sfxCoins==='function')sfxCoins(8);});break;
     case 'dun':if(S.me)whenIdle('dun',()=>showDun(m));break;
