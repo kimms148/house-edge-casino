@@ -822,8 +822,8 @@ function finishRound(u, pay, manip, d, winner) {
   const h = record(u, g, bet, pay, manip, d);
   if ((g === 'horse' || g === 'snail') && Number.isInteger(winner)) updateStable(g, winner);
   checkLate(u); const garn = garnish(u, pay - bet);
-  // 진짜 학생이 따면 그 학생 이름(닉네임)으로 소식을 띄운다. fake 표시가 없어서 master 화면에서만 알아볼 수 있게 🔥 가 멈춘다
-  if (!u.practice && pay - bet >= 10000) tickerSend({ n: disp(u), g, amt: pay - bet });
+  // 진짜 학생이 따도 이름은 밝히지 않고 익명. fake 표시가 없어서 🔥 가 멈추는 것으로 master 만 알아본다
+  if (!u.practice && pay - bet >= 10000) tickerSend({ n: '익명', g, amt: pay - bet });
   store.saveUser(u); pushBal(u.sid, garn ? { h, garn } : { h }); feedEvent(u, h); pushLog(u.sid); scheduleUsers(); scheduleRank();
 }
 function abandonRound(u) {

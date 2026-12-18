@@ -272,7 +272,8 @@ GAMES.slot={id:'slot',vis:null,playLabel:'스핀',
     const r=resolve('slot',bet,()=>[pickSym(),pickSym(),pickSym()],o=>slotPay(o,bet));
     const o=r.o;const mach=$('#mach');mach.classList.remove('won');mach.classList.add('spin');
     let nearMiss=false;
-    if(r.pay<bet&&nmHit('slot',.6)){o[0]=4;o[1]=4;if(o[2]===4)o[2]=3;nearMiss=true;}
+    // 완전 꽝(0원)인 판만 7·7·빗나감으로 보여 준다. 지급액은 이미 서버로 갔으므로 0원이 아닌 판을 바꾸면 화면과 돈이 어긋난다
+    if(r.pay===0&&nmHit('slot',.6)){o[0]=4;o[1]=4;if(o[2]===4)o[2]=3;nearMiss=true;}
     const final=o.map(v=>v);
     const vis=[0,1,2].map(i=>[nearMiss&&i===2?4:pickSym(),final[i],pickSym()]);
     const sz=$('#reel0').clientWidth;const proms=[];
@@ -292,7 +293,8 @@ GAMES.slot={id:'slot',vis:null,playLabel:'스핀',
     for(let i=0;i<3;i++){const strip=$('#reel'+i+' .strip');strip.style.transition='none';strip.innerHTML=vis[i].map(s=>`<div class="sym">${SVG[SYM[s]]}</div>`).join('');strip.style.transform='translateY(0)';}
     mach.classList.remove('spin');
     const pay=slotPay(final,bet);
-    if(pay>0){mach.classList.add('won');banner(pay>=bet?'잭팟!':'당첨!','win');}
+    if(pay>=bet){mach.classList.add('won');banner(pay>=bet*25?'잭팟!':'당첨!','win');}
+    else if(pay>0)banner('체리 2개 · 절반만 돌려받음','lose');
     else if(nearMiss)banner('아깝다!','lose');
     return{pay,fairPay:r.fairPay,manip:r.manip,text:final.map(v=>SNAME[v]).join(' ')};
   }};
