@@ -323,7 +323,7 @@ GAMES.crash={id:'crash',running:false,m:1,playLabel:'베팅하고 시작',
   async play(bet){
     let U=rnd();let crash=0.97/(1-U);crash=crash<1?1:Math.floor(crash*100)/100;const cap=+CFG.crashCap||0;if(cap>=1.01)crash=Math.min(crash,cap);const fair=crash;
     let auto=parseFloat(($('#autoCo')||{}).value)||0;if(auto&&auto<this.minOut())auto=this.minOut();const b=bias('crash');let manip=false;
-    if(b<0&&rnd()<-b){const c=auto>1.01?Math.max(1,Math.floor((auto-0.01-rnd()*.4)*100)/100):Math.floor((1+rnd()*.3)*100)/100;if(c<crash){crash=c;manip=true;}}
+    if(b<0&&rnd()<-b){const c=auto>1.01?Math.max(1,Math.floor((auto-0.01-rnd()*.4)*100)/100):Math.max(1,Math.round((Math.floor((1+rnd()*(this.minOut()-1))*100)/100-0.01)*100)/100);if(c<crash){crash=Math.max(1,c);manip=true;}}
     else if(b>0&&rnd()<b){const c=auto>1.01?Math.floor((auto+0.05+rnd()*1.5)*100)/100:Math.floor((2+rnd()*4)*100)/100;if(c>crash){crash=c;manip=true;}}
     this.crash=crash;this.out=0;this.m=1;this.running=true;
     const cm=$('#cm');cm.className='mult';
