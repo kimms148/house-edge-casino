@@ -1226,6 +1226,16 @@ wss.on('connection', ws => {
         store.saveUser(u); pushBal(u.sid, { loanMsg: cur ? L.name + '에서 ' + amount.toLocaleString() + 'P를 더 빌렸습니다. 이곳 빚 전체의 이자가 시간당 ' + Math.round(rate * 100) + '%가 되었고, 기한은 그대로입니다.' : L.name + '에서 ' + amount.toLocaleString() + 'P를 빌렸습니다. 6시간 안에 쓸 수 있고, 이자는 시간당 ' + Math.round(rate * 100) + '%입니다.' }); scheduleUsers(); scheduleRank();
         break;
       }
+      case 'bkcancel': {
+        if (!u) return;
+        const b = bkMine(u.sid);
+        if (!b || b.st !== 'wait') return send(c, { t: 'loanerr', msg: '취소할 파산 신청이 없습니다. 이미 관리자가 결정했을 수 있습니다.' });
+        b.st = 'cancel'; b.doneAt = Date.now(); store.saveMeta('bk', DB.meta.bk);
+        logEv(u, 'admin', '파산 신청 취소', 0); store.saveUser(u);
+        pushBk(u.sid); send(c, { t: 'loanok', msg: '파산 신청을 취소했습니다. 빚은 그대로 남아 있습니다.' });
+        notifyAdmins('파산 신청 취소', disp(u) + ' (' + u.sid + ') 이(가) 파산 신청을 스스로 취소했습니다.', 'bk-' + b.id);
+        break;
+      }
       case 'bankrupt': {
         if (!u || u.practice) return;
         const mine = bkMine(u.sid);
