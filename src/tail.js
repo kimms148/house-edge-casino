@@ -698,11 +698,14 @@ function paintRaceEnd(){const d=raceDone;if(!d)return;const r=d.r;
   const os=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ios':/android/i.test(ua)?'android':'desktop';
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
   let deferred=null,installed=false;const btn=$('#installBtn'),gbtn=$('#gateInstall');
-  if(!standalone){btn.hidden=false;gbtn.hidden=false;$('#gateInstallNote').hidden=false;}
+  // 이 기기에 이미 설치했으면 설치하라는 버튼 · 문구를 모두 숨긴다
+  const hideInstall=()=>{btn.hidden=true;gbtn.hidden=true;$('#gateInstallNote').hidden=true;};
+  if(!standalone&&!LS.get('he.installed',false)){btn.hidden=false;gbtn.hidden=false;$('#gateInstallNote').hidden=false;}
   // Already installed on this device (Chrome/Edge)? Then the button explains how to open it instead.
-  const markInstalled=()=>{installed=true;btn.lastChild.textContent='앱으로 열기';gbtn.lastChild.textContent='앱이 이미 설치되어 있습니다 · 앱으로 열기';$('#gateInstallNote').textContent='설치한 앱을 열어서 회원가입하세요.';$('#instDone').hidden=false;$('#instLead').hidden=true;$('#installModal .steps').hidden=true;};
+  const markInstalled=()=>{installed=true;LS.set('he.installed',true);hideInstall();$('#instDone').hidden=false;$('#instLead').hidden=true;$('#installModal .steps').hidden=true;};
+  if(standalone)LS.set('he.installed',true);
   if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(l=>{if(l&&l.length)markInstalled();}).catch(()=>{});
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone){btn.hidden=false;gbtn.hidden=false;}});
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;LS.del('he.installed');installed=false;if(!standalone){btn.hidden=false;gbtn.hidden=false;$('#gateInstallNote').hidden=false;}});
   window.addEventListener('appinstalled',()=>{deferred=null;markInstalled();$('#installModal').hidden=true;toast('앱이 설치되었습니다. 작업 표시줄이나 홈 화면 아이콘으로 여세요');});
   btn.onclick=gbtn.onclick=async()=>{
     if(installed){$('#installModal').hidden=false;return;}
@@ -713,7 +716,7 @@ function paintRaceEnd(){const d=raceDone;if(!d)return;const r=d.r;
   };
   $('#installClose').onclick=()=>{$('#installModal').hidden=true;};
   // First time someone opens the signup form in a browser tab: suggest installing the app first.
-  $('#segSignup').addEventListener('click',()=>{if(standalone||LS.get('he.installAsked',false))return;LS.set('he.installAsked',true);gbtn.click();});
+  $('#segSignup').addEventListener('click',()=>{if(standalone||installed||LS.get('he.installed',false)||LS.get('he.installAsked',false))return;LS.set('he.installAsked',true);gbtn.click();});
 })();
 
 /* ---------------- boot ---------------- */
