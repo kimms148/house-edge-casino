@@ -45,6 +45,8 @@ const STATIC = {
   '/favicon.ico': ['icons/favicon-32.png', 'image/png'],
   '/vendor/three.module.min.js': ['vendor/three.module.min.js', 'text/javascript; charset=utf-8'],
 };
+// 3D 경주용 three.js 추가 파일 (빛 번짐 · 반사 조명)
+for (const f of ['environments/RoomEnvironment.js', 'postprocessing/EffectComposer.js', 'postprocessing/MaskPass.js', 'postprocessing/OutputPass.js', 'postprocessing/Pass.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js', 'shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'shaders/OutputShader.js']) STATIC['/vendor/jsm/' + f] = ['vendor/jsm/' + f, 'text/javascript; charset=utf-8'];
 for (const f of ['icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']) { STATIC['/icons/' + f] = ['icons/' + f, 'image/png']; STATIC['/notify-icons/' + f] = ['notify-icons/' + f, 'image/png']; }
 
 const NOTIFY_URL = process.env.NOTIFY_URL || 'https://house-edge-notify.onrender.com';
