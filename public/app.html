@@ -1139,6 +1139,11 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
 .lt-lostmsg{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:rgba(180,71,62,.12);border:1px solid #6a3a34;color:#ff9b8f;font-size:13px}
 .lt-bonusmsg{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:rgba(90,158,119,.12);border:1px solid #3f6e53;color:#8fd8aa;font-size:13px}
 
+/* 산 로또 번호 수정 */
+.lt-tk .lt-edit{margin-left:auto;flex:none;font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #5a4a2a;background:#1a1610;color:#e9cf94;cursor:pointer}
+.lt-tk .lt-edit:hover{border-color:#d4b06a}.lt-tk .lt-edit.on{background:#d4b06a;color:#16130c;border-color:#d4b06a}
+.lt-tk:has(.lt-edit.on){border-color:#d4b06a;box-shadow:0 0 0 1px #d4b06a55}
+
 </style>
 <section class="gate" id="gate">
   <div class="gate-box">
@@ -1255,7 +1260,7 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
 
   <section class="view" id="v-lotto" hidden>
     <div class="lt-head">
-      <div><div class="eyebrow">HOUSE LOTTO · 4 / 12</div><h2>하우스 로또 <em>4/12</em></h2><p class="hint">1부터 12 중 숫자 4개를 고르세요. 매일 <b>오후 1시</b>에 4개를 추첨합니다.</p></div>
+      <div><div class="eyebrow">HOUSE LOTTO · 4 / 12</div><h2>하우스 로또 <em>4/12</em></h2><p class="hint">1부터 12 중 숫자 4개를 고르세요. <b>6시간마다</b> (낮 12시 · 오후 6시 · 자정 · 오전 6시) 4개를 추첨합니다.</p></div>
       <div class="lt-cd"><small>다음 추첨까지</small><b class="num" id="ltCd">--:--:--</b><small id="ltWhen"></small></div>
     </div>
     <button type="button" class="lt-livebig" id="ltLiveBig" hidden><i></i><b>LIVE</b> 지금 로또 추첨 방송 중 — 들어가서 보기 ▶</button>
@@ -1264,7 +1269,7 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
         <h3>🎟 번호 고르기</h3>
         <p class="hint">공을 눌러 4개를 고르세요. 다시 누르면 빠집니다.</p>
         <div class="lt-pick" id="ltPick"></div>
-        <div class="lt-foot"><span class="lt-cnt num" id="ltCnt">0 / 4</span><button type="button" class="abtn" id="ltAuto">🎲 자동 선택</button><button type="button" class="abtn" id="ltClr">지우기</button><span class="sp"></span><span class="hint" id="ltPrice"></span><button type="button" class="lt-buy" id="ltBuy" disabled>구매하기</button></div>
+        <div class="lt-foot"><span class="lt-cnt num" id="ltCnt">0 / 4</span><button type="button" class="abtn" id="ltAuto">🎲 자동 선택</button><button type="button" class="abtn" id="ltClr">지우기</button><button type="button" class="abtn" id="ltEditX" hidden>수정 취소</button><span class="sp"></span><span class="hint" id="ltPrice"></span><button type="button" class="lt-buy" id="ltBuy" disabled>구매하기</button></div>
         <p class="lt-err" id="ltErr" hidden></p>
         <h3 style="margin-top:16px">이번 회차 내 로또 <span class="hint" style="font-weight:400" id="ltMineN"></span></h3>
         <div class="lt-tks" id="ltMine"></div>
@@ -1432,7 +1437,7 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
           <label>3등 상금 (2개) <span><input type="number" id="ltAdmP2" min="0" step="100000"> P</span></label>
         </div>
         <div class="filters"><button type="button" class="abtn w" id="ltAdmSave">설정 저장</button><label style="margin-left:8px"><input type="checkbox" id="ltAdmOn"> 로또 판매</label></div>
-        <p class="hint">같은 등수 당첨이 여러 장이면 상금을 장수대로 나눕니다. 1개 이하는 꽝. 추첨은 매일 오후 1시(한국 시각)에 서버가 자동으로 하고, 당첨된 학생은 추첨 후 <b>1시간 안에 [받기]</b>를 눌러야 당첨금을 받고, 1시간이 지나면 받지 않은 당첨금은 <b>같은 등수에서 받은 사람들이 나눠 갖습니다</b> (같은 등수에서 아무도 안 받았으면 하우스).</p>
+        <p class="hint">같은 등수 당첨이 여러 장이면 상금을 장수대로 나눕니다. 1개 이하는 꽝. 추첨은 6시간마다(한국 시각 낮 12시 · 오후 6시 · 자정 · 오전 6시) 서버가 자동으로 하고, 당첨된 학생은 추첨 후 <b>2시간 안에 [받기]</b>를 눌러야 당첨금을 받고, 2시간이 지나면 받지 않은 당첨금은 <b>같은 등수에서 받은 사람들이 나눠 갖습니다</b> (같은 등수에서 아무도 안 받았으면 하우스).</p>
       </div>
       <div class="abox master-only">
         <h3>🎲 로또 조작 <span class="hint" style="font-weight:400" id="ltRigNow"></span></h3>
@@ -1618,12 +1623,12 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
   <h3 class="xh-title">📜 내 송금 내역</h3>
   <div id="xfHist" class="xh-list"><span class="hint">불러오는 중…</span></div>
 </div></div>
-<button type="button" id="ltClaimBar" class="lt-claimbar" hidden>🎁 로또 당첨금 <b id="ltClaimAmt"></b> 받기 · 남은 시간 <b class="num" id="ltClaimLeft"></b><small>1시간이 지나면 끝</small></button>
+<button type="button" id="ltClaimBar" class="lt-claimbar" hidden>🎁 로또 당첨금 <b id="ltClaimAmt"></b> 받기 · 남은 시간 <b class="num" id="ltClaimLeft"></b><small>2시간이 지나면 끝</small></button>
 <button type="button" id="ltLiveBar" class="lt-livebar" hidden><i></i><b>LIVE</b> 로또 추첨 방송 중 <span id="ltLiveMine"></span> ▶ 들어가기</button>
-<div id="ltWarn" class="lt-warn" hidden role="alert"><button type="button" class="lt-warn-x" id="ltWarnX" aria-label="작게">✕</button><div class="lt-warn-t">⏰ 로또 추첨 <b id="ltWarnS">60</b>초 전!</div><div class="lt-warn-s">오후 1시 <b>LIVE</b> 추첨이 곧 시작됩니다 · <span id="ltWarnMine"></span></div></div>
+<div id="ltWarn" class="lt-warn" hidden role="alert"><button type="button" class="lt-warn-x" id="ltWarnX" aria-label="작게">✕</button><div class="lt-warn-t">⏰ 로또 추첨 <b id="ltWarnS">60</b>초 전!</div><div class="lt-warn-s"><b>LIVE</b> 추첨이 곧 시작됩니다 · <span id="ltWarnMine"></span></div></div>
 <div id="ltShow" class="lt-show" hidden role="dialog" aria-modal="true" aria-label="로또 추첨 방송">
   <div class="lt-sbox">
-    <div class="lt-live"><i></i>LIVE · <span id="ltShowT">오후 1시 로또 추첨</span></div>
+    <div class="lt-live"><i></i>LIVE · <span id="ltShowT">로또 추첨</span></div>
     <button type="button" class="lt-skip" id="ltSkip">건너뛰기 ⏭</button>
     <div class="lt-mach"><canvas id="ltCan" width="300" height="330"></canvas></div>
     <div class="lt-cap" id="ltCap">곧 추첨을 시작합니다</div>
@@ -4191,7 +4196,8 @@ const LT_COL=['','#e8c15a','#e3803a','#d9534f','#c2477f','#8d5bc9','#4f7fd9','#3
 const ltBall=(n,cls)=>`<span class="lt-ball c${n} ${cls||''}"><span>${n}</span></span>`;
 const ltWait=ms=>new Promise(r=>setTimeout(r,ms));
 const ltShuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-const ltDay=id=>{const [y,mo,d]=id.split('-');return (+mo)+'월 '+(+d)+'일';};
+const ltSlot=id=>{if(id.length<=10)return '오후 1시';const h=+id.slice(11,13);return h===0?'자정':h===6?'오전 6시':h===12?'낮 12시':h===18?'오후 6시':h+'시';};
+const ltDay=id=>{const [y,mo,d]=id.split('-');return (+mo)+'월 '+(+d)+'일 '+ltSlot(id);};
 // 소리: 기존 효과음 설정(켜기/끄기)을 따른다
 function lt(f,t,d,type,v,f2){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;tone(ac,ac.destination,f,ac.currentTime+t,d,type||'sine',v,f2);}
 const ltClick=()=>lt(1500,0,.05,'square',.05);
@@ -4207,27 +4213,35 @@ function ltMineCnt(){return LT.st?LT.st.mine.length:0;}
 function ltPaintPick(){document.querySelectorAll('#ltPick button').forEach(b=>{const on=LT.sel.includes(+b.dataset.n);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
   $('#ltCnt').textContent=LT.sel.length+' / 4';const st=LT.st;
   const full=st&&ltMineCnt()>=st.max,off=st&&!st.on;
-  $('#ltBuy').disabled=!st||LT.sel.length!==4||full||off;
-  $('#ltBuy').textContent=off?'판매 중지':full?'오늘은 다 샀습니다':'구매하기';}
+  const ed=LT.edit&&st&&st.mine.find(t=>t.id===LT.edit);if(LT.edit&&!ed)LT.edit=null;
+  $('#ltBuy').disabled=!st||LT.sel.length!==4||(!ed&&(full||off));
+  $('#ltBuy').textContent=ed?'이 번호로 바꾸기':off?'판매 중지':full?'이번 회차는 다 샀습니다':'구매하기';
+  const cx=$('#ltEditX');if(cx)cx.hidden=!ed;}
 $('#ltPick').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n;
   if(LT.sel.includes(n))LT.sel=LT.sel.filter(x=>x!==n);else if(LT.sel.length<4)LT.sel.push(n);else{b.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:180});return;}
   ltClick();ltPaintPick();});
 $('#ltAuto').onclick=async()=>{LT.sel=[];ltPaintPick();for(const n of ltShuf(Array.from({length:LT_N},(_,i)=>i+1)).slice(0,4)){await ltWait(110);LT.sel.push(n);ltClick();ltPaintPick();}};
 $('#ltClr').onclick=()=>{LT.sel=[];ltPaintPick();};
-$('#ltBuy').onclick=()=>{if(LT.sel.length!==4||!LT.st)return;if(!confirm(`로또 한 장을 ${fmt(LT.st.price)}에 살까요?\n번호: ${LT.sel.slice().sort((a,b)=>a-b).join(' · ')}`))return;$('#ltBuy').disabled=true;svSend({t:'lottobuy',nums:LT.sel});};
+$('#ltBuy').onclick=()=>{if(LT.sel.length!==4||!LT.st)return;if(LT.edit){const ns=LT.sel.slice().sort((a,b)=>a-b);if(!confirm('이 로또의 번호를 바꿀까요?\n새 번호: '+ns.join(' · ')))return;$('#ltBuy').disabled=true;svSend({t:'lottoedit',id:LT.edit,nums:LT.sel});return;}if(!confirm(`로또 한 장을 ${fmt(LT.st.price)}에 살까요?\n번호: ${LT.sel.slice().sort((a,b)=>a-b).join(' · ')}`))return;$('#ltBuy').disabled=true;svSend({t:'lottobuy',nums:LT.sel});};
+// 산 로또 번호 수정: [번호 수정]을 누르면 위 번호판에 그 번호가 올라오고, 고친 뒤 [이 번호로 바꾸기]
+$('#ltMine').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!b||!LT.st)return;const t=LT.st.mine.find(x=>x.id===b.dataset.ed);if(!t)return;
+  if(LT.edit===t.id){LT.edit=null;LT.sel=[];}else{LT.edit=t.id;LT.sel=t.n.slice();}ltPaint();ltPaintPick();const pk=$('#ltPick');if(pk&&LT.edit)pk.scrollIntoView({behavior:'smooth',block:'center'});});
+function ltEditCancel(){LT.edit=null;LT.sel=[];ltPaint();ltPaintPick();}
+$('#ltEditX').onclick=ltEditCancel;
 function ltErr(msg){const e=$('#ltErr');e.textContent=msg;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,5000);ltPaintPick();}
 function ltTkHTML(t,i,draw){const m=draw?t.n.filter(x=>draw.includes(x)).length:null;
   const st=t.paid==='lost'?' <small class="lt-lost">사라짐</small>':t.paid===true&&t.pay?' <small class="lt-got">받음'+(t.bonus?' +'+fmt(t.bonus):'')+'</small>':'';
   const res=m==null?'':LT_RANK[m]?`<span class="res ${m===4?'j':'w'}">${LT_RANK[m]}${t.pay!=null?' +'+fmt(t.pay):''}${st}</span>`:`<span class="res l">${m}개 · 꽝</span>`;
-  return `<div class="lt-tk" data-i="${i}"><span class="no">No.${String(i+1).padStart(2,'0')}</span><span class="bs">${t.n.map(n=>ltBall(n,draw?(draw.includes(n)?'hit':'miss'):'')).join('')}</span><span class="pr">${fmt(t.p)}</span>${res}</div>`;}
+  const eb=draw?'':`<button type="button" class="lt-edit${LT.edit===t.id?' on':''}" data-ed="${t.id}">${LT.edit===t.id?'수정 중':'번호 수정'}</button>`;
+  return `<div class="lt-tk" data-i="${i}"><span class="no">No.${String(i+1).padStart(2,'0')}</span><span class="bs">${t.n.map(n=>ltBall(n,draw?(draw.includes(n)?'hit':'miss'):'')).join('')}</span><span class="pr">${fmt(t.p)}</span>${res}${eb}</div>`;}
 function ltPaint(){const st=LT.st;if(!st)return;
   $('#ltPrice').innerHTML=`한 장 <b class="num">${fmt(st.price)}</b> · 한 회차 ${st.max}장까지`;
-  $('#ltMineN').textContent=`(${ltDay(st.drawId)} 오후 1시 추첨 · ${st.mine.length}/${st.max}장)`;
+  $('#ltMineN').textContent=`(${ltDay(st.drawId)} 추첨 · ${st.mine.length}/${st.max}장)`;
   $('#ltMine').innerHTML=st.mine.length?st.mine.map((t,i)=>ltTkHTML(t,i)).join(''):'<p class="hint">이번 회차에 산 로또가 없습니다. 위에서 번호를 골라 사 보세요.</p>';
   const hideL=st.last&&st.last.liveEnd>svNow()&&LT.watched!==st.last.id;
   if(hideL){$('#ltLast').innerHTML='<p class="lt-hide">🔴 지금 LIVE 추첨 방송 중입니다. 결과는 방송에서 확인하세요.</p>';}
   else if(st.last){const L=st.last;$('#ltLast').innerHTML=`<div class="lt-lastnums"><span class="hint">${ltDay(L.id)} 당첨 번호</span><div>${L.nums.slice().sort((a,b)=>a-b).map(n=>ltBall(n)).join('')}</div></div>`+
-      (L.mine.length?`<div class="lt-tks">${L.mine.map((t,i)=>ltTkHTML(t,i,L.nums)).join('')}</div>`:'<p class="hint">이 회차에는 로또를 사지 않았습니다.</p>')+(()=>{const c=ltClaimable();if(c)return `<div class="lt-claimbox"><button type="button" class="lt-buy" id="ltLastClaim">🎁 당첨금 ${fmt(c.pay)} 받기</button><span>남은 시간 <b class="num" id="ltLastClaimLeft">${ltMMSS(c.deadline-svNow())}</b></span><p>${ltWarnTxt()}</p></div>`;const lost=L.mine.filter(t=>t.paid==='lost').reduce((a,t)=>a+t.pay,0);const bon=L.mine.reduce((a,t)=>a+(t.bonus||0),0);return (lost?`<p class="lt-lostmsg">⏰ 1시간 안에 받지 않아 당첨금 ${fmt(lost)}이 같은 등수에게 넘어갔습니다.</p>`:'')+(bon?`<p class="lt-bonusmsg">🎁 같은 등수가 받지 않은 몫 ${fmt(bon)}을 더 받았습니다.</p>`:'');})()+`<button type="button" class="abtn" id="ltReplay" style="margin-top:10px">▶ 추첨 방송 다시 보기</button>`;
+      (L.mine.length?`<div class="lt-tks">${L.mine.map((t,i)=>ltTkHTML(t,i,L.nums)).join('')}</div>`:'<p class="hint">이 회차에는 로또를 사지 않았습니다.</p>')+(()=>{const c=ltClaimable();if(c)return `<div class="lt-claimbox"><button type="button" class="lt-buy" id="ltLastClaim">🎁 당첨금 ${fmt(c.pay)} 받기</button><span>남은 시간 <b class="num" id="ltLastClaimLeft">${ltMMSS(c.deadline-svNow())}</b></span><p>${ltWarnTxt()}</p></div>`;const lost=L.mine.filter(t=>t.paid==='lost').reduce((a,t)=>a+t.pay,0);const bon=L.mine.reduce((a,t)=>a+(t.bonus||0),0);return (lost?`<p class="lt-lostmsg">⏰ 2시간 안에 받지 않아 당첨금 ${fmt(lost)}이 같은 등수에게 넘어갔습니다.</p>`:'')+(bon?`<p class="lt-bonusmsg">🎁 같은 등수가 받지 않은 몫 ${fmt(bon)}을 더 받았습니다.</p>`:'');})()+`<button type="button" class="abtn" id="ltReplay" style="margin-top:10px">▶ 추첨 방송 다시 보기</button>`;
     $('#ltReplay').onclick=()=>ltPlay(L.id,L.nums,L.mine,true);const lc=$('#ltLastClaim');if(lc)lc.onclick=()=>ltClaim(L.id);}
   const HS=hideL?st.hist.filter(h=>h.id!==st.last.id):st.hist;
   $('#ltHist').innerHTML=HS.length?HS.map(h=>`<div class="lt-hrow"><span class="hint">${ltDay(h.id)}</span><span>${h.nums.slice().sort((a,b)=>a-b).map(n=>ltBall(n)).join('')}</span></div>`).join(''):'<p class="hint">아직 없습니다.</p>';
@@ -4242,11 +4256,12 @@ function ltPaint(){const st=LT.st;if(!st)return;
   ltPaintPick();}
 function ltTick(){const st=LT.st;if(!st)return;let s=Math.max(0,Math.floor((st.next-svNow())/1000));const p=x=>String(x).padStart(2,'0');
   $('#ltCd').textContent=p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60);
-  const today=new Date(svNow()+9*3600e3).toISOString().slice(0,10);$('#ltWhen').textContent=(st.drawId===today?'오늘':'내일')+' 오후 1:00 추첨';
+  const today=new Date(svNow()+9*3600e3).toISOString().slice(0,10);$('#ltWhen').textContent=(st.drawId.slice(0,10)===today?'오늘 ':'내일 ')+ltSlot(st.drawId)+' 추첨';
   if(s<=0&&!LT.asked){LT.asked=true;setTimeout(()=>{LT.asked=false;svSend({t:'lotto'});},20000);}}
 setInterval(()=>{if(view==='lotto')ltTick();},1000);
 function svNow(){return Date.now()+(LT.skew||0);}
 function ltState(m){const was=LT.st;LT.st=m;ltPaint();ltTick();
+  if(m.edited){LT.edit=null;LT.sel=[];ltPaint();ltPaintPick();toast('로또 번호를 바꿨습니다: '+m.edited.n.join(' · '));}
   if(m.bought){LT.sel=[];ltPaintPick();lt(880,0,.08,'triangle',.15);lt(1320,.07,.12,'triangle',.15);toast('로또를 샀습니다: '+m.bought.n.join(' · '));}
   if(m.now)LT.skew=m.now-Date.now();
   if(m.last&&m.last.liveEnd>svNow())ltLive({id:m.last.id,nums:m.last.nums,mine:m.last.mine,liveEnd:m.last.liveEnd});}
@@ -4310,7 +4325,7 @@ async function ltPull(n,idx,last,tks,sk){const b=ltBalls.find(x=>x.n===n);b.held
 async function ltPlay(id,nums,tks,replay){if(LT.playing)return;LT.playing=true;LT.watched=id;LT.showId=id;const sk={v:false};LT.sk=sk;
   if(!replay){LT.seen=id;LS.set('he.ltSeen',id);}
   const box=$('#ltShow');box.hidden=false;document.body.classList.add('lt-open');$('#ltResult').classList.remove('on');
-  $('#ltShowT').textContent=ltDay(id)+' 오후 1시 로또 추첨'+(replay?' · 다시 보기':'');$('#ltShow').classList.toggle('replay',!!replay);$('#ltLiveBar').hidden=true;
+  $('#ltShowT').textContent=ltDay(id)+' 로또 추첨'+(replay?' · 다시 보기':'');$('#ltShow').classList.toggle('replay',!!replay);$('#ltLiveBar').hidden=true;
   $('#ltShowTks').innerHTML=tks.length?tks.map((t,i)=>ltTkHTML(t,i)).join(''):'<p class="hint" style="text-align:center">이번 회차에는 산 로또가 없습니다. 구경만 하세요.</p>';
   $('#ltSlots').innerHTML='<div class="lt-slot"><span class="q">?</span></div>'.repeat(4);
   ltReset();cancelAnimationFrame(ltRaf);ltLoop();const cap=$('#ltCap');cap.className='lt-cap';
@@ -4326,8 +4341,8 @@ function ltResult(nums,tks){let best=0,pay=0,gross=0,spent=0;
   document.querySelectorAll('#ltShowTks .lt-tk').forEach(el=>{const t=tks[+el.dataset.i];el.outerHTML=ltTkHTML(t,+el.dataset.i,nums);});
   for(const t of tks){const m=t.n.filter(n=>nums.includes(n)).length;best=Math.max(best,m);pay+=t.pay||0;gross+=t.gross||0;spent+=t.p;}
   const tax=gross-pay,taxL=gross?`<p class="hint">상금 ${fmt(gross)} − 세금 ${fmt(tax)}</p>`:'';
-  const cp=(()=>{const c=ltClaimable();return c&&c.id===LT.showId?c.pay:0;})();const after=cp?`<p class="lt-rwarn">${ltWarnTxt()}</p>`:pay?(tks.some(t=>t.paid==='lost')?'<p class="lt-lostmsg">⏰ 1시간이 지나 당첨금이 같은 등수에게 넘어갔습니다.</p>':'<p class="hint">✅ 이미 받은 당첨금입니다.</p>'):'';
-  const b=$('#ltRbox'),close=cp?`<button type="button" class="lt-buy lt-claimbtn" id="ltRClaim" style="margin-top:14px">🎁 ${fmt(cp)} 받기</button><button type="button" class="lt-later" id="ltRClose">나중에 받기 (1시간 안에)</button>`:`<button type="button" class="lt-buy" id="ltRClose" style="margin-top:14px">닫기</button>`,sp=`<p class="hint">산 로또 ${tks.length}장 · ${fmt(spent)}</p>`;
+  const cp=(()=>{const c=ltClaimable();return c&&c.id===LT.showId?c.pay:0;})();const after=cp?`<p class="lt-rwarn">${ltWarnTxt()}</p>`:pay?(tks.some(t=>t.paid==='lost')?'<p class="lt-lostmsg">⏰ 2시간이 지나 당첨금이 같은 등수에게 넘어갔습니다.</p>':'<p class="hint">✅ 이미 받은 당첨금입니다.</p>'):'';
+  const b=$('#ltRbox'),close=cp?`<button type="button" class="lt-buy lt-claimbtn" id="ltRClaim" style="margin-top:14px">🎁 ${fmt(cp)} 받기</button><button type="button" class="lt-later" id="ltRClose">나중에 받기 (2시간 안에)</button>`:`<button type="button" class="lt-buy" id="ltRClose" style="margin-top:14px">닫기</button>`,sp=`<p class="hint">산 로또 ${tks.length}장 · ${fmt(spent)}</p>`;
   if(!tks.length){b.className='lt-rbox';b.innerHTML=`<div class="eyebrow">RESULT</div><div class="big lt-rnums">${nums.slice().sort((a,b)=>a-b).map(n=>ltBall(n)).join('')}</div><p class="hint">이번 회차 당첨 번호입니다.</p>${close}`;}
   else if(best===4){b.className='lt-rbox jack';b.innerHTML=`<div class="eyebrow">JACKPOT · 1등</div><div class="big">🏆 4개 모두 적중!</div><div class="amt num">+${fmt(pay)}</div>${taxL}${sp}${after}${close}`;ltJack();ltCelebrate(3);}
   else if(best===3){b.className='lt-rbox gold2';b.innerHTML=`<div class="eyebrow">WINNER · 2등</div><div class="big">🎉 3개 적중!</div><div class="amt num">+${fmt(pay)}</div>${taxL}${sp}${after}${close}`;ltWin();ltCelebrate(2);}
@@ -4362,12 +4377,12 @@ function ltFxLoop(){const g=ltFg;g.clearRect(0,0,innerWidth,innerHeight);ltParts
     else{g.fillStyle=p.c;g.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);}g.restore();}
   if(ltParts.length)requestAnimationFrame(ltFxLoop);else{ltFxOn=false;g.clearRect(0,0,innerWidth,innerHeight);}}
 
-/* ---------- 당첨금 받기: 추첨 후 1시간 안에 [받기]를 눌러야 들어온다 ---------- */
-const ltWarnTxt=()=>`⚠️ 당첨금은 추첨 후 <b>1시간 안에 [받기]</b>를 눌러야 들어옵니다. 1시간이 지나면 받을 수 없고, 내 몫은 <b>같은 등수에서 받기를 누른 사람</b>이 모두 가져갑니다.`;
+/* ---------- 당첨금 받기: 추첨 후 2시간 안에 [받기]를 눌러야 들어온다 ---------- */
+const ltWarnTxt=()=>`⚠️ 당첨금은 추첨 후 <b>2시간 안에 [받기]</b>를 눌러야 들어옵니다. 2시간이 지나면 받을 수 없고, 내 몫은 <b>같은 등수에서 받기를 누른 사람</b>이 모두 가져갑니다.`;
 // 지금 받을 수 있는 당첨금 (받지 않은 당첨 표의 합)
 function ltClaimable(){const st=LT.st;if(!st||!st.last)return null;const L=st.last;if(L.expired||svNow()>L.deadline)return null;
   const pay=L.mine.filter(t=>t.paid===false&&t.pay).reduce((a,t)=>a+t.pay,0);return pay?{id:L.id,pay,deadline:L.deadline,m:Math.max(...L.mine.filter(t=>t.paid===false&&t.pay).map(t=>t.m))}:null;}
-const ltMMSS=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+const ltMMSS=ms=>{const s=Math.max(0,Math.floor(ms/1000)),p=x=>String(x).padStart(2,'0');return (s>=3600?Math.floor(s/3600)+':':'')+p(Math.floor(s/60)%60)+':'+p(s%60);};
 function ltClaim(id){if(LT.claiming)return;LT.claiming=true;svSend({t:'lottoclaim',id:id||(LT.st&&LT.st.last&&LT.st.last.id)});setTimeout(()=>LT.claiming=false,3000);}
 function ltClaimed(m){LT.claiming=false;
   if(m.ok){toast((LT_RANK[m.m]||'')+' 로또 당첨금 '+fmt(m.pay)+'을 받았습니다');if(typeof sfxCoins==='function')sfxCoins(m.m===4?24:12);ltConfetti(60,true);
@@ -4387,7 +4402,7 @@ const _enterPlayerLt=enterPlayer;enterPlayer=function(){_enterPlayerLt.apply(thi
 /* ---------- 관리자: 로또 현황 · 참여자 · 설정 · 조작 ---------- */
 const RIG_LAB={random:'조작 없음 (무작위)',fixed:'번호 직접 정하기',nojack:'1등 안 나오게',min:'당첨금 가장 적게',max:'당첨금 가장 많게'};
 function paintLtAdm(m){const st=m;LT.adm=m;
-  $('#ltAdmNow').innerHTML=`<div class="lt-adm-k"><span>${ltDay(st.drawId)} 오후 1시 추첨</span><b class="num">${st.sold}장</b><small>${st.buyers}명 참여</small></div>
+  $('#ltAdmNow').innerHTML=`<div class="lt-adm-k"><span>${ltDay(st.drawId)} 추첨</span><b class="num">${st.sold}장</b><small>${st.buyers}명 참여</small></div>
     <details class="lt-adm-tk" open><summary>참여한 학생의 로또 (${st.list.length}장)</summary>${st.list.length?'<div class="lt-adm-rows">'+st.list.map(x=>`<div><span class="num">${esc(x.sid)}</span><b>${esc(x.name)}</b><span class="bs">${x.n.map(n=>ltBall(n)).join('')}</span><small>${fmt(x.p)}</small></div>`).join('')+'</div>':'<p class="hint">아직 아무도 사지 않았습니다.</p>'}</details>`;
   const L=st.last;$('#ltAdmLast').innerHTML=L?`<h4>지난 추첨 · ${ltDay(L.id)} ${L.rigged?'<span class="lt-rigged">조작: '+esc(RIG_LAB[L.rigged]||L.rigged)+'</span>':''}</h4><div class="lt-lastnums">${L.nums.slice().sort((a,b)=>a-b).map(n=>ltBall(n)).join('')}</div>
     <p class="hint">${L.sold}장 판매 · 받은 돈 ${fmt(L.take)} · 1등 ${L.cnt?L.cnt[4]:0}장 · 2등 ${L.cnt?L.cnt[3]:0}장 · 3등 ${L.cnt?L.cnt[2]:0}장 · 당첨금 ${fmt(L.payout)} (세금 ${fmt(L.tax||0)}) · 받아 감 ${fmt(L.claimed||0)}${L.expired?' · 미수령 '+fmt(L.lost||0)+' (같은 등수에게 '+fmt(L.moved||0)+(L.house?', 하우스 '+fmt(L.house):'')+')':' · 받기 마감 '+new Date(L.deadline).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</p>

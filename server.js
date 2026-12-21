@@ -644,13 +644,16 @@ function rosterMsg() {
 }
 function pushRoster() { const m = rosterMsg(); for (const c of admins()) if (c.role === 'master') send(c, m); }
 
-/* ---------- 로또 4/12: 매일 오후 1시(한국 시각) 추첨 ----------
+/* ---------- 로또 4/12: 6시간마다 (한국 시각 낮 12시 · 오후 6시 · 자정 · 오전 6시) 추첨 ----------
    등수마다 정해진 상금을 그 등수 당첨 장수로 나눠 갖고, 세금을 뗀다. 결과는 LIVE 방송이 끝난 뒤에 정산한다. */
-const KST = 9 * 3600e3, LOTTO_LIVE_MS = 27000, LOTTO_N = 12, LOTTO_CLAIM_MS = 3600e3;
+const KST = 9 * 3600e3, LOTTO_LIVE_MS = 27000, LOTTO_N = 12, LOTTO_CLAIM_MS = 2 * 3600e3, LOTTO_EVERY_H = 6;
 const lcfg = () => { const st = settings(); return { price: st.lottoPrice, max: st.lottoMax, tax: st.lottoTax, pools: { 4: st.lottoP4, 3: st.lottoP3, 2: st.lottoP2 }, on: st.lottoOn !== false }; };
 const kstDay = t => new Date(t + KST).toISOString().slice(0, 10);
-const drawTime = day => Date.parse(day + 'T13:00:00+09:00');
-const curDrawId = (now = Date.now()) => { const d = kstDay(now); return now < drawTime(d) ? d : kstDay(now + 86400e3); };
+// 회차 번호: 'YYYY-MM-DD-HH' (한국 시각, HH = 00·06·12·18). 예전 하루 한 번 회차('YYYY-MM-DD')는 오후 1시.
+const drawTime = id => id.length > 10 ? Date.parse(id.slice(0, 10) + 'T' + id.slice(11, 13) + ':00:00+09:00') : Date.parse(id + 'T13:00:00+09:00');
+const slotId = t => { const k = new Date(t + KST), h = Math.floor(k.getUTCHours() / LOTTO_EVERY_H) * LOTTO_EVERY_H; return kstDay(t) + '-' + String(h).padStart(2, '0'); };
+const prevDrawId = (now = Date.now()) => slotId(now); // 지금 시각이 속한 회차(이미 추첨 시각이 지난 것)
+const curDrawId = (now = Date.now()) => slotId(now + LOTTO_EVERY_H * 3600e3); // 다음 추첨 회차
 const lottoDraws = () => (DB.meta.lottoDraws = DB.meta.lottoDraws || {});
 const lastDraw = () => { const ks = Object.keys(lottoDraws()).filter(k => lottoDraws()[k].done).sort(); return ks.length ? Object.assign({ id: ks[ks.length - 1] }, lottoDraws()[ks[ks.length - 1]]) : null; };
 const pubTk = t => ({ id: t.id, d: t.d, n: t.n, p: t.p, at: t.at, m: t.m, pay: t.pay, gross: t.gross, paid: t.paid, bonus: t.bonus });
@@ -699,13 +702,13 @@ function runLottoDraw(id) {
   logNotif('로또 추첨', id + ' 당첨 번호 ' + nums.join(' · ') + (rigged ? ' [조작: ' + rigged + ']' : '') + ' — ' + tks.length + '장 판매, 1등 ' + cnt[4] + '장 · 2등 ' + cnt[3] + '장 · 3등 ' + cnt[2] + '장, 지급 ' + payout.toLocaleString() + 'P (세금 ' + tax.toLocaleString() + 'P)', 'sys-lotto');
   pushLottoAdm();
 }
-// 당첨금은 자동으로 넣지 않는다. 학생이 추첨 후 1시간 안에 [받기]를 눌러야 들어온다 (claimLotto).
+// 당첨금은 자동으로 넣지 않는다. 학생이 추첨 후 2시간 안에 [받기]를 눌러야 들어온다 (claimLotto).
 const LT_RANK = { 4: '1등', 3: '2등', 2: '3등' };
 function claimLotto(u, id) {
   const d = lottoDraws()[id], now = Date.now();
   if (!d || !d.done) return { ok: false, msg: '아직 추첨하지 않았습니다.' };
   if (now < d.at + 15000) return { ok: false, msg: 'LIVE 추첨 결과가 나온 뒤에 받을 수 있습니다.' };
-  if (d.expired || now > d.at + LOTTO_CLAIM_MS) return { ok: false, msg: '⏰ 받을 수 있는 1시간이 지나 당첨금이 같은 등수에게 넘어갔습니다.' };
+  if (d.expired || now > d.at + LOTTO_CLAIM_MS) return { ok: false, msg: '⏰ 받을 수 있는 2시간이 지나 당첨금이 같은 등수에게 넘어갔습니다.' };
   let pay = 0, m = 0;
   for (const t of (u.lotto || [])) if (t.d === id && t.paid === false && t.pay) { t.paid = true; pay += t.pay; m = Math.max(m, t.m);
     logEv(u, 'give', '로또 ' + id + ' ' + LT_RANK[t.m] + ' 당첨금 받음 (' + d.nums.join('·') + ') +' + t.pay.toLocaleString() + 'P (세금 ' + (t.gross - t.pay).toLocaleString() + 'P 뗌)', t.pay); }
@@ -715,13 +718,13 @@ function claimLotto(u, id) {
   pushBal(u.sid, {}); scheduleUsers(); scheduleRank(); pushLottoAdm();
   return { ok: true, pay, m };
 }
-// 1시간이 지나면 끝: 받지 않은 당첨금은 같은 등수에서 [받기]를 누른 사람들이 나눠 갖는다 (아무도 안 받았으면 하우스)
+// 2시간이 지나면 끝: 받지 않은 당첨금은 같은 등수에서 [받기]를 누른 사람들이 나눠 갖는다 (아무도 안 받았으면 하우스)
 function expireLotto(id) {
   const d = lottoDraws()[id]; if (!d || d.expired) return;
   const tks = drawTickets(id), lost = { 4: 0, 3: 0, 2: 0 }, takers = { 4: [], 3: [], 2: [] };
   for (const { u, t } of tks) {
     if (!t.pay || lost[t.m] == null) { if (t.paid === false) t.paid = true; continue; }
-    if (t.paid === false) { lost[t.m] += t.pay; t.paid = 'lost'; logEv(u, 'take', '로또 ' + id + ' ' + LT_RANK[t.m] + ' 당첨금 ' + t.pay.toLocaleString() + 'P를 1시간 안에 받지 않아 같은 등수에게 넘어갔습니다', 0); }
+    if (t.paid === false) { lost[t.m] += t.pay; t.paid = 'lost'; logEv(u, 'take', '로또 ' + id + ' ' + LT_RANK[t.m] + ' 당첨금 ' + t.pay.toLocaleString() + 'P를 2시간 안에 받지 않아 같은 등수에게 넘어갔습니다', 0); }
     else if (t.paid === true) takers[t.m].push({ u, t });
   }
   let moved = 0, house = 0; const got = {}, notes = [];
@@ -742,8 +745,9 @@ function expireLotto(id) {
   scheduleUsers(); scheduleRank(); pushLottoAdm();
 }
 function lottoTick() {
-  const now = Date.now(), d = kstDay(now);
-  if (now >= drawTime(d) && !(lottoDraws()[d] && lottoDraws()[d].done)) runLottoDraw(d);
+  const now = Date.now(), pv = prevDrawId(now), due = new Set(now - drawTime(pv) < 10 * 60e3 ? [pv] : []); // 표 없는 지난 회차는 추첨 시각 10분 안에만
+  for (const u of Object.values(DB.users)) for (const t of (u.lotto || [])) if (t.d) due.add(t.d); // 아직 추첨 안 한 회차 표(예전 회차 포함)
+  for (const d of [...due].sort()) if (now >= drawTime(d) && !(lottoDraws()[d] && lottoDraws()[d].done)) runLottoDraw(d);
   for (const k of Object.keys(lottoDraws())) { const x = lottoDraws()[k]; if (x.done && !x.expired && now > x.at + LOTTO_CLAIM_MS) expireLotto(k); }
 }
 setInterval(lottoTick, 5000);
@@ -975,6 +979,20 @@ wss.on('connection', ws => {
         logEv(u, 'take', '로또 ' + id + ' 구매 (' + t.n.join('·') + ') −' + price.toLocaleString() + 'P', -price);
         store.saveUser(u); pushBal(u.sid, {}); send(c, Object.assign(lottoState(u), { bought: pubTk(t) }));
         scheduleUsers(); scheduleRank(); pushLottoAdm();
+        break;
+      }
+      case 'lottoedit': { // 추첨 전이면 산 로또의 번호를 바꿀 수 있다 (돈은 그대로)
+        if (!u) return; const err = msg => send(c, { t: 'lottoerr', msg });
+        const t = (u.lotto || []).find(x => x.id === String(m.id || ''));
+        if (!t) return err('그 로또를 찾을 수 없습니다.');
+        const id = curDrawId();
+        if (t.d !== id || (lottoDraws()[t.d] && lottoDraws()[t.d].done)) return err('이미 추첨한 회차의 로또는 바꿀 수 없습니다.');
+        if (drawTime(id) - Date.now() < 15000) return err('추첨 직전이라 지금은 번호를 바꿀 수 없습니다.');
+        const n = Array.isArray(m.nums) ? [...new Set(m.nums.map(x => Math.floor(+x)))].filter(x => x >= 1 && x <= LOTTO_N) : [];
+        if (n.length !== 4) return err('1~' + LOTTO_N + ' 중 서로 다른 숫자 4개를 고르세요.');
+        const old = t.n.join('·'); t.n = n.sort((a, b) => a - b); t.ed = (t.ed || 0) + 1;
+        logEv(u, 'info', '로또 ' + id + ' 번호 수정 (' + old + ' → ' + t.n.join('·') + ')', 0);
+        store.saveUser(u); send(c, Object.assign(lottoState(u), { edited: pubTk(t) })); pushLottoAdm();
         break;
       }
       case 'mgrlinkchk': {

@@ -222,3 +222,8 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
 .lt-lost{color:#ff8a80;font-weight:700}.lt-got{color:#7ef0a6;font-weight:700}
 .lt-lostmsg{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:rgba(180,71,62,.12);border:1px solid #6a3a34;color:#ff9b8f;font-size:13px}
 .lt-bonusmsg{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:rgba(90,158,119,.12);border:1px solid #3f6e53;color:#8fd8aa;font-size:13px}
+
+/* 산 로또 번호 수정 */
+.lt-tk .lt-edit{margin-left:auto;flex:none;font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #5a4a2a;background:#1a1610;color:#e9cf94;cursor:pointer}
+.lt-tk .lt-edit:hover{border-color:#d4b06a}.lt-tk .lt-edit.on{background:#d4b06a;color:#16130c;border-color:#d4b06a}
+.lt-tk:has(.lt-edit.on){border-color:#d4b06a;box-shadow:0 0 0 1px #d4b06a55}
