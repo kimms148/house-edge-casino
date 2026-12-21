@@ -230,11 +230,11 @@ const R3D=(()=>{
   // 카메라: 항상 위에서 1등을 따라간다
   function camTarget(v,t){const W=v.W,rs=W.runners,lead=[...rs].sort((a,b)=>b.px-a.px),focus=lead[0];
     if(v.horse){
-      if(v.vic!=null){const w=rs[v.winner].obj.position,a=(t-v.vic)*.25;return{pos:new T.Vector3(w.x+Math.sin(a)*7,15,w.z+Math.cos(a)*7),look:new T.Vector3(w.x,0,w.z)};}
+      if(v.vic!=null){const w=rs[v.winner].obj.position,a=(t-v.vic)*.25;return{pos:new T.Vector3(w.x+Math.sin(a)*5,10,w.z+Math.cos(a)*5),look:new T.Vector3(w.x,0,w.z)};}
       const d=v.racing?focus.px:0,p=trackPos(FIN-HD+d,4.6);
-      return{pos:new T.Vector3(p.x-p.hx*15,30,p.z-p.hz*15),look:new T.Vector3(p.x-p.hx*3,0,p.z-p.hz*3)};}
-    if(v.vic!=null){const w=rs[v.winner].obj.position;return{pos:new T.Vector3(w.x-1.6,5.2,w.z+1.2),look:new T.Vector3(w.x+.3,0,w.z)};}
-    const x=v.racing?focus.px:0;return{pos:new T.Vector3(x-4.5,10.5,3),look:new T.Vector3(x-1,0,0)};}
+      return{pos:new T.Vector3(p.x-p.hx*6,17,p.z-p.hz*6),look:new T.Vector3(p.x+p.hx*2.5,0,p.z+p.hz*2.5)};}
+    if(v.vic!=null){const w=rs[v.winner].obj.position;return{pos:new T.Vector3(w.x-1.3,3.6,w.z+1),look:new T.Vector3(w.x+.2,0,w.z)};}
+    const x=v.racing?focus.px:0;return{pos:new T.Vector3(x-2.2,6.4,2.2),look:new T.Vector3(x+.6,0,0)};}
   function paintRank(v){const rs=[...v.W.runners].sort((a,b)=>(a.fo!=null&&b.fo!=null)?a.fo-b.fo:(a.fo!=null?-1:b.fo!=null?1:b.px-a.px)),o=v.o;
     v.box.querySelector('.r3-rank').innerHTML='<h5>STANDINGS</h5>'+(v.winner>=0?[rs.find(r=>r.i===v.winner),...rs.filter(r=>r.i!==v.winner)]:rs).slice(0,6).map((r,k)=>`<div class="${r.i===o.mine?'me':''}"><i>${k+1}</i><b style="background:${o.colors[r.i]};color:${light(o.colors[r.i])?'#151515':'#fff'}">${r.i+1}</b><span>${esc(o.names[r.i])}</span><em>${!v.horse&&r.x<1?(r.st===1?'잠듦':r.st===2?'질주':''):r.x>=1&&r.i===v.winner?'1st':''}</em></div>`).join('');}
   function frame(){if(!cur||!document.body.contains(cur.box)){running=false;if(cur&&!document.body.contains(cur.box))cur=null;return;}
