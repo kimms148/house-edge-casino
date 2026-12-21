@@ -454,7 +454,7 @@ function notifyAdmins(title, body, tag, only) {
 
 /* ---------- DB 백업 · 복원 · 만료 알림 ---------- */
 // 백업에 넣지 않는 것: 관리자 로그인 기록·비밀번호, 알림 키·기기. 복원해도 지금 서버의 값을 그대로 둔다.
-const KEEP_META = ['adminSessions', 'adminPw', 'adminPws', 'vapid', 'pushSubs', 'lastBackup', 'expWarned', 'notifLog', 'mgrReqs', 'mgrLinks'];
+const KEEP_META = ['adminSessions', 'adminPw', 'adminPws', 'vapid', 'pushSubs', 'lastBackup', 'expWarned', 'notifLog', 'mgrReqs', 'mgrLinks', 'beta'];
 const DB_EXPIRES = process.env.DB_EXPIRES || '2027-01-15';
 function daysLeft() { const t = Date.parse(DB_EXPIRES + 'T00:00:00+09:00'); return isNaN(t) ? null : Math.ceil((t - Date.now()) / 86400000); }
 function dbInfo() { return { t: 'dbinfo', kind: store.kind, expires: store.kind === 'postgres' ? DB_EXPIRES : '', left: store.kind === 'postgres' ? daysLeft() : null, lastBackup: DB.meta.lastBackup || 0, users: Object.keys(DB.users).length }; }
@@ -808,8 +808,25 @@ function record(u, g, bet, pay, manip, d) {
 }
 
 // 가입 승인. 초대 링크로 들어온 학생이면 링크 주인에게 보상을 한 번 준다.
+// 베타테스트 참여자: 처음 이 기능이 켜질 때 가입해 있던 학생들 (이름은 DB에만 둔다)
+const BETA_BONUS = 1000000;
+function betaSnapshot() {
+  if (Array.isArray(DB.meta.beta)) return;
+  DB.meta.beta = Object.values(DB.users).filter(u => !u.practice && isApproved(u)).map(u => ({ sid: u.sid, name: u.name, paid: 0 }));
+  store.saveMeta('beta', DB.meta.beta);
+}
+function betaGrant(u) {
+  if (!u || u.practice || !Array.isArray(DB.meta.beta)) return false;
+  const e = DB.meta.beta.find(x => !x.paid && normName(x.name) === normName(u.name)); if (!e) return false;
+  e.paid = Date.now(); e.to = u.sid; store.saveMeta('beta', DB.meta.beta);
+  u.bal += BETA_BONUS; logEv(u, 'give', '베타테스트 참여자 감사금', BETA_BONUS);
+  DB.meta.notices = notices().concat([{ id: 'n' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), text: '🎁 베타테스트에 참여해 주셔서 고맙습니다! 감사금 ' + BETA_BONUS.toLocaleString() + 'P를 드렸습니다.', at: Date.now(), to: u.sid }]).slice(-60); store.saveMeta('notices', DB.meta.notices);
+  notifyMaster('베타 감사금 지급', u.name + ' (' + u.sid + ') 에게 베타테스트 감사금 ' + BETA_BONUS.toLocaleString() + 'P를 줬습니다.');
+  return true;
+}
 function approve(nu) {
   nu.approved = true; const sb = settings().startBal; nu.bal = sb; nu.start = sb;
+  const beta = betaGrant(nu);
   const iv = nu.ref && DB.users[nu.ref];
   if (iv && isApproved(iv) && !nu.refPaid) {
     nu.refPaid = true; const r = settings().inviteReward; iv.invites = (iv.invites || 0) + 1;
@@ -819,6 +836,7 @@ function approve(nu) {
   }
   store.saveUser(nu);
   for (const o of conns) if (o.waitSid === nu.sid) { o.waitSid = null; send(o, { t: 'approved', sid: nu.sid }); }
+  if (beta) scheduleNotices();
 }
 
 function finishRound(u, pay, manip, d, winner) {
@@ -1581,6 +1599,7 @@ function normalizeDB() {
     u.stats = Object.assign(newStats(), u.stats || {}); u.hist = u.hist || []; if (u.pending) abandonRound(u);
     if (u.roomStake > 0) { u.bal += u.roomStake; u.roomStake = 0; store.saveUser(u); } }
   ensurePractice();
+  betaSnapshot();
 }
 
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { try { await store.close(); } catch (e) {} process.exit(0); });
