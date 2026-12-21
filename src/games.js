@@ -117,10 +117,11 @@ function raceGame(cfg){
         if(race.setWinner(nw)){manip=true;commitRound(payOf(nw),payOf(nw)!==r.fairPay,r.fairPay,nw);}
       };
       const w=await race.done;this.liveOverride=null;
-      banner((w+1)+'번 우승',w===pick?'win':'lose');
+      this.won=w===pick;banner((w+1)+'번 우승',w===pick?'win':'lose');
+      if(w===pick){setTimeout(()=>{if(cur===this)winFx();},900);if(v3&&v3.celebrate)v3.celebrate();}
       return{pay:payOf(w),fairPay:r.fairPay,manip:manip&&payOf(w)!==r.fairPay,text:(w+1)+'번 '+F[w].name+' 우승',winner:w};
     },
-    after(){this.pendingRefresh=true;setTimeout(()=>{if(this.pendingRefresh)this.refresh();},1800);},
+    after(){const d=this.won?5000:2600;this.won=false;this.pendingRefresh=true;this.hold=Date.now()+d;setTimeout(()=>{this.hold=0;if(this.pendingRefresh)this.refresh();},d);},
     refresh(){if(busy||cur!==this)return;this.pendingRefresh=false;this.newField();choice=null;renderChoices();this.mount(stage,$('#gExtra'));}
   };
 }

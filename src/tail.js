@@ -683,7 +683,7 @@ function startRoomRace(r){raceRun={id:r.id};$('#voteModal').hidden=true;
     if(v3)v3.set(T.map((Ti,i)=>{const u=Math.min(1,t/Ti);return u>=1?1:Math.max(0,Math.min(.999,u+.07*Math.sin(u*Math.PI*K[i]+PH[i])*(1-u)*Math.min(1,u*6)));}),null);
     if(msg&&msg.textContent!=='달리는 중!')msg.textContent='달리는 중!';
     runs.forEach((el,i)=>{const u=Math.min(1,t/T[i]);const pos=Math.max(0,Math.min(1,u+.07*Math.sin(u*Math.PI*K[i]+PH[i])*(1-u)*Math.min(1,u*6)));el.style.left='calc('+(pos*100).toFixed(2)+'% - '+(pos*34).toFixed(1)+'px)';if(u>=1)el.classList.add('fin');});
-    if(t>=r.race.dur){clearInterval(iv);if(v3)v3.finish(r.race.winner);setTimeout(()=>{if(v3)v3.destroy();finish();},v3?1200:0);}},50);}
+    if(t>=r.race.dur){clearInterval(iv);if(v3){v3.finish(r.race.winner);if(iWon&&v3.celebrate)v3.celebrate();}setTimeout(()=>{if(v3)v3.destroy();finish();},v3?3600:0);}},50);}
 function paintRaceEnd(){const d=raceDone;if(!d)return;const r=d.r;
   $('#roomsBody').innerHTML=`<div class="room-box" id="rcEnd"><div class="eyebrow">${RICON[r.g]} ${RNAME[r.g]} 결과</div><div class="loan-big" style="color:${d.iWon?'var(--brass2)':'#e08a80'}">${d.iWon?'승리! +'+fmt(r.pot-d.mine.bet):'패배 −'+fmt(d.mine.bet)}</div>
     <p style="font-size:14px">🏆 <b>${esc(d.win.name)}</b> 님이 판돈 ${fmt(r.pot)}를 모두 가져갔습니다.</p>

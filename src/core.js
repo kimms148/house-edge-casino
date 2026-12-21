@@ -252,7 +252,7 @@ const totalDebt=()=>activeOf().reduce((s,L)=>s+debtNow(L.active),0);
 const anyExpired=()=>activeOf().some(L=>Date.now()-L.active.at>LOAN_TERM);
 const openLender=()=>myLenders().find(L=>!L.active&&Date.now()>=(L.nextAt||0));
 /* horse/snail shared stable from the server */
-function onStable(st){STABLE=st;for(const id of['horse','snail']){const g=GAMES[id];if(!g)continue;if(cur===g&&busy){g.pendingRefresh=true;continue;}if(cur===g&&view==='game')g.refresh();else g.field=null;}}
+function onStable(st){STABLE=st;for(const id of['horse','snail']){const g=GAMES[id];if(!g)continue;if(cur===g&&(busy||g.hold>Date.now())){g.pendingRefresh=true;continue;}if(cur===g&&view==='game')g.refresh();else g.field=null;}}
 /* 1:1 chat from the house: takes over the screen once the current round is over */
 function handleChat(){
   if(S.admin||!S.me)return;

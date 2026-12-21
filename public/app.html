@@ -798,7 +798,7 @@ body.role-manager .master-only{display:none!important}
 
 
 /* 3D 경주 화면 */
-.stage.r3-on{min-height:min(60vh,440px)}
+.stage.r3-on{min-height:min(46vh,340px)}
 .stage.r3-on .track{visibility:hidden;pointer-events:none;z-index:3}
 .stage.r3-on .track .commentary{visibility:visible}
 .r3{position:absolute;inset:0;z-index:2;background:#050506;overflow:hidden}
@@ -818,7 +818,7 @@ body.role-manager .master-only{display:none!important}
 .r3-cam,.r3-off,.r3-on2{position:absolute;top:10px;border:1px solid rgba(212,176,106,.35);background:rgba(8,8,10,.75);color:#e9cf94;border-radius:0;padding:5px 10px;font:inherit;font-size:12px;letter-spacing:1px;cursor:pointer;z-index:5;transition:top .7s}
 .r3.cine .r3-cam,.r3.cine .r3-off{top:calc(6% + 8px)}
 .r3-cam{right:92px}.r3-off{right:10px}.r3-on2{right:8px;visibility:visible;pointer-events:auto}
-.r3-host{position:relative;height:min(52vh,360px);border-radius:8px;overflow:hidden;margin:8px 0;display:none}
+.r3-host{position:relative;height:min(42vh,300px);border-radius:8px;overflow:hidden;margin:8px 0;display:none}
 .r3-host.r3-on{display:block}
 .r3-host.r3-on+.race-track{display:none}
 
@@ -1907,7 +1907,7 @@ const totalDebt=()=>activeOf().reduce((s,L)=>s+debtNow(L.active),0);
 const anyExpired=()=>activeOf().some(L=>Date.now()-L.active.at>LOAN_TERM);
 const openLender=()=>myLenders().find(L=>!L.active&&Date.now()>=(L.nextAt||0));
 /* horse/snail shared stable from the server */
-function onStable(st){STABLE=st;for(const id of['horse','snail']){const g=GAMES[id];if(!g)continue;if(cur===g&&busy){g.pendingRefresh=true;continue;}if(cur===g&&view==='game')g.refresh();else g.field=null;}}
+function onStable(st){STABLE=st;for(const id of['horse','snail']){const g=GAMES[id];if(!g)continue;if(cur===g&&(busy||g.hold>Date.now())){g.pendingRefresh=true;continue;}if(cur===g&&view==='game')g.refresh();else g.field=null;}}
 /* 1:1 chat from the house: takes over the screen once the current round is over */
 function handleChat(){
   if(S.admin||!S.me)return;
@@ -2222,10 +2222,11 @@ function raceGame(cfg){
         if(race.setWinner(nw)){manip=true;commitRound(payOf(nw),payOf(nw)!==r.fairPay,r.fairPay,nw);}
       };
       const w=await race.done;this.liveOverride=null;
-      banner((w+1)+'번 우승',w===pick?'win':'lose');
+      this.won=w===pick;banner((w+1)+'번 우승',w===pick?'win':'lose');
+      if(w===pick){setTimeout(()=>{if(cur===this)winFx();},900);if(v3&&v3.celebrate)v3.celebrate();}
       return{pay:payOf(w),fairPay:r.fairPay,manip:manip&&payOf(w)!==r.fairPay,text:(w+1)+'번 '+F[w].name+' 우승',winner:w};
     },
-    after(){this.pendingRefresh=true;setTimeout(()=>{if(this.pendingRefresh)this.refresh();},1800);},
+    after(){const d=this.won?5000:2600;this.won=false;this.pendingRefresh=true;this.hold=Date.now()+d;setTimeout(()=>{this.hold=0;if(this.pendingRefresh)this.refresh();},d);},
     refresh(){if(busy||cur!==this)return;this.pendingRefresh=false;this.newField();choice=null;renderChoices();this.mount(stage,$('#gExtra'));}
   };
 }
@@ -3425,7 +3426,7 @@ function startRoomRace(r){raceRun={id:r.id};$('#voteModal').hidden=true;
     if(v3)v3.set(T.map((Ti,i)=>{const u=Math.min(1,t/Ti);return u>=1?1:Math.max(0,Math.min(.999,u+.07*Math.sin(u*Math.PI*K[i]+PH[i])*(1-u)*Math.min(1,u*6)));}),null);
     if(msg&&msg.textContent!=='달리는 중!')msg.textContent='달리는 중!';
     runs.forEach((el,i)=>{const u=Math.min(1,t/T[i]);const pos=Math.max(0,Math.min(1,u+.07*Math.sin(u*Math.PI*K[i]+PH[i])*(1-u)*Math.min(1,u*6)));el.style.left='calc('+(pos*100).toFixed(2)+'% - '+(pos*34).toFixed(1)+'px)';if(u>=1)el.classList.add('fin');});
-    if(t>=r.race.dur){clearInterval(iv);if(v3)v3.finish(r.race.winner);setTimeout(()=>{if(v3)v3.destroy();finish();},v3?1200:0);}},50);}
+    if(t>=r.race.dur){clearInterval(iv);if(v3){v3.finish(r.race.winner);if(iWon&&v3.celebrate)v3.celebrate();}setTimeout(()=>{if(v3)v3.destroy();finish();},v3?3600:0);}},50);}
 function paintRaceEnd(){const d=raceDone;if(!d)return;const r=d.r;
   $('#roomsBody').innerHTML=`<div class="room-box" id="rcEnd"><div class="eyebrow">${RICON[r.g]} ${RNAME[r.g]} 결과</div><div class="loan-big" style="color:${d.iWon?'var(--brass2)':'#e08a80'}">${d.iWon?'승리! +'+fmt(r.pot-d.mine.bet):'패배 −'+fmt(d.mine.bet)}</div>
     <p style="font-size:14px">🏆 <b>${esc(d.win.name)}</b> 님이 판돈 ${fmt(r.pot)}를 모두 가져갔습니다.</p>
@@ -3903,7 +3904,7 @@ const R3D=(()=>{
   const glow=(c,i=4)=>new T.MeshStandardMaterial({color:'#000',emissive:c,emissiveIntensity:i});
   function mesh(geo,mat,x=0,y=0,z=0,parent){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(parent)parent.add(m);return m;}
   const checker=()=>canvasTex(16,128,(g,w,h)=>{for(let y=0;y<h;y+=8)for(let x=0;x<w;x+=8){g.fillStyle=((x+y)/8)%2?'#111':'#f3ecdc';g.fillRect(x,y,8,8);}});
-  const SH=LOW?1024:2048;
+  const SH=1024;
 
   /* ===== 야간 경마장 ===== */
   const S=64,R=30,P=2*S+2*Math.PI*R,FIN=S*.72,HD=P/2; // 반 바퀴: 뒤 직선 → 마지막 곡선 → 홈 직선 결승
@@ -3973,8 +3974,8 @@ const R3D=(()=>{
     const spot=new T.SpotLight('#ffdca0',0,40,.32,.6,1.2);spot.position.set(0,22,0);sc.add(spot,spot.target);W.spot=spot;
     return W;}
   const COATS=['#5a3418','#141212','#7a3416','#94391b','#9a9a9a','#d8cfc0','#3b2414','#6b4a2a'];
-  function makeHorse(i,name,silkC,mine){const g=new T.Group(),coat=phys(COATS[i%COATS.length],{roughness:.42,sheen:.7,sheenRoughness:.45,sheenColor:new T.Color('#fff2dc'),clearcoat:.25,clearcoatRoughness:.5}),
-      dark=std('#120e0c',{roughness:.6}),silk=phys(silkC,{roughness:.35,sheen:1,sheenRoughness:.3,sheenColor:new T.Color('#fff')}),white=std('#f3efe6',{roughness:.5}),gold=GOLD();
+  function makeHorse(i,name,silkC,mine){const g=new T.Group(),coat=std(COATS[i%COATS.length],{roughness:.4,metalness:.08}),
+      dark=std('#120e0c',{roughness:.6}),silk=std(silkC,{roughness:.32,metalness:.1}),white=std('#f3efe6',{roughness:.5}),gold=GOLD();
     const body=new T.Group();g.add(body);
     mesh(new T.CapsuleGeometry(.42,1.25,6,16),coat,0,1.36,0,body).rotation.z=Math.PI/2;mesh(new T.SphereGeometry(.48,18,12),coat,.66,1.38,0,body);mesh(new T.SphereGeometry(.5,18,12),coat,-.62,1.43,0,body);
     mesh(new T.CylinderGeometry(.19,.34,1.02,14),coat,.98,1.82,0,body).rotation.z=-.72;
@@ -4019,8 +4020,8 @@ const R3D=(()=>{
     const arch=new T.Mesh(new T.TorusGeometry(2.75,.06,10,48,Math.PI),gold);arch.position.set(SN,0,0);arch.rotation.y=Math.PI/2;arch.castShadow=true;sc.add(arch);
     mesh(new T.PlaneGeometry(3.6,.5),new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.6,map:canvasTex(512,72,(g,w,h)=>{g.fillStyle='#f3ecdc';g.fillRect(0,0,w,h);g.fillStyle='#d4b06a';g.fillRect(0,4,w,3);g.fillRect(0,h-7,w,3);g.fillStyle='#3a2a10';g.font=SERIF(40);g.textAlign='center';g.textBaseline='middle';g.fillText('F I N I S H',w/2,h/2+2);})}),SN,2.25,0,sc).rotation.y=Math.PI/2;
     // 소품: 샴페인 잔 · 촛불 · 칩 더미
-    const glass=new T.MeshPhysicalMaterial({color:'#fff',roughness:.04,transmission:LOW?0:1,thickness:.15,ior:1.5,transparent:LOW,opacity:LOW?.25:1});
-    const champ=new T.MeshPhysicalMaterial({color:'#e8c76a',roughness:.1,transmission:LOW?0:.6,thickness:.3,transparent:true,opacity:.85});
+    const glass=new T.MeshPhysicalMaterial({color:'#fff',roughness:.04,transparent:true,opacity:.28,clearcoat:1});
+    const champ=new T.MeshPhysicalMaterial({color:'#e8c76a',roughness:.1,transparent:true,opacity:.85});
     const prof=[[0,0],[.32,0],[.33,.02],[.05,.05],[.04,.7],[.06,.74],[.2,.9],[.24,1.3],[.25,1.6]].map(([x,y])=>new T.Vector2(x,y));
     for(const [x,z] of [[SN+2.4,-3.2],[SN+3.1,-2.9],[-2.2,3.3]]){const gl=new T.Mesh(new T.LatheGeometry(prof,28),glass);gl.position.set(x,0,z);gl.scale.setScalar(.9);sc.add(gl);const lq=new T.Mesh(new T.CylinderGeometry(.21,.17,.42,20),champ);lq.position.set(x,1.07,z);sc.add(lq);}
     for(const [x,z] of [[-3,-3.3],[SN+3.4,3.2]]){mesh(new T.CylinderGeometry(.13,.13,.9,14),std('#f3ecdc',{roughness:.7}),x,.45,z,sc);mesh(new T.CylinderGeometry(.18,.2,.08,14),gold,x,.04,z,sc);
@@ -4037,7 +4038,7 @@ const R3D=(()=>{
     for(let i=0;i<steps;i++)for(let k=0;k<ring;k++){const a=i*ring+k,b2=i*ring+(k+1)%ring,c=(i+1)*ring+k,d=(i+1)*ring+(k+1)%ring;idx.push(a,c,b2,b2,c,d);}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();return g;}
   const SKINS=['#cdb38a','#c4b58c','#d1b791','#c9b190'];
-  function makeSnail(i,name,color,mine){const g=new T.Group(),skin=new T.MeshPhysicalMaterial({color:SKINS[i%4],roughness:.3,clearcoat:1,clearcoatRoughness:.2,sheen:.6,sheenColor:new T.Color('#fff2d8')});
+  function makeSnail(i,name,color,mine){const g=new T.Group(),skin=new T.MeshPhysicalMaterial({color:SKINS[i%4],roughness:.3,clearcoat:1,clearcoatRoughness:.2});
     const body=new T.Group();g.add(body);const foot=mesh(new T.CapsuleGeometry(.19,1.05,6,14),skin,.05,.11,0,body);foot.rotation.z=Math.PI/2;foot.scale.set(.55,1,.85);
     mesh(new T.CapsuleGeometry(.13,.28,6,10),skin,.62,.25,0,body).rotation.z=-.9;
     const head=new T.Group();head.position.set(.74,.36,0);body.add(head);mesh(new T.SphereGeometry(.14,14,10),skin,0,0,0,head);
@@ -4061,8 +4062,8 @@ const R3D=(()=>{
     if(u.arrow){u.arrow.rotation.y=t*2;u.arrow.position.y=1.95+Math.sin(t*3)*.05;}}
 
   /* ===== 화면 하나 (경주 한 판) ===== */
-  function ensureRenderer(){if(renderer)return;renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(LOW?1:1.5,devicePixelRatio||1));
-    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+  function ensureRenderer(){if(renderer)return;renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(LOW?1:1.25,devicePixelRatio||1));
+    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
     camera=new T.PerspectiveCamera(40,1.6,.1,1200);clock=new T.Clock();
     if(X){try{const pm=new T.PMREMGenerator(renderer);ENV=pm.fromScene(new X.RoomEnvironment(),.04).texture;pm.dispose();}catch(e){ENV=null;}
       if(!LOW)try{composer=new X.EffectComposer(renderer);rpass=new X.RenderPass(new T.Scene(),camera);composer.addPass(rpass);bloom=new X.UnrealBloomPass(new T.Vector2(256,256),.5,.55,.82);composer.addPass(bloom);composer.addPass(new X.OutputPass());}catch(e){composer=null;}}}
@@ -4071,7 +4072,7 @@ const R3D=(()=>{
     ensureRenderer();const W=getWorld(o.kind),sc=W.scene;
     if(W.runners)W.runners.forEach(r=>{sc.remove(r.obj);r.trail&&sc.remove(r.trail);});
     const horse=o.kind==='horse';if(W.spot)W.spot.intensity=0;if(W.key)W.key.intensity=900;
-    W.runners=o.names.map((nm,i)=>{const obj=horse?makeHorse(i,nm,o.colors[i],i===o.mine):makeSnail(i,nm,o.colors[i],i===o.mine);obj.traverse(m=>{if(m.isMesh&&!m.material.blending)m.castShadow=true;});sc.add(obj);
+    W.runners=o.names.map((nm,i)=>{const obj=horse?makeHorse(i,nm,o.colors[i],i===o.mine):makeSnail(i,nm,o.colors[i],i===o.mine);obj.traverse(m=>{if(m.isMesh){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();m.castShadow=!m.material.blending&&m.geometry.boundingSphere.radius>.2;}});sc.add(obj);
       const r={i,obj,lane:horse?.9+i*1.55:-1.8+i*1.2,x:0,px:0,over:0,speed:0,st:0};
       if(!horse){const tr=new T.Mesh(new T.PlaneGeometry(1,.24),new T.MeshPhysicalMaterial({color:'#dfe9ff',roughness:.02,clearcoat:1,transparent:true,opacity:.32}));tr.rotation.x=-Math.PI/2;tr.position.set(0,.028,r.lane);tr.scale.x=.001;sc.add(tr);r.trail=tr;}
       return r;});
@@ -4081,8 +4082,9 @@ const R3D=(()=>{
     const v={W,o,box,horse,racing:false,cam:'tv',orbit:horse?.7:-.4,first:true,camPos:new T.Vector3(),camLook:new T.Vector3(),winner:-1,vic:null,rankT:0,fin:0,
       set(xs,sts){for(const r of W.runners){r.x=xs[r.i]||0;if(sts)r.st=sts[r.i]||0;}if(!v.racing&&xs.some(x=>x>0)){v.racing=true;box.classList.add('cine');if(W.gate)setTimeout(()=>{W.gate.visible=false;},120);}},
       finish(w){v.winner=w;},
-      destroy(){if(cur===v)cur=null;box.remove();}};
-    box.querySelector('.r3-cam').onclick=e=>{e.stopPropagation();const order=['tv','me','top'];let k=(order.indexOf(v.cam)+1)%3;if(order[k]==='me'&&(o.mine==null||o.mine<0))k=(k+1)%3;v.cam=order[k];e.target.textContent={tv:'중계',me:'내 선택',top:'위에서'}[v.cam];};
+      celebrate(){v.wantConf=true;},
+      destroy(){if(cur===v)cur=null;if(v.conf){W.scene.remove(v.conf.im);v.conf=null;}box.remove();}};
+    box.querySelector('.r3-cam').onclick=e=>{e.stopPropagation();v.cam=v.cam==='tv'?'top':'tv';e.target.textContent=v.cam==='tv'?'중계':'위에서';};
     box.querySelector('.r3-off').onclick=e=>{e.stopPropagation();LS.set('he.no3d',true);v.destroy();host.classList.remove('r3-on');if(o.onOff)o.onOff();};
     // 경주 전에는 끌어서 카메라를 돌려 볼 수 있다
     const cv=box.querySelector('.r3-cv');let drag=null;cv.addEventListener('pointerdown',e=>{drag=e.clientX;});addEventListener('pointerup',()=>drag=null);
@@ -4096,7 +4098,7 @@ const R3D=(()=>{
       const sp=dt>0?Math.max(0,(d-r.px)/dt):0;r.speed=lerp(r.speed,sp,.15);r.px=d;
       if(v.horse){const p=trackPos(FIN-HD+d,r.lane);r.obj.position.set(p.x,0,p.z);r.obj.rotation.y=Math.atan2(-p.hz,p.hx);}
       else{r.obj.position.set(d,0,r.lane);if(r.trail){r.trail.scale.x=Math.max(.001,d);r.trail.position.x=d/2;}}}}
-  function camTarget(v,t){const W=v.W,rs=W.runners,lead=[...rs].sort((a,b)=>b.px-a.px),mine=v.o.mine!=null&&v.o.mine>=0?rs[v.o.mine]:null,focus=v.cam==='me'&&mine?mine:lead[0];
+  function camTarget(v,t){const W=v.W,rs=W.runners,lead=[...rs].sort((a,b)=>b.px-a.px),focus=lead[0];
     // 우승 장면: 우승자 둘레를 천천히 돈다 (말은 바깥쪽 높이, 달팽이는 정면)
     if(v.vic!=null){const w=rs[v.winner].obj.position;
       if(!v.horse){const sw=Math.sin((t-v.vic)*.5)*.4;return{pos:new T.Vector3(w.x+2.6*Math.cos(sw),2.3,w.z+2.6*Math.sin(sw)),look:new T.Vector3(w.x-.2,.35,w.z)};}
@@ -4105,16 +4107,12 @@ const R3D=(()=>{
       if(!v.racing){const gp=trackPos(FIN-HD,0),cx=gp.x-1,cz=-(R+4.5),a=clamp(v.orbit,-.35,1.5);return{pos:new T.Vector3(cx+Math.sin(a)*14,4.6,cz-Math.cos(a)*14),look:new T.Vector3(cx-1,1.4,cz)};}
       const fp=focus.obj.position,p=trackPos(FIN-HD+focus.px,5);
       if(v.cam==='top')return{pos:new T.Vector3(fp.x-p.hx*6,42,fp.z-p.hz*6+8),look:new T.Vector3(fp.x+p.hx*6,0,fp.z+p.hz*6)};
-      const top3=lead.slice(0,3),cx=top3.reduce((a,r)=>a+r.obj.position.x,0)/top3.length,cz=top3.reduce((a,r)=>a+r.obj.position.z,0)/top3.length;
-      const lx=v.cam==='me'?fp.x:lerp(cx,fp.x,.5),lz=v.cam==='me'?fp.z:lerp(cz,fp.z,.5);
-      if(v.cam==='tv'&&focus.px>HD-28){const f=trackPos(FIN,0);return{pos:new T.Vector3(f.x+3.5,1.6,R+15),look:new T.Vector3(lx,1.5,lz)};}
-      const ox=p.hz,oz=-p.hx;return{pos:new T.Vector3(lx+ox*15-p.hx*6,4.2,lz+oz*15-p.hz*6),look:new T.Vector3(lx+p.hx*3,1.5,lz+p.hz*3)};}
+      // 1등을 바깥쪽 옆에서 따라간다
+      const lx=fp.x,lz=fp.z,ox=p.hz,oz=-p.hx;return{pos:new T.Vector3(lx+ox*13-p.hx*7,4.4,lz+oz*13-p.hz*7),look:new T.Vector3(lx+p.hx*2.5,1.4,lz+p.hz*2.5)};}
     if(!v.racing){const a=v.orbit;return{pos:new T.Vector3(-2.5+Math.sin(a)*7,2.4,Math.cos(a)*7),look:new T.Vector3(1.2,.35,0)};}
     const x=focus.px;
     if(v.cam==='top')return{pos:new T.Vector3(x-1,11,1.5),look:new T.Vector3(x+1.5,0,0)};
-    if(v.cam==='tv'&&x>SN-3.5)return{pos:new T.Vector3(SN+3,.55,1.4),look:new T.Vector3(Math.min(x,SN+.5),.35,0)};
-    if(v.cam==='me')return{pos:new T.Vector3(x-2.4,.9,focus.lane+.9),look:new T.Vector3(x+1.2,.35,focus.lane)};
-    return{pos:new T.Vector3(x-1.6,1.5,5.2),look:new T.Vector3(x+.8,.3,0)};}
+    return{pos:new T.Vector3(x-2,1.6,5.4),look:new T.Vector3(x+.6,.3,focus.lane*.4)};}
   function paintRank(v){const rs=[...v.W.runners].sort((a,b)=>(a.fo!=null&&b.fo!=null)?a.fo-b.fo:(a.fo!=null?-1:b.fo!=null?1:b.px-a.px)),o=v.o;
     v.box.querySelector('.r3-rank').innerHTML='<h5>STANDINGS</h5>'+(v.winner>=0?[rs.find(r=>r.i===v.winner),...rs.filter(r=>r.i!==v.winner)]:rs).slice(0,6).map((r,k)=>`<div class="${r.i===o.mine?'me':''}"><i>${k+1}</i><b style="background:${o.colors[r.i]};color:${light(o.colors[r.i])?'#151515':'#fff'}">${r.i+1}</b><span>${esc(o.names[r.i])}</span><em>${!v.horse&&r.x<1?(r.st===1?'잠듦':r.st===2?'질주':''):r.x>=1&&r.i===v.winner?'1st':''}</em></div>`).join('');}
   function frame(){if(!cur||!document.body.contains(cur.box)){running=false;if(cur&&!document.body.contains(cur.box))cur=null;return;}
@@ -4123,15 +4121,27 @@ const R3D=(()=>{
     if(!w||!h)return;const sz=renderer.getSize(new T.Vector2());if(sz.x!==w||sz.y!==h){renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setSize(w,h);bloom.resolution.set(w/2,h/2);}}
     place(v,dt);
     // 우승자가 들어오고 잠시 뒤: 스포트라이트 + 우승 카메라
-    if(v.vic==null&&v.winner>=0&&v.W.runners[v.winner]&&v.W.runners[v.winner].x>=1){v.vicAt=v.vicAt||t;if(t-v.vicAt>.9){v.vic=t;v.box.classList.remove('cine');const wo=v.W.runners[v.winner].obj;if(v.W.spot){v.W.spot.intensity=900;v.W.spot.target=wo;}if(v.W.key)v.W.key.intensity=420;}}
+    if(v.vic==null&&v.winner>=0&&v.W.runners[v.winner]&&v.W.runners[v.winner].x>=1){v.vicAt=v.vicAt||t;if(t-v.vicAt>.9){v.vic=t;v.box.classList.remove('cine');const wo=v.W.runners[v.winner].obj;if(v.wantConf&&!v.conf)confetti(v);if(v.W.spot){v.W.spot.intensity=900;v.W.spot.target=wo;}if(v.W.key)v.W.key.intensity=420;}}
     for(const r of v.W.runners){const u=r.obj.userData;u.label.visible=v.vic==null;u.label.material.opacity=v.racing&&v.o.mine>=0&&!u.mine?.55:1;
       if(v.horse)animHorse(r.obj,v.racing?r.speed:0,dt,t);else animSnail(r.obj,v.racing?r.speed:0,r.x>=1?0:r.st,dt,t);}
     if(!v.racing&&!v.horse)v.orbit+=dt*.04;
-    if(v.W.crowd){const m=new T.Matrix4(),jump=v.racing?.2:.04;v.W.base.forEach((b,i)=>{m.makeTranslation(b.x,b.y+Math.max(0,Math.sin(t*9+i*1.7))*jump,b.z);v.W.crowd.setMatrixAt(i,m);});v.W.crowd.instanceMatrix.needsUpdate=true;}
+    if(v.W.crowd&&(v.fc=(v.fc||0)+1)%2===0){const m=new T.Matrix4(),jump=v.racing?.2:.04;v.W.base.forEach((b,i)=>{m.makeTranslation(b.x,b.y+Math.max(0,Math.sin(t*9+i*1.7))*jump,b.z);v.W.crowd.setMatrixAt(i,m);});v.W.crowd.instanceMatrix.needsUpdate=true;}
     const tg=camTarget(v,t);if(v.first){v.camPos.copy(tg.pos);v.camLook.copy(tg.look);v.first=false;}else{const k=1-Math.pow(.03,dt);v.camPos.lerp(tg.pos,k);v.camLook.lerp(tg.look,Math.min(1,k*1.3));}
     camera.position.copy(v.camPos);camera.lookAt(v.camLook);
     if(t-v.rankT>.25){v.rankT=t;paintRank(v);}
-    if(composer){rpass.scene=v.W.scene;composer.render();}else renderer.render(v.W.scene,camera);}
+    if(v.conf)stepConfetti(v,dt);
+    // 느리면 빛 번짐을 끄고 해상도를 낮춘다
+    perf.n++;perf.s+=dt;if(perf.n>=45){const avg=perf.s/perf.n;perf.n=0;perf.s=0;if(avg>1/38){if(useBloom&&composer)useBloom=false;else if(renderer.getPixelRatio()>1){renderer.setPixelRatio(1);renderer.setSize(w,h,false);}}}
+    if(composer&&useBloom){rpass.scene=v.W.scene;composer.render();}else renderer.render(v.W.scene,camera);}
+  const perf={n:0,s:0};let useBloom=true;
+  // 내 선택이 이기면 우승자 위로 금빛 꽃가루가 터진다
+  function confetti(v){const N=v.horse?160:110,sc=v.horse?1:.35,geo=new T.PlaneGeometry(.22*sc,.32*sc),mat=new T.MeshStandardMaterial({color:'#fff',metalness:.6,roughness:.3,side:T.DoubleSide,emissive:'#3a2a08'}),im=new T.InstancedMesh(geo,mat,N);
+    const cols=['#e9cf94','#d4b06a','#fff3d6','#c0392b','#f1e3b0','#7fb8a0'],c=new T.Color(),p=v.W.runners[v.winner].obj.position,parts=[];
+    for(let i=0;i<N;i++){im.setColorAt(i,c.set(cols[i%cols.length]));const a=Math.random()*Math.PI*2,sp=rnd(2,7)*sc;parts.push({p:new T.Vector3(p.x,(v.horse?3:1)+rnd(0,1)*sc,p.z),u:new T.Vector3(Math.cos(a)*sp,rnd(5,11)*sc,Math.sin(a)*sp),r:new T.Euler(rnd(0,6),rnd(0,6),0),w:rnd(4,12)});}
+    im.frustumCulled=false;v.W.scene.add(im);v.conf={im,parts,t:0,g:9*sc};}
+  function stepConfetti(v,dt){const C=v.conf,m=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1);C.t+=dt;
+    C.parts.forEach((o,i)=>{o.u.y-=C.g*dt;o.u.multiplyScalar(1-1.6*dt);if(o.u.y<-1.6)o.u.y=-1.6;o.p.addScaledVector(o.u,dt);o.r.x+=o.w*dt;o.r.y+=o.w*.7*dt;q.setFromEuler(o.r);m.compose(o.p,q,one);C.im.setMatrixAt(i,m);});
+    C.im.instanceMatrix.needsUpdate=true;if(C.t>5){v.W.scene.remove(C.im);C.im.geometry.dispose();C.im.material.dispose();v.conf=null;}}
   function startLoop(){if(running)return;running=true;clock.getDelta();requestAnimationFrame(frame);}
   // host 위에 3D 화면을 올린다. 준비되면 view 를, 못 쓰면 null 을 돌려준다.
   async function mount(host,o){if(!on()||!glOK||!host)return null;try{await load();}catch(e){return null;}

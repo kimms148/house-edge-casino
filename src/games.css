@@ -112,7 +112,7 @@
 
 
 /* 3D 경주 화면 */
-.stage.r3-on{min-height:min(60vh,440px)}
+.stage.r3-on{min-height:min(46vh,340px)}
 .stage.r3-on .track{visibility:hidden;pointer-events:none;z-index:3}
 .stage.r3-on .track .commentary{visibility:visible}
 .r3{position:absolute;inset:0;z-index:2;background:#050506;overflow:hidden}
@@ -132,6 +132,6 @@
 .r3-cam,.r3-off,.r3-on2{position:absolute;top:10px;border:1px solid rgba(212,176,106,.35);background:rgba(8,8,10,.75);color:#e9cf94;border-radius:0;padding:5px 10px;font:inherit;font-size:12px;letter-spacing:1px;cursor:pointer;z-index:5;transition:top .7s}
 .r3.cine .r3-cam,.r3.cine .r3-off{top:calc(6% + 8px)}
 .r3-cam{right:92px}.r3-off{right:10px}.r3-on2{right:8px;visibility:visible;pointer-events:auto}
-.r3-host{position:relative;height:min(52vh,360px);border-radius:8px;overflow:hidden;margin:8px 0;display:none}
+.r3-host{position:relative;height:min(42vh,300px);border-radius:8px;overflow:hidden;margin:8px 0;display:none}
 .r3-host.r3-on{display:block}
 .r3-host.r3-on+.race-track{display:none}
