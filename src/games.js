@@ -60,7 +60,7 @@ function startRace(o){
       }
       x[i]=Math.min(.995,x[i]+avg*eff*dt);
     }
-    const w=width();
+    if(!(api.fc=(api.fc||0)+1)||api.fc%20===1||!api.w)api.w=width();const w=api.w;
     for(let i=0;i<n;i++)o.runners[i].style.transform=`translateX(${x[i]*w}px)`;
     if(o.on3d)o.on3d(x.map((v,i)=>fin[i]>=0?1:v),o.kind==='snail'?x.map((_,i)=>stopU[i]>t?1:burstU[i]>t?2:0):null);
     leadTimer+=dt;if(leadTimer>.3){leadTimer=0;let li=0;for(let i=1;i<n;i++)if(x[i]>x[li])li=i;o.onLead&&o.onLead(li);}
@@ -132,7 +132,7 @@ function stableField(kind){
   return list.map((h,i)=>({name:h.name,p:h.p,runs:h.runs||0,wins:h.wins||0,odds:Math.floor(0.95/h.p*100)/100,color:COLORS[i%COLORS.length]}));
 }
 const runnerHtml=h=>`<span style="width:12px;height:12px;border-radius:50%;background:${h.color}"></span><span><b>${esc(h.name)}</b><div class="hint">${h.runs}판 중 ${h.wins}승 · 이번 판 승률 ${(h.p*100).toFixed(1)}%</div><div class="bar"><i style="width:${Math.min(100,h.p/0.6*100).toFixed(0)}%"></i></div></span><small style="font-size:15px">${h.odds.toFixed(2)}x</small>`;
-GAMES.horse=raceGame({id:'horse',glyph:'🏇',choiceLabel:'우승마 선택',base:6.2,spread:1.8,
+GAMES.horse=raceGame({id:'horse',glyph:'🏇',choiceLabel:'우승마 선택',base:10,spread:2.4,
   makeField:()=>stableField('horse'),choiceHtml:runnerHtml,
   extra:()=>`<div class="hint">이긴 말은 다음 판 승률이 내려가고, 진 말은 올라갑니다. 배당 = 0.95 ÷ 이번 판 승률.</div>`
 });
