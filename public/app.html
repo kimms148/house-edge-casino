@@ -749,6 +749,25 @@ body.mfx-on .banner{opacity:0!important}
 .counter .slip-h span{font-size:11px;color:var(--mute)}
 @media (max-width:640px){.tellers{gap:6px;padding:10px 8px 0}.teller{padding:9px 4px}.teller .t-led{font-size:20px;padding:1px 8px}.teller .t-name{font-size:12.5px;text-align:center}.teller .t-rate{font-size:10.5px}.teller .t-st{font-size:10.5px;padding:2px 6px}.counter .glass{margin:0 8px}.counter .glass .bn{padding-right:70px}}
 
+/* 대출소 캐릭터 */
+.counter .glass .lc-big{position:absolute;right:96px;bottom:0;width:118px;height:118px;z-index:1;filter:drop-shadow(0 4px 8px #0008);animation:lcBob 3.4s ease-in-out infinite}
+.counter .glass .lc-big svg,.lc-ava svg,.t-ava svg{width:100%;height:100%;display:block}
+.counter .glass .bn{min-height:118px}
+@keyframes lcBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.teller .t-ava{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#0006;border:1px solid #ffffff22}
+.teller.gold .t-ava{background:#3a2c10}.teller.moon .t-ava{background:#1a1438}.teller.red .t-ava{background:#3a0a0c}
+.lc-say{display:flex;align-items:flex-end;gap:10px;width:min(560px,calc(100% - 28px));margin:14px auto 0}
+.lc-say .lc-ava{flex:none;width:58px;height:58px;border-radius:50%;overflow:hidden;border:2px solid #bfa86a;background:#2a2418}
+.lc-say.moon .lc-ava{border-color:#8f9cff;background:#1a1438}.lc-say.red .lc-ava{border-color:#ff5a4f;background:#3a0a0c}
+.lc-say .lc-bub{position:relative;flex:1;background:#f3ead2;color:#2a2112;border-radius:12px 12px 12px 2px;padding:8px 12px 9px}
+.lc-say .lc-bub b{font-size:13px}.lc-say .lc-bub small{font-size:11px;color:#7a6a48;margin-left:6px}
+.lc-say .lc-bub p{margin:3px 0 0;font-size:13.5px;line-height:1.4}
+.lc-say.red .lc-bub{background:#2a0a0b;color:#ffe3df}.lc-say.red .lc-bub small{color:#ff9a90}
+.lc-say.moon .lc-bub{background:#221a44;color:#ece6ff}.lc-say.moon .lc-bub small{color:#b8a8ff}
+.counter .lc-say+.slip{margin-top:10px}
+@media (max-width:640px){.counter .glass .lc-big{right:60px;width:96px;height:96px}.teller .t-ava{width:30px;height:30px;top:5px;right:5px}.lc-say .lc-ava{width:46px;height:46px}}
+@media (prefers-reduced-motion: reduce){.counter .glass .lc-big{animation:none}}
+
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
 .coin{width:170px;height:170px;position:relative;transform-style:preserve-3d;transition:transform 1.8s cubic-bezier(.2,.8,.25,1)}
@@ -3352,6 +3371,15 @@ const LENDER_ART={
 const LENDER_NAME={gold:'골드브릿지 캐피탈',moon:'블랙문 크레딧',red:'레드라인 대부'};
 function lenderBanner(k,ad){const A=LENDER_ART[k];return`<div class="bn ${k}"><span class="bn-en">${A.en}</span><span class="bn-name">${LENDER_NAME[k]}</span><span class="bn-copy">${A.copy}</span><span class="bn-fine">${A.fine}</span><span class="bn-mark" aria-hidden="true">${A.mark}</span>${ad?'<span class="bn-cta">지금 바로 빌리기 →</span>':''}</div>`;}
 let loanTimer=null,loanSel=null;
+// 대출소 창구 직원 캐릭터 (직접 그린 SVG)
+const LCHAR={
+gold:{name:'황금수 지배인',role:'골드브릿지 캐피탈',svg:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M14 120c4-26 22-38 46-38s42 12 46 38z" fill="#1f2a44"/><path d="M40 86l20 30 20-30-8-4-12 14-12-14z" fill="#2c3a5e"/><path d="M47 84l13 20 13-20z" fill="#fff"/><path d="M57 88h6l3 19-6 6-6-6z" fill="#d9a82e"/><circle cx="82" cy="98" r="3" fill="#ffd34d"/><rect x="52" y="68" width="16" height="18" rx="5" fill="#ecc19c"/><ellipse cx="60" cy="52" rx="24" ry="27" fill="#f6d2b0"/><ellipse cx="36" cy="55" rx="4" ry="6" fill="#efc6a2"/><ellipse cx="84" cy="55" rx="4" ry="6" fill="#efc6a2"/><path d="M35 50c-1-21 12-31 26-31s26 9 25 29c-5-10-14-15-27-15-11 0-18 6-24 17z" fill="#2b2118"/><path d="M47 30c8-5 20-5 30 2" stroke="#4a3a2a" stroke-width="2" fill="none"/><circle cx="50" cy="54" r="7.5" fill="#fff3" stroke="#d9a82e" stroke-width="2.4"/><circle cx="70" cy="54" r="7.5" fill="#fff3" stroke="#d9a82e" stroke-width="2.4"/><path d="M57.5 54h5" stroke="#d9a82e" stroke-width="2.4"/><circle cx="50" cy="55" r="2.2" fill="#222"/><circle cx="70" cy="55" r="2.2" fill="#222"/><path d="M52 63q8-4 16 0" stroke="#2b2118" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M50 68q10 8 20 0" stroke="#8a3b2a" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="44" cy="64" rx="4" ry="2.5" fill="#f3a58a" opacity=".5"/><ellipse cx="76" cy="64" rx="4" ry="2.5" fill="#f3a58a" opacity=".5"/></svg>',
+  say:{ok:['어서 오십시오, 고객님. 업계 최저 금리로 모시겠습니다.','신용이 곧 재산입니다. 천천히 둘러보세요.','오늘도 한 판 하시게요? 든든하게 채워 드리죠.'],busy:['기한 안에만 갚으시면 신용 점수가 오릅니다.','이자는 시간마다 붙습니다. 잊지 마세요, 고객님.'],late:['고객님… 기한이 지났습니다. 신용이 깎이고 있어요.'],off:['죄송합니다. 저희는 B등급 이상 고객님만 모십니다.']}},
+moon:{name:'문 실장',role:'블랙문 크레딧',svg:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M10 120c2-30 22-46 50-46s48 16 50 46z" fill="#241a4a"/><path d="M60 92a9 9 0 1 0 7 15a7 7 0 1 1-7-15z" fill="#c9b8ff"/><path d="M26 64c0-28 15-46 34-46s34 18 34 46c0 12-5 20-9 24H35c-4-4-9-12-9-24z" fill="#1a1238"/><path d="M34 64c0-22 11-36 26-36s26 14 26 36" fill="#120c2a"/><ellipse cx="60" cy="60" rx="19" ry="22" fill="#eadff3"/><path d="M40 52c5-12 13-17 20-17s15 5 20 17c-5-4-9-6-13-6l-7 6-7-6c-4 0-8 2-13 6z" fill="#0d0820"/><path d="M47 60q5-4 10 0" stroke="#5b2a9a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M63 60q5-4 10 0" stroke="#5b2a9a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M53 72q8 4 14-3" stroke="#7a2a6a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M80 66a5 5 0 1 0 4 7a4 4 0 1 1-4-7z" fill="#ffe14d"/><circle cx="46" cy="66" r="3" fill="#c9a0e6" opacity=".5"/><circle cx="74" cy="66" r="3" fill="#c9a0e6" opacity=".5"/></svg>',
+  say:{ok:['다른 데서 거절당하셨죠? 괜찮아요. 저희는 안 물어봐요.','심사요? 그런 거 없어요. 3초면 들어갑니다.','쉿… 조용히, 빠르게. 그게 블랙문 방식이죠.'],busy:['기한… 기억하시죠? 저희는 잊지 않거든요.','조금 더 필요하세요? 이자는 좀 오르지만요.'],late:['기한이 지났네요. 이제 주변 분들께 연락드려야 할까요?'],off:['C등급 이상만 받아요. 신용 좀 올리고 오세요.']}},
+red:{name:'강철두 팀장',role:'레드라인 대부',svg:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M12 120c4-28 22-40 48-40s44 12 48 40z" fill="#9a0f14"/><path d="M22 120c3-18 10-28 20-33l-4 33zM98 120c-3-18-10-28-20-33l4 33z" fill="#6e0a0e"/><path d="M44 84l16 20 16-20z" fill="#111"/><path d="M46 88q14 16 28 0" stroke="#ffcf4a" stroke-width="3" fill="none"/><rect x="49" y="66" width="22" height="20" rx="6" fill="#d39e76"/><path d="M33 50c0-20 12-30 27-30s27 10 27 30v6c0 16-12 26-27 26S33 72 33 56z" fill="#e0b08a"/><ellipse cx="33" cy="56" rx="4" ry="6" fill="#d8a680"/><ellipse cx="87" cy="56" rx="4" ry="6" fill="#d8a680"/><path d="M33 46c1-17 13-25 27-25s26 8 27 25c-5-6-13-9-27-9s-22 3-27 9z" fill="#262626"/><path d="M37 49h46v4c0 7-4 10-10 10h-5c-5 0-7-3-8-6-1 3-3 6-8 6h-5c-6 0-10-3-10-10z" fill="#0b0b0b"/><path d="M42 52h7M66 52h7" stroke="#ffffff55" stroke-width="2" stroke-linecap="round"/><path d="M74 64l7 9M76 67l-3 2M78 70l-3 2" stroke="#a5523a" stroke-width="1.6" stroke-linecap="round"/><path d="M51 74q9-5 18 0" stroke="#6b2a1a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 42l10 3M76 42l-10 3" stroke="#262626" stroke-width="3" stroke-linecap="round"/></svg>',
+  say:{ok:['돈 필요해? 등급 같은 건 안 따진다. 빌려 가.','어디서도 안 되지? 여기선 된다. 대신 이자는 세다.','망설이지 마. 다음 판에서 다 찾으면 되잖아.'],busy:['6시간이다. 1분이라도 넘기면 그때부턴 내가 찾아간다.','갚을 돈 준비는 되고 있겠지?'],late:['기한 지났다. 오늘 안에 해결 못 하면 각오해.'],off:['…오늘은 장사 안 한다.']}}};
+function lcSay(k,st){const L=LCHAR[k].say[st]||LCHAR[k].say.ok;return L[Math.floor(Date.now()/9000)%L.length];}
 function loanPick(k){loanSel=k;if(view==='loan')renderLoan();}
 const hm=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'시간 '+(m%60)+'분';};
 const whenTxt=t=>{const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
@@ -3392,10 +3420,10 @@ function renderLoan(){
           <div class="topup"><div class="eyebrow">더 빌리기</div>${borrowForm(L,true)}</div>`;}
       else body=borrowForm(L,false);
       const st=a?(a.at+LOAN_TERM<=Date.now()?{c:'late',t:'만기 지남'}:{c:'busy',t:'빚 '+fmt(debtNow(a))}):L.locked?{c:'off',t:'등급 부족'}:{c:'ok',t:'바로 상담'};
-      return{L,st,no:li+1,html:`<div class="lender counter ${L.k}"><div class="glass">${lenderBanner(L.k)}<div class="grill" aria-hidden="true"></div><div class="glass-plate">${li+1}번 창구</div></div><div class="ledge" aria-hidden="true"></div><div class="lbody slip"><div class="slip-h"><b>${a?'대출 거래 내역':'대출 신청서'}</b><span>${LENDER_NAME[L.k]} · ${li+1}번 창구</span></div>${body}</div></div>`};
+      return{L,st,no:li+1,html:`<div class="lender counter ${L.k}"><div class="glass">${lenderBanner(L.k)}<div class="lc-big">${LCHAR[L.k].svg}</div><div class="grill" aria-hidden="true"></div><div class="glass-plate">${li+1}번 창구</div></div><div class="ledge" aria-hidden="true"></div><div class="lc-say ${L.k}"><span class="lc-ava">${LCHAR[L.k].svg}</span><div class="lc-bub"><b>${LCHAR[L.k].name}</b><small>${LCHAR[L.k].role} · ${li+1}번 창구</small><p>${lcSay(L.k,st.c)}</p></div></div><div class="lbody slip"><div class="slip-h"><b>${a?'대출 거래 내역':'대출 신청서'}</b><span>${LENDER_NAME[L.k]} · ${li+1}번 창구</span></div>${body}</div></div>`};
     });
     const sel=parts.find(p=>p.L.k===loanSel)||parts[0];
-    el.innerHTML=`<div class="bank-hall"><div class="bank-sign"><span>HOUSE EDGE 금융센터</span><b>대출 상담 창구</b><small>원하는 창구를 눌러 상담을 받으세요</small></div><div class="tellers" role="tablist" aria-label="대출 창구">${parts.map(p=>`<button type="button" role="tab" class="teller ${p.L.k}${p===sel?' on':''}" data-teller="${p.L.k}" aria-selected="${p===sel}"><span class="t-led">0${p.no}</span><span class="t-no">${p.no}번 창구</span><b class="t-name">${LENDER_NAME[p.L.k]}</b><span class="t-rate">지금 이자 시간당 ${Math.round((p.L.active?p.L.active.rate:p.L.rates[Math.min(p.L.count||0,2)])*100)}%</span><span class="t-st ${p.st.c}"><i></i>${p.st.t}</span></button>`).join('')}</div>${sel?sel.html:''}</div>`;
+    el.innerHTML=`<div class="bank-hall"><div class="bank-sign"><span>HOUSE EDGE 금융센터</span><b>대출 상담 창구</b><small>원하는 창구를 눌러 상담을 받으세요</small></div><div class="tellers" role="tablist" aria-label="대출 창구">${parts.map(p=>`<button type="button" role="tab" class="teller ${p.L.k}${p===sel?' on':''}" data-teller="${p.L.k}" aria-selected="${p===sel}"><span class="t-ava">${LCHAR[p.L.k].svg}</span><span class="t-led">0${p.no}</span><span class="t-no">${p.no}번 창구</span><b class="t-name">${LENDER_NAME[p.L.k]}</b><span class="t-rate">지금 이자 시간당 ${Math.round((p.L.active?p.L.active.rate:p.L.rates[Math.min(p.L.count||0,2)])*100)}%</span><span class="t-st ${p.st.c}"><i></i>${p.st.t}</span></button>`).join('')}</div>${sel?sel.html:''}</div>`;
   };
   paint();loanTimer=setInterval(()=>{if(view!=='loan'){clearInterval(loanTimer);return;}if(!el.contains(document.activeElement))paint();},1000);
 }
