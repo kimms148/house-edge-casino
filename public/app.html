@@ -1334,6 +1334,20 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
 /* 게임 중에는 로또 띠를 눌러지지 않게 (캐시아웃·베팅 버튼을 잘못 누르지 않게) */
 body.is-busy .lt-livebar,body.is-busy .lt-claimbar{pointer-events:none;opacity:.5}
 
+/* 명단: 가입한 학생은 초록색 */
+.ros-r.ok{background:rgba(63,190,110,.14)!important;box-shadow:inset 3px 0 0 #3fbe6e}
+.ros-r.ok b{color:#8ff0b2}
+.ros-bar i{background:linear-gradient(90deg,#2f8f55,#4fd283)}
+.ros-grid{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.015)}
+.ros-legend{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:2px}
+.ros-gr{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start}
+.ros-gr>b{font-size:13.5px;padding-top:3px}.ros-gr>b small{color:var(--smute,#8a857c);font-weight:400;font-family:var(--f-num);font-size:11.5px}
+.ros-gr>div{display:flex;flex-wrap:wrap;gap:4px}
+.ros-chip{font-size:12.5px;padding:2px 8px;border-radius:12px;border:1px solid #3a3833;color:#77726a;background:#0004;white-space:nowrap}
+.ros-chip.ok{color:#0c2a17;background:#4fd283;border-color:#4fd283;font-weight:700}
+.ros-chip.wait{color:#e6c98a;border-color:#8a6d36;background:rgba(201,165,96,.12)}
+.ros-chip.on{box-shadow:0 0 0 2px #0d0e0f,0 0 0 3px #7ef0a6}
+
 </style>
 <section class="gate" id="gate">
   <div class="gate-box">
@@ -4528,6 +4542,9 @@ function paintRoster(m){if(m)ROS=m;if(!ROS)return;const q=($('#rosQ').value||'')
     const j=g.filter(x=>x.st==='ok'||x.st==='diff').length,open=q||ROS_OPEN.has(k);
     return `<details class="ros-cls" data-k="${k}"${open?' open':''}><summary><b>${+k}반</b><span class="ros-bar"><i style="width:${Math.round(j/g.length*100)}%"></i></span><span class="num">${j} / ${g.length}명 가입</span>${g.some(x=>x.on)?`<span class="ros-on">● ${g.filter(x=>x.on).length}명 접속</span>`:''}</summary>
       <div class="ros-rows">${vis.map(x=>{const s=ROS_ST[x.st];return `<div class="ros-r ${s[1]}"><span class="num">${x.sid}</span><b>${esc(x.name)}</b>${x.st==='diff'?`<small>가입 이름: ${esc(x.uname)}</small>`:''}<span class="sp"></span>${x.on?'<span class="ros-on">● 접속</span>':''}<span class="ros-tag ${s[1]}">${s[0]}</span></div>`;}).join('')}</div></details>`;}).join('');
+  // 반별 한눈에 보기: 가입한 학생은 초록색
+  const chip=x=>'<span class="ros-chip '+(x.st==='ok'||x.st==='diff'?'ok':x.st)+(x.on?' on':'')+'" title="'+x.sid+' · '+ROS_ST[x.st][0]+(x.on?' · 접속 중':'')+'">'+esc(x.name)+'</span>';
+  if(!q&&all.length)h='<div class="ros-grid"><div class="ros-legend"><span class="ros-chip ok">가입</span><span class="ros-chip wait">승인 대기</span><span class="ros-chip none">미가입</span><span class="ros-chip ok on">접속 중</span></div>'+Object.keys(groups).sort().map(k=>{const g=groups[k],j=g.filter(x=>x.st==='ok'||x.st==='diff').length;return '<div class="ros-gr"><b>'+(+k)+'반 <small>'+j+'/'+g.length+'</small></b><div>'+g.map(chip).join('')+'</div></div>';}).join('')+'</div>'+h;
   const ex=ROS.extra.filter(hit);
   if(ex.length)h+=`<details class="ros-cls extra"${q||ROS_OPEN.has('x')?' open':''} data-k="x"><summary><b>⚠️ 명단에 없는 가입자</b><span class="num">${ex.length}명</span></summary><div class="ros-rows">${ex.map(x=>`<div class="ros-r diff"><span class="num">${esc(x.sid)}</span><b>${esc(x.name)}</b><span class="sp"></span>${x.on?'<span class="ros-on">● 접속</span>':''}<span class="ros-tag diff">${x.st==='wait'?'승인 대기':'가입'}</span></div>`).join('')}</div></details>`;
   $('#rosList').innerHTML=h||'<span class="hint">찾는 학생이 없습니다.</span>';}
