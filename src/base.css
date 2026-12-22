@@ -700,3 +700,47 @@ body.mfx-on .banner{opacity:0!important}
 @keyframes mfxIn{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @keyframes mfxShake{0%,100%{transform:none}25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 @media (prefers-reduced-motion: reduce){.mfx,.mfx.down.done b{animation:none}}
+
+/* 로비 로또 버튼 */
+.lotto-btn{border-color:#ff5ad1;color:#ffb3f2}
+/* 게임 광고판 */
+.ad-g{justify-content:flex-start;gap:6px;padding:0 6px 0 4px}
+.ad-g .ad-g-art{flex:none;font-size:34px;line-height:1;filter:drop-shadow(0 2px 4px #0009);transform:rotate(-8deg)}
+.ad-g .ad-g-tx{flex:1;min-width:0;display:grid;line-height:1.1;text-align:left}
+.ad-g .ad-g-tx b{font-size:15px;font-weight:900;letter-spacing:-.5px;white-space:nowrap;text-shadow:0 2px 0 #0008}
+.ad-g .ad-g-tx small{font-size:10.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-g .ad-g-go{flex:none;font-size:9.5px;font-weight:900;color:#111;padding:3px 5px;border-radius:4px;box-shadow:0 2px 0 #0007}
+.ad-side .ad-g .ad-g-go{display:none}
+.ad-g:hover{filter:brightness(1.15)}
+/* ---------- 대출: 은행 창구 ---------- */
+.bank-hall{display:grid;gap:0;border:1px solid #3a3326;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#1b1914,#121110)}
+.bank-sign{display:grid;justify-items:center;gap:2px;padding:14px 12px 12px;background:linear-gradient(180deg,#2a2418,#1a160f);border-bottom:2px solid #6b5a33;text-align:center}
+.bank-sign span{font-family:var(--f-num);font-size:10px;letter-spacing:.3em;color:#bfa86a}
+.bank-sign b{font-size:20px;color:#f3e2b0;letter-spacing:.06em}
+.bank-sign small{font-size:12px;color:var(--mute)}
+.tellers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 14px 0;background:repeating-linear-gradient(90deg,#16140f 0 60px,#1a1812 60px 120px)}
+.teller{position:relative;display:grid;justify-items:center;gap:3px;padding:12px 8px 12px;border:1px solid #3a3326;border-bottom:none;border-radius:10px 10px 0 0;background:linear-gradient(180deg,#24211a,#191712);color:var(--ink,#eee);cursor:pointer;font:inherit;transition:transform .15s,background .15s}
+.teller:hover{transform:translateY(-2px)}
+.teller .t-led{font-family:var(--f-num);font-size:26px;font-weight:700;letter-spacing:.08em;color:#ff4d3d;background:#120404;border:1px solid #3d0d0a;border-radius:6px;padding:2px 12px;text-shadow:0 0 8px #ff3b2b,0 0 18px #ff3b2b88;line-height:1.1}
+.teller .t-no{font-size:11px;color:var(--mute);letter-spacing:.08em}
+.teller .t-name{font-size:15px}
+.teller .t-rate{font-size:12px;color:#bfa86a;font-family:var(--f-num)}
+.teller .t-st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:2px 9px;border-radius:20px;background:#0006;border:1px solid #ffffff14}
+.teller .t-st i{width:7px;height:7px;border-radius:50%;background:#5fd38a;box-shadow:0 0 6px #5fd38a}
+.teller .t-st.busy i{background:#ffb84d;box-shadow:0 0 6px #ffb84d}
+.teller .t-st.late i,.teller .t-st.off i{background:#ff5a4f;box-shadow:0 0 6px #ff5a4f}
+.teller.on{background:linear-gradient(180deg,#3a3120,#2a2418);border-color:#bfa86a}
+.teller.gold.on{box-shadow:inset 0 3px 0 #d9b867}.teller.moon.on{box-shadow:inset 0 3px 0 #8f9cff}.teller.red.on{box-shadow:inset 0 3px 0 #ff5a4f}
+.teller.on .t-name{color:#f3e2b0}
+.counter{border:none;border-radius:0;background:transparent}
+.counter .glass{position:relative;margin:0 14px;border:1px solid #bfa86a55;border-top:none;overflow:hidden}
+.counter .glass .bn{min-height:104px;padding-left:22px;padding-right:90px}
+.counter .glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.14) 0 12%,transparent 12% 30%,rgba(255,255,255,.07) 30% 34%,transparent 34%)}
+.counter .grill{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:110px;height:16px;border-radius:8px;background:radial-gradient(circle,#000a 2px,transparent 2.5px) 0 0/9px 8px;border:1px solid #ffffff2a;z-index:2}
+.counter .glass-plate{position:absolute;right:12px;bottom:10px;z-index:2;font-size:11px;font-weight:700;color:#1a160f;background:linear-gradient(180deg,#f3e2b0,#bfa86a);padding:2px 8px;border-radius:3px;box-shadow:0 1px 0 #0008}
+.counter .ledge{height:16px;margin:0;background:linear-gradient(180deg,#8a6a3a,#5a4122 55%,#2e2112);border-top:1px solid #c9a56a;border-bottom:1px solid #000;box-shadow:0 6px 12px #0008}
+.counter .slip{margin:14px auto 16px;width:min(560px,calc(100% - 28px));background:linear-gradient(180deg,#1f1d18,#191814);border:1px dashed #6b5a33;border-radius:6px;padding:14px 16px 16px;box-shadow:0 10px 24px #0007}
+.counter .slip-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px double #6b5a33;padding-bottom:8px;margin-bottom:2px}
+.counter .slip-h b{font-size:16px;color:#f3e2b0;letter-spacing:.12em}
+.counter .slip-h span{font-size:11px;color:var(--mute)}
+@media (max-width:640px){.tellers{gap:6px;padding:10px 8px 0}.teller{padding:9px 4px}.teller .t-led{font-size:20px;padding:1px 8px}.teller .t-name{font-size:12.5px;text-align:center}.teller .t-rate{font-size:10.5px}.teller .t-st{font-size:10.5px;padding:2px 6px}.counter .glass{margin:0 8px}.counter .glass .bn{padding-right:70px}}

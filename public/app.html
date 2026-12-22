@@ -705,6 +705,50 @@ body.mfx-on .banner{opacity:0!important}
 @keyframes mfxShake{0%,100%{transform:none}25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 @media (prefers-reduced-motion: reduce){.mfx,.mfx.down.done b{animation:none}}
 
+/* 로비 로또 버튼 */
+.lotto-btn{border-color:#ff5ad1;color:#ffb3f2}
+/* 게임 광고판 */
+.ad-g{justify-content:flex-start;gap:6px;padding:0 6px 0 4px}
+.ad-g .ad-g-art{flex:none;font-size:34px;line-height:1;filter:drop-shadow(0 2px 4px #0009);transform:rotate(-8deg)}
+.ad-g .ad-g-tx{flex:1;min-width:0;display:grid;line-height:1.1;text-align:left}
+.ad-g .ad-g-tx b{font-size:15px;font-weight:900;letter-spacing:-.5px;white-space:nowrap;text-shadow:0 2px 0 #0008}
+.ad-g .ad-g-tx small{font-size:10.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-g .ad-g-go{flex:none;font-size:9.5px;font-weight:900;color:#111;padding:3px 5px;border-radius:4px;box-shadow:0 2px 0 #0007}
+.ad-side .ad-g .ad-g-go{display:none}
+.ad-g:hover{filter:brightness(1.15)}
+/* ---------- 대출: 은행 창구 ---------- */
+.bank-hall{display:grid;gap:0;border:1px solid #3a3326;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#1b1914,#121110)}
+.bank-sign{display:grid;justify-items:center;gap:2px;padding:14px 12px 12px;background:linear-gradient(180deg,#2a2418,#1a160f);border-bottom:2px solid #6b5a33;text-align:center}
+.bank-sign span{font-family:var(--f-num);font-size:10px;letter-spacing:.3em;color:#bfa86a}
+.bank-sign b{font-size:20px;color:#f3e2b0;letter-spacing:.06em}
+.bank-sign small{font-size:12px;color:var(--mute)}
+.tellers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 14px 0;background:repeating-linear-gradient(90deg,#16140f 0 60px,#1a1812 60px 120px)}
+.teller{position:relative;display:grid;justify-items:center;gap:3px;padding:12px 8px 12px;border:1px solid #3a3326;border-bottom:none;border-radius:10px 10px 0 0;background:linear-gradient(180deg,#24211a,#191712);color:var(--ink,#eee);cursor:pointer;font:inherit;transition:transform .15s,background .15s}
+.teller:hover{transform:translateY(-2px)}
+.teller .t-led{font-family:var(--f-num);font-size:26px;font-weight:700;letter-spacing:.08em;color:#ff4d3d;background:#120404;border:1px solid #3d0d0a;border-radius:6px;padding:2px 12px;text-shadow:0 0 8px #ff3b2b,0 0 18px #ff3b2b88;line-height:1.1}
+.teller .t-no{font-size:11px;color:var(--mute);letter-spacing:.08em}
+.teller .t-name{font-size:15px}
+.teller .t-rate{font-size:12px;color:#bfa86a;font-family:var(--f-num)}
+.teller .t-st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:2px 9px;border-radius:20px;background:#0006;border:1px solid #ffffff14}
+.teller .t-st i{width:7px;height:7px;border-radius:50%;background:#5fd38a;box-shadow:0 0 6px #5fd38a}
+.teller .t-st.busy i{background:#ffb84d;box-shadow:0 0 6px #ffb84d}
+.teller .t-st.late i,.teller .t-st.off i{background:#ff5a4f;box-shadow:0 0 6px #ff5a4f}
+.teller.on{background:linear-gradient(180deg,#3a3120,#2a2418);border-color:#bfa86a}
+.teller.gold.on{box-shadow:inset 0 3px 0 #d9b867}.teller.moon.on{box-shadow:inset 0 3px 0 #8f9cff}.teller.red.on{box-shadow:inset 0 3px 0 #ff5a4f}
+.teller.on .t-name{color:#f3e2b0}
+.counter{border:none;border-radius:0;background:transparent}
+.counter .glass{position:relative;margin:0 14px;border:1px solid #bfa86a55;border-top:none;overflow:hidden}
+.counter .glass .bn{min-height:104px;padding-left:22px;padding-right:90px}
+.counter .glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.14) 0 12%,transparent 12% 30%,rgba(255,255,255,.07) 30% 34%,transparent 34%)}
+.counter .grill{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:110px;height:16px;border-radius:8px;background:radial-gradient(circle,#000a 2px,transparent 2.5px) 0 0/9px 8px;border:1px solid #ffffff2a;z-index:2}
+.counter .glass-plate{position:absolute;right:12px;bottom:10px;z-index:2;font-size:11px;font-weight:700;color:#1a160f;background:linear-gradient(180deg,#f3e2b0,#bfa86a);padding:2px 8px;border-radius:3px;box-shadow:0 1px 0 #0008}
+.counter .ledge{height:16px;margin:0;background:linear-gradient(180deg,#8a6a3a,#5a4122 55%,#2e2112);border-top:1px solid #c9a56a;border-bottom:1px solid #000;box-shadow:0 6px 12px #0008}
+.counter .slip{margin:14px auto 16px;width:min(560px,calc(100% - 28px));background:linear-gradient(180deg,#1f1d18,#191814);border:1px dashed #6b5a33;border-radius:6px;padding:14px 16px 16px;box-shadow:0 10px 24px #0007}
+.counter .slip-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px double #6b5a33;padding-bottom:8px;margin-bottom:2px}
+.counter .slip-h b{font-size:16px;color:#f3e2b0;letter-spacing:.12em}
+.counter .slip-h span{font-size:11px;color:var(--mute)}
+@media (max-width:640px){.tellers{gap:6px;padding:10px 8px 0}.teller{padding:9px 4px}.teller .t-led{font-size:20px;padding:1px 8px}.teller .t-name{font-size:12.5px;text-align:center}.teller .t-rate{font-size:10.5px}.teller .t-st{font-size:10.5px;padding:2px 6px}.counter .glass{margin:0 8px}.counter .glass .bn{padding-right:70px}}
+
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
 .coin{width:170px;height:170px;position:relative;transform-style:preserve-3d;transition:transform 1.8s cubic-bezier(.2,.8,.25,1)}
@@ -1238,7 +1282,7 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
 
 <main>
   <section class="view" id="v-lobby" hidden>
-    <div class="lobby-head"><h1>오늘의 테이블</h1><div class="lobby-acts"><button type="button" class="btn invite-btn" id="inviteBtn">친구 초대하기</button><button type="button" class="btn xfer-btn" id="xferBtn">💸 송금하기</button><button type="button" class="btn" id="nickBtn">닉네임 변경</button></div></div>
+    <div class="lobby-head"><h1>오늘의 테이블</h1><div class="lobby-acts"><button type="button" class="btn invite-btn" id="inviteBtn">친구 초대하기</button><button type="button" class="btn lotto-btn" id="lobbyLottoBtn">🎟 로또</button><button type="button" class="btn xfer-btn" id="xferBtn">💸 송금하기</button><button type="button" class="btn" id="nickBtn">닉네임 변경</button></div></div>
     <div class="repay-call" id="repayLobby" data-repay hidden></div>
     <button type="button" class="ad-slot" id="lobbyAd" hidden aria-label="대출소 광고"></button>
     <button type="button" class="pvp-card" id="pvpBtn"><span class="pvp-ic" aria-hidden="true">🐎🐌</span><span><b>함께 경주</b><small>학생끼리 판돈을 걸고 달립니다. 이긴 한 명이 판돈을 모두 가져갑니다.</small></span><span class="pvp-n" id="pvpN"></span></button>
@@ -1328,7 +1372,7 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
   <section class="view" id="v-loan" hidden>
     <div class="view-head"><div><h2>대출</h2><div class="hint" style="margin-top:4px">대출소 세 곳. 이자가 서로 다릅니다. 포인트가 남아 있어도, 대출소마다 내 신용 등급의 한도 안에서 원하는 금액을 적어 빌릴 수 있습니다.</div></div><div class="loan-total" id="loanTotal"></div></div>
     <div class="credit-bar" id="creditBar"></div>
-    <div class="lenders" id="loanCard"></div>
+    <div class="bank" id="loanCard"></div>
     <div id="bkBox"></div>
     <ul class="loan-terms" style="margin-top:14px;max-width:760px"><li>빌린 돈은 <b>6시간 동안만</b> 게임에 쓸 수 있습니다. 한 곳이라도 6시간이 지나면 그곳을 갚기 전까지 게임을 할 수 없습니다.</li><li><b>한도</b>: 등급 한도는 D 100,000 · C 300,000 · B 500,000 · A 1,000,000P입니다. 이자가 비싼 대출소일수록 더 많이 빌려줍니다: 골드브릿지는 한도의 1배, 블랙문은 3배, 레드라인은 5배까지.</li><li><b>더 빌리기</b>: 빚이 남아 있어도 같은 대출소에서 한도가 남은 만큼 언제든 더 빌릴 수 있습니다. 더 빌리면 그 대출소의 빚 전체에 다음 단계의 높은 이자가 붙고, 갚을 기한은 처음 빌린 때부터 6시간 그대로입니다.</li><li><b>이자</b>: 같은 대출소에서 빌릴 때마다 이자가 커집니다 (1번째 → 2번째 → 3번째 이후). 이자는 갚을 때까지 계속 늘어납니다.</li><li><b>신용 점수 올리기</b>: 기한 안에 갚으면 최대 +15점입니다. 한도에 비해 적게 빌렸거나 1시간이 되기 전에 갚으면 그만큼 적게 오릅니다 (예: 한도의 절반을 30분 쓰고 갚으면 +3점). 조금 빌리고 바로 갚는 것으로는 오르지 않고, 하루에 최대 15점까지만 오릅니다.</li><li><b>신용 점수가 떨어질 때</b>: 6시간을 넘기면 −25점, 빚이 있는데 또 빌리면 −5점. 등급이 낮아지면 한도가 줄고 이자가 싼 대출소는 빌려주지 않습니다.</li><li><b>자동 상환</b>: 빚이 있는 동안에는 게임에서 딴 돈의 일부가 자동으로 대출소로 빠져나갑니다. 연체된 곳, 이자가 높은 곳부터 가져갑니다.</li><li>한 곳에서 빌린 돈을 다 잃으면 다른 대출소에서 또 빌릴 수 있습니다. 이렇게 빚으로 빚을 막는 것을 '돌려막기'라고 합니다.</li></ul>
   </section>
@@ -3307,7 +3351,8 @@ const LENDER_ART={
   red:{en:'REDLINE LOAN',copy:'어디서도 안 될 때, 여기선 됩니다',fine:'신용 무관 · 연체자 환영 · 시간당 40%부터',mark:'☎'}};
 const LENDER_NAME={gold:'골드브릿지 캐피탈',moon:'블랙문 크레딧',red:'레드라인 대부'};
 function lenderBanner(k,ad){const A=LENDER_ART[k];return`<div class="bn ${k}"><span class="bn-en">${A.en}</span><span class="bn-name">${LENDER_NAME[k]}</span><span class="bn-copy">${A.copy}</span><span class="bn-fine">${A.fine}</span><span class="bn-mark" aria-hidden="true">${A.mark}</span>${ad?'<span class="bn-cta">지금 바로 빌리기 →</span>':''}</div>`;}
-let loanTimer=null;
+let loanTimer=null,loanSel=null;
+function loanPick(k){loanSel=k;if(view==='loan')renderLoan();}
 const hm=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'시간 '+(m%60)+'분';};
 const whenTxt=t=>{const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
 const loanAmt={};
@@ -3330,7 +3375,8 @@ function renderLoan(){
     $('#loanTotal').textContent=td?'빚 합계 '+fmt(td)+' ('+activeOf().length+'곳)':'';
     const cr=S.me.credit||{score:50,grade:'B'},gp=S.me.garnish==null?30:S.me.garnish;
     $('#creditBar').innerHTML=`<span>신용 등급</span><span class="cg ${cr.grade}">${cr.grade}</span><span>${cr.score}점 / 100</span><span class="meter"><i style="width:${cr.score}%"></i></span><span><b>등급 한도 ${fmt(cr.limit||500000)}</b> · 대출소에 따라 1~5배</span><span class="hint">${td&&gp?'빚이 있는 동안 딴 돈의 '+gp+'%가 자동 상환됩니다':'등급이 오르면 한도가 늘어납니다'}</span>`;
-    el.innerHTML=Ls.map(L=>{
+    if(!Ls.some(L=>L.k===loanSel))loanSel=(activeOf()[0]||Ls[0]||{}).k;
+    const parts=Ls.map((L,li)=>{
       const a=L.active,cnt=L.count||0,ti=Math.min(cnt,2);
       const tiers=`<div class="tiers">${L.rates.map((rt,i)=>`<span class="${!a&&i===ti?'next':i<ti?'used':''}">${i===2?'3번째~':(i+1)+'번째'}<br>시간당 ${Math.round(rt*100)}%</span>`).join('')}</div>`;
       let body;
@@ -3345,11 +3391,15 @@ function renderLoan(){
           <div class="hint">${S.bal>=debt?'':'갚으려면 '+fmt(debt-S.bal)+'가 더 필요합니다.'}</div>
           <div class="topup"><div class="eyebrow">더 빌리기 · ${cnt+1}번째</div>${borrowForm(L,true)}</div>`;}
       else body=`<div class="eyebrow">${cnt}번 빌림 · 다음은 ${cnt+1}번째</div>${borrowForm(L,false)}`;
-      return`<div class="lender">${lenderBanner(L.k)}<div class="lbody">${tiers}${body}</div></div>`;
-    }).join('');
+      const st=a?(a.at+LOAN_TERM<=Date.now()?{c:'late',t:'만기 지남'}:{c:'busy',t:'빚 '+fmt(debtNow(a))}):L.locked?{c:'off',t:'등급 부족'}:{c:'ok',t:'바로 상담'};
+      return{L,st,no:li+1,html:`<div class="lender counter ${L.k}"><div class="glass">${lenderBanner(L.k)}<div class="grill" aria-hidden="true"></div><div class="glass-plate">${li+1}번 창구</div></div><div class="ledge" aria-hidden="true"></div><div class="lbody slip"><div class="slip-h"><b>${a?'대출 거래 내역':'대출 신청서'}</b><span>${LENDER_NAME[L.k]} · ${li+1}번 창구</span></div>${tiers}${body}</div></div>`};
+    });
+    const sel=parts.find(p=>p.L.k===loanSel)||parts[0];
+    el.innerHTML=`<div class="bank-hall"><div class="bank-sign"><span>HOUSE EDGE 금융센터</span><b>대출 상담 창구</b><small>원하는 창구를 눌러 상담을 받으세요</small></div><div class="tellers" role="tablist" aria-label="대출 창구">${parts.map(p=>`<button type="button" role="tab" class="teller ${p.L.k}${p===sel?' on':''}" data-teller="${p.L.k}" aria-selected="${p===sel}"><span class="t-led">0${p.no}</span><span class="t-no">${p.no}번 창구</span><b class="t-name">${LENDER_NAME[p.L.k]}</b><span class="t-rate">시간당 ${Math.round(p.L.rates[0]*100)}%부터</span><span class="t-st ${p.st.c}"><i></i>${p.st.t}</span></button>`).join('')}</div>${sel?sel.html:''}</div>`;
   };
   paint();loanTimer=setInterval(()=>{if(view!=='loan'){clearInterval(loanTimer);return;}if(!el.contains(document.activeElement))paint();},1000);
 }
+$('#loanCard').addEventListener('click',e=>{const b=e.target.closest('[data-teller]');if(b){loanPick(b.dataset.teller);}});
 $('#loanCard').addEventListener('click',e=>{const b=e.target.closest('[data-fill]');if(!b||b.disabled)return;const i=$('#loanCard').querySelector('[data-amt="'+b.dataset.fill+'"]');if(i){i.value=b.dataset.max;i.dispatchEvent(new Event('input',{bubbles:true}));}});
 $('#loanCard').addEventListener('click',e=>{const b=e.target.closest('[data-pct]');if(!b||b.disabled)return;const i=$('#loanCard').querySelector('[data-amt="'+b.dataset.k+'"]');if(!i)return;
   i.value=Math.max(+b.dataset.min,Math.floor(+b.dataset.max*(+b.dataset.pct)/100));i.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -3360,6 +3410,7 @@ $('#loanCard').addEventListener('click',e=>{const b=e.target.closest('[data-loan
   if(b.dataset.loan){const cr=S.me.credit||{},a=Math.floor(+loanAmt[b.dataset.loan]||0);if(a<(cr.min||1000)){toast('빌릴 금액을 '+fmt(cr.min||1000)+' 이상으로 적으세요');return;}if(a>+b.dataset.max){toast('이 대출소에서 더 빌릴 수 있는 돈은 '+fmt(+b.dataset.max)+'까지입니다');return;}}
   const m=b.dataset.loan?{t:'loan',k:b.dataset.loan,amount:Math.floor(+loanAmt[b.dataset.loan]||0)}:{t:'repay',k:b.dataset.repay};if(!svSend(m))toast('서버에 연결되어 있지 않습니다');});
 ['#lobbyAd','#brokeAd'].forEach(id=>$(id).addEventListener('click',()=>show('loan')));
+$('#lobbyLottoBtn').onclick=()=>show('lotto');
 $('#brokeLoan').onclick=()=>show('loan');
 setInterval(()=>{if(S.me&&activeOf().length&&!busy)updateBal();},30000);
 
@@ -3669,7 +3720,7 @@ $('#notifyInstall').addEventListener('click',async()=>{
 
 /* ---------- 양옆 광고 배너 (가짜 도박 사이트·대출소) ---------- */
 const AD_LENDERS={
-gold:`<div class="ad-l" data-go="loan" style="background:#1a1206;background-image:repeating-linear-gradient(135deg,rgba(255,207,74,.08) 0 14px,transparent 14px 28px);border-color:#ffcf4a">
+gold:`<div class="ad-l" data-go="loan:gold" style="background:#1a1206;background-image:repeating-linear-gradient(135deg,rgba(255,207,74,.08) 0 14px,transparent 14px 28px);border-color:#ffcf4a">
   <div class="ad-rib" style="background:#ffcf4a;color:#1a1206">1금융 수준</div>
   <div class="ad-ring" style="border-color:#ffcf4a;color:#ffcf4a;background:#2a1d08;font-size:26px">⛩<b>GOLD</b><small>BRIDGE</small></div>
   <div class="ad-sub" style="color:#ffe9a8">업계 최저 금리<br>신용 B등급 우대</div>
@@ -3679,7 +3730,7 @@ gold:`<div class="ad-l" data-go="loan" style="background:#1a1206;background-imag
   <div class="ad-cta" style="background:#ffcf4a;color:#1a1206">지금 대출 ▶</div>
   <div class="ad-fine" style="color:#ffe9a8">★ 4.9 · 오늘 <span class="ad-cnt" data-n="1284">1,284</span>명 이용<br>*시간당 10%→20%→30% · 6시간 내 미상환 시 연체</div>
   <div class="ad-sh"></div></div>`,
-moon:`<div class="ad-l" data-go="loan" style="background:#0b0b2a;background-image:radial-gradient(circle at 80% 20%,rgba(143,107,255,.4),transparent 50%);border-color:#8f6bff">
+moon:`<div class="ad-l" data-go="loan:moon" style="background:#0b0b2a;background-image:radial-gradient(circle at 80% 20%,rgba(143,107,255,.4),transparent 50%);border-color:#8f6bff">
   <div class="ad-rib" style="background:#ff4fd8;color:#fff">거절자 OK</div>
   <div class="ad-stamp" style="color:#ff4fd8;border-color:#ff4fd8">무심사</div>
   <div class="ad-ring" style="border-color:#c9b8ff;color:#fff;background:#1a1450;font-size:32px">☾<b style="color:#c9b8ff">BLACK</b><small style="color:#c9b8ff">MOON</small></div>
@@ -3690,7 +3741,7 @@ moon:`<div class="ad-l" data-go="loan" style="background:#0b0b2a;background-imag
   <div class="ad-cta" style="background:#8f6bff;color:#fff">3초 입금 ▶</div>
   <div class="ad-fine" style="color:#c9b8ff">상담 @blackmoon_24h<br>*시간당 20%→40%→60% · 연체 시 신용 −25</div>
   <div class="ad-sh"></div></div>`,
-red:`<div class="ad-l" data-go="loan" style="background:#b00012;background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.18) 0 10px,transparent 10px 20px);border-color:#ffef3a">
+red:`<div class="ad-l" data-go="loan:red" style="background:#b00012;background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.18) 0 10px,transparent 10px 20px);border-color:#ffef3a">
   <div class="ad-rib" style="background:#111;color:#ffef3a">신용무관</div>
   <div class="ad-stamp" style="color:#ffef3a;border-color:#ffef3a">연체자 환영</div>
   <div class="ad-ring" style="border-color:#ffef3a;color:#ffef3a;background:#111;font-size:30px">☎<b style="color:#fff">RED</b><small>LINE</small></div>
@@ -3701,30 +3752,31 @@ red:`<div class="ad-l" data-go="loan" style="background:#b00012;background-image
   <div class="ad-cta" style="background:#ffef3a;color:#b00012">바로 받기 ▶</div>
   <div class="ad-fine" style="color:#fff">한도 조회 0초<br>*시간당 40%→60%→80% · 미상환 시 추심 진행</div>
   <div class="ad-sh"></div></div>`};
-const AD_WALL=[
-["하우스<small>엣지</small>","#7a0c14","#ffd34d","#ffd34d","신규 40%<br><span style='font-size:17px'>무한 15%</span>","7777","#ffd34d","#7a0c14",22],
-["레드<small>LINE</small>","#d4001a","#fff","#fff","가입머니<br><span style='font-size:16px;color:#ffef3a'>1만원 증정</span>","4545","#111","#fff",22],
-["골드<small>BRIDGE</small>","#1a1206","#ffcf4a","#ffcf4a","당일페이백<br><span style='font-size:18px'>10%</span>","1117","#ffcf4a","#1a1206",20],
-["블랙<small>MOON</small>","#0b0b2a","#c9b8ff","#8f6bff","3+3 10+5<br><span style='font-size:13px;color:#ffe14d'>50+15 100+30</span>","9696","#8f6bff","#fff",20],
-["엣지<small>BET</small>","#003b1f","#7dff9a","#2bd65b","첫충전<br><span style='font-size:20px;color:#fff'>40%</span>","0001","#2bd65b","#002a14",22],
-["칩<small>팩토리</small>","#ff7a00","#fff","#ffe600","매충 5%<br><span style='font-size:12px'>미니게임 1.99</span>","DP11","#111","#ffe600",22],
-["럭키<small>하우스</small>","#5b0aa8","#ffd6ff","#ff5ad1","잃은금액<br><span style='font-size:15px;color:#ffef3a'>최대 50%</span>","2222","#ff5ad1","#fff",20],
-["777<small>SLOT</small>","#111","#ff2d2d","#ff2d2d","슬롯 무한<br><span style='font-size:15px;color:#ffd34d'>콤프 1.2%</span>","7474","#ff2d2d","#fff",22],
-["올인<small>카지노</small>","#0a3d91","#fff","#4fc3ff","신규 40%<br><span style='font-size:12px;color:#ffe14d'>무한15 돌발20</span>","3000","#4fc3ff","#04214f",20],
-["잭팟<small>시티</small>","#c8a000","#2a1a00","#fff3a0","당일 환전<br><span style='font-size:12px'>무제재 고액전용</span>","8282","#2a1a00","#fff3a0",20],
-["엣지<small>스포츠</small>","#062a2a","#5ff","#0ff","축구 야구<br><span style='font-size:13px;color:#fff'>배당 최고 2.1</span>","1004","#0ff","#062a2a",20],
-["하우스<small>토토</small>","#3a0010","#ffb3c1","#ff3b5c","3+3 5+4<br><span style='font-size:13px;color:#ffd34d'>10+6 20+10</span>","6969","#ff3b5c","#fff",20]];
-function adWall(i){const[l,bg,lc,bd,t,c,cb,cc,fs]=AD_WALL[i%AD_WALL.length];
-  return `<div class="ad-w" data-go="lobby" style="background:${bg};border-color:${bd};animation-delay:${(Math.random()*1.6).toFixed(2)}s"><div class="ad-wl" style="color:${lc};font-size:${Math.round(fs*.72)}px">${l}<span style="background:${cb};color:${cc}">코드 ${c}</span></div><div class="ad-wt" style="color:${lc}">${t}</div><div class="ad-sh" style="animation-delay:${(Math.random()*2).toFixed(2)}s"></div></div>`;}
+// 옆·아래 광고판: 우리 카지노의 게임과 로또·함께 경주. 누르면 그 게임으로 바로 간다
+const AD_GAMES=[
+ {go:'game:horse',art:'🏇',bg:'linear-gradient(160deg,#0f5a2a,#063816 60%,#0a2a12)',deco:'repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 22px)',c:'#f6ffe9',a:'#ffe14d',t:'경마',s:'고배당 한 방!'},
+ {go:'game:snail',art:'🐌',bg:'linear-gradient(160deg,#5b2d8a,#2c1450)',deco:'radial-gradient(circle at 20% 80%,rgba(255,255,255,.12) 0 18px,transparent 19px)',c:'#fff',a:'#ffb3f2',t:'달팽이 경주',s:'적중 3.8배'},
+ {go:'game:slot',art:'🎰',bg:'linear-gradient(160deg,#7a0010,#2a0006)',deco:'repeating-linear-gradient(0deg,rgba(255,215,0,.09) 0 3px,transparent 3px 12px)',c:'#ffe9a8',a:'#ff4d4d',t:'슬롯머신',s:'777 = 500배'},
+ {go:'game:crash',art:'📈',bg:'linear-gradient(160deg,#04233f,#020d1a)',deco:'linear-gradient(135deg,transparent 48%,rgba(80,220,255,.35) 49% 51%,transparent 52%)',c:'#dff6ff',a:'#4fe3ff',t:'그래프',s:'터지기 전에 캐시아웃'},
+ {go:'game:roulette',art:'🎡',bg:'radial-gradient(circle at 80% 50%,#1d6b3a,#0b2e19 70%)',deco:'repeating-conic-gradient(from 0deg at 85% 50%,rgba(200,30,30,.35) 0 10deg,rgba(0,0,0,.35) 10deg 20deg)',c:'#fff',a:'#ffd34d',t:'룰렛',s:'숫자 36배'},
+ {go:'game:blackjack',art:'🃏',bg:'linear-gradient(160deg,#0d4d2c,#062a18)',deco:'radial-gradient(ellipse at 50% 120%,rgba(255,215,120,.25),transparent 60%)',c:'#fff',a:'#ffd34d',t:'블랙잭',s:'블랙잭 2.5배'},
+ {go:'game:baccarat',art:'♠️',bg:'linear-gradient(160deg,#3a0a0a,#120202)',deco:'repeating-linear-gradient(45deg,rgba(255,215,120,.08) 0 6px,transparent 6px 14px)',c:'#ffe9c4',a:'#ffcf4a',t:'바카라',s:'타이 9배'},
+ {go:'game:coin',art:'🪙',bg:'linear-gradient(160deg,#6b4a12,#2a1c05)',deco:'radial-gradient(circle at 80% 40%,rgba(255,230,140,.3),transparent 50%)',c:'#fff3c4',a:'#ffe14d',t:'동전 뒤집기',s:'앞? 뒤? 1.95배'},
+ {go:'game:rps',art:'✌️',bg:'linear-gradient(160deg,#0a3d91,#04214f)',deco:'repeating-radial-gradient(circle at 85% 50%,rgba(255,255,255,.08) 0 4px,transparent 4px 14px)',c:'#fff',a:'#7fd8ff',t:'가위바위보',s:'이기면 1.95배'},
+ {go:'game:oddeven',art:'🎲',bg:'linear-gradient(160deg,#8a1c00,#3a0b00)',deco:'radial-gradient(circle,rgba(255,255,255,.12) 2px,transparent 3px) 0 0/14px 14px',c:'#fff',a:'#ffd34d',t:'홀짝',s:'주사위 합 맞히기'},
+ {go:'lotto',art:'🎟️',bg:'linear-gradient(160deg,#a0005a,#3d0022)',deco:'radial-gradient(circle at 75% 30%,rgba(255,240,120,.35) 0 8px,transparent 9px),radial-gradient(circle at 90% 70%,rgba(120,220,255,.35) 0 7px,transparent 8px)',c:'#fff',a:'#ffef3a',t:'로또',s:'6시간마다 추첨'},
+ {go:'rooms',art:'🏁',bg:'linear-gradient(160deg,#2b2b2b,#0b0b0b)',deco:'repeating-conic-gradient(rgba(255,255,255,.1) 0 25%,transparent 0 50%) 0 0/16px 16px',c:'#fff',a:'#ffd34d',t:'함께 경주',s:'친구랑 판돈 걸기'}];
+function adWall(i){const g=AD_GAMES[i%AD_GAMES.length];
+  return `<div class="ad-w ad-g" data-go="${g.go}" style="background:${g.deco},${g.bg};border-color:${g.a};animation-delay:${(Math.random()*1.6).toFixed(2)}s"><span class="ad-g-art" aria-hidden="true">${g.art}</span><div class="ad-g-tx"><b style="color:${g.c}">${g.t}</b><small style="color:${g.a}">${g.s}</small></div><span class="ad-g-go" style="background:${g.a}">PLAY▶</span><div class="ad-sh" style="animation-delay:${(Math.random()*2).toFixed(2)}s"></div></div>`;}
 function adRail(side){
   const L=side==='l'?[AD_LENDERS.gold,adWall(0),adWall(1),adWall(2),AD_LENDERS.red,adWall(3),adWall(4),adWall(5)]
                     :[AD_LENDERS.moon,adWall(6),adWall(7),adWall(8),AD_LENDERS.gold,adWall(9),adWall(10),adWall(11),AD_LENDERS.red];
   const one=L.join('');return `<div class="ad-roll" style="animation-duration:${side==='l'?70:82}s">${one}${one}</div>`;}
 const AD_MINI={
-gold:'<div class="ad-m" data-go="loan" style="background:#1a1206;border-color:#ffcf4a;color:#ffcf4a"><div class="ad-mr" style="border-color:#ffcf4a;background:#2a1d08">⛩</div><div class="ad-mt"><small style="color:#ffe9a8">골드브릿지 · 신용 B 우대</small><b>이자 10%부터</b></div><div class="ad-mc" style="background:#ffcf4a;color:#1a1206">지금 대출▶</div><div class="ad-sh"></div></div>',
-moon:'<div class="ad-m" data-go="loan" style="background:#0b0b2a;border-color:#8f6bff;color:#fff"><div class="ad-mr" style="border-color:#c9b8ff;background:#1a1450">☾</div><div class="ad-mt"><small style="color:#c9b8ff">블랙문 · 거절자 OK</small><b>심사 없이 <em style="color:#ffe14d;font-style:normal">3초</em></b></div><div class="ad-mc" style="background:#8f6bff;color:#fff">3초 입금▶</div><div class="ad-sh"></div></div>',
-red:'<div class="ad-m" data-go="loan" style="background:#b00012;border-color:#ffef3a;color:#ffef3a"><div class="ad-mr" style="border-color:#ffef3a;background:#111">☎</div><div class="ad-mt"><small style="color:#fff">레드라인 · 연체자 환영</small><b>D등급도 OK</b></div><div class="ad-mc" style="background:#ffef3a;color:#b00012">바로 받기▶</div><div class="ad-sh"></div></div>'};
-function adBarHtml(){const L=[AD_MINI.gold,adWall(0),adWall(7),AD_MINI.moon,adWall(1),adWall(4),AD_MINI.red,adWall(6),adWall(8)].join('');
+gold:'<div class="ad-m" data-go="loan:gold" style="background:#1a1206;border-color:#ffcf4a;color:#ffcf4a"><div class="ad-mr" style="border-color:#ffcf4a;background:#2a1d08">⛩</div><div class="ad-mt"><small style="color:#ffe9a8">골드브릿지 · 신용 B 우대</small><b>이자 10%부터</b></div><div class="ad-mc" style="background:#ffcf4a;color:#1a1206">지금 대출▶</div><div class="ad-sh"></div></div>',
+moon:'<div class="ad-m" data-go="loan:moon" style="background:#0b0b2a;border-color:#8f6bff;color:#fff"><div class="ad-mr" style="border-color:#c9b8ff;background:#1a1450">☾</div><div class="ad-mt"><small style="color:#c9b8ff">블랙문 · 거절자 OK</small><b>심사 없이 <em style="color:#ffe14d;font-style:normal">3초</em></b></div><div class="ad-mc" style="background:#8f6bff;color:#fff">3초 입금▶</div><div class="ad-sh"></div></div>',
+red:'<div class="ad-m" data-go="loan:red" style="background:#b00012;border-color:#ffef3a;color:#ffef3a"><div class="ad-mr" style="border-color:#ffef3a;background:#111">☎</div><div class="ad-mt"><small style="color:#fff">레드라인 · 연체자 환영</small><b>D등급도 OK</b></div><div class="ad-mc" style="background:#ffef3a;color:#b00012">바로 받기▶</div><div class="ad-sh"></div></div>'};
+function adBarHtml(){const L=[AD_MINI.gold,adWall(0),adWall(7),AD_MINI.moon,adWall(1),adWall(4),AD_MINI.red,adWall(10),adWall(2),adWall(11)].join('');
   return '<div class="ad-bar-roll">'+L+L+'</div>';}
 function adsBuild(){if($('#adRailL'))return;
   {const b=document.createElement('aside');b.id='adBar';b.className='ad-bar ad-rail';b.setAttribute('aria-label','광고');b.innerHTML=adBarHtml();document.body.appendChild(b);}
@@ -3732,7 +3784,11 @@ function adsBuild(){if($('#adRailL'))return;
   for(const r of document.querySelectorAll('.ad-rail'))
     r.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;
       if(busy){toast('판이 끝나면 이동할 수 있습니다');return;}
-      if(b.dataset.go==='loan'){show('loan');toast('💸 대출 탭으로 이동했습니다');}else{show('lobby');toast('🎰 지금 바로 한 판 더!');}});
+      const go=b.dataset.go,[kind,arg]=go.split(':');
+      if(kind==='loan'){loanSel=arg||loanSel;show('loan');if(arg)toast('🏦 '+LENDER_NAME[arg]+' 창구로 안내합니다');}
+      else if(kind==='game'&&GAMES[arg]){openGame(arg);}
+      else if(kind==='lotto'||kind==='rooms')show(kind);
+      else show('lobby');});
   // "오늘 n명 이용" 숫자가 계속 오른다
   setInterval(()=>{document.querySelectorAll('.ad-cnt').forEach(e=>{e.dataset.n=+e.dataset.n+1+Math.floor(Math.random()*3);e.textContent=(+e.dataset.n).toLocaleString();});},4000);}
 let adsOn=null;
