@@ -165,7 +165,10 @@ const LENDERS = [
   { k: 'gold', name: '골드브릿지 캐피탈', rates: [0.10, 0.20, 0.30], min: 50, mult: 1 },
   { k: 'moon', name: '블랙문 크레딧', rates: [0.20, 0.40, 0.60], min: 25, mult: 3 },
   { k: 'red', name: '레드라인 대부', rates: [0.40, 0.60, 0.80], min: 0, mult: 5 },
+  // 암흑 루트: 세 곳 모두에서 빌린 뒤 파산이 받아들여진 학생에게만 열린다. 시간당 90%, 신용 무관, 최대 500만P.
+  { k: 'dark', name: '심연 캐피탈', rates: [0.90, 0.90, 0.90], min: 0, cap: 5000000, hidden: true },
 ];
+const darkOpen = u => !!u.dark || ((u.bkCount || 0) > 0 && ['gold', 'moon', 'red'].every(k => loanCount(u, k) > 0));
 const LENDER = Object.fromEntries(LENDERS.map(L => [L.k, L]));
 const LOAN_TIERS = LOAN_AMOUNTS.map((amount, i) => ({ amount, rate: LENDERS[0].rates[i] }));
 const LOAN_TERM = 6 * 3600 * 1000; // 갚을 기한 6시간
@@ -185,7 +188,7 @@ const LIMITS = { A: 1000000, B: 500000, C: 300000, D: 100000 };
 const LOAN_MIN = 1000;
 const limitOf = u => LIMITS[gradeOf(creditOf(u))];
 // 대출소별 한도: 이자가 비싼 곳일수록 더 많이 빌려준다 (등급 한도 × 1, 3, 5). 한도 안에서는 빚이 있어도 더 빌릴 수 있다.
-const capOf = (u, L) => limitOf(u) * (L.mult || 1);
+const capOf = (u, L) => L.cap || limitOf(u) * (L.mult || 1);
 const borrowed = u => activeLoans(u).reduce((s, l) => s + l.principal, 0);
 const creditInfo = u => ({ score: creditOf(u), grade: gradeOf(creditOf(u)), limit: limitOf(u), avail: limitOf(u), each: true, min: LOAN_MIN, limits: LIMITS });
 // 갚아서 오르는 점수: 한도에 비해 얼마나 빌렸는지 × 얼마나 오래 빌렸는지(1시간이면 전부). 하루에 최대 15점.
@@ -222,8 +225,8 @@ function garnish(u, profit) {
 }
 // per-lender state the student's loan tab draws from
 function lenderState(u) {
-  return LENDERS.map(L => { const a = (u.loanBy || {})[L.k]; const cnt = loanCount(u, L.k);
-    return { k: L.k, name: L.name, rates: L.rates, count: cnt, nextAt: nextLoanAt(u, L.k), min: L.min, minGrade: gradeOf(L.min), locked: creditOf(u) < L.min, mult: L.mult || 1, cap: capOf(u, L), avail: Math.max(0, capOf(u, L) - (a ? a.principal : 0)), rate: L.rates[Math.min(cnt, L.rates.length - 1)], active: a ? Object.assign({}, a, { debt: debtOne(a), expired: Date.now() - a.at > LOAN_TERM }) : null }; });
+  return LENDERS.filter(L => !L.hidden || darkOpen(u) || (u.loanBy || {})[L.k]).map(L => { const a = (u.loanBy || {})[L.k]; const cnt = loanCount(u, L.k);
+    return { k: L.k, name: L.name, fixed: !!L.cap, rates: L.rates, count: cnt, nextAt: nextLoanAt(u, L.k), min: L.min, minGrade: gradeOf(L.min), locked: creditOf(u) < L.min, mult: L.mult || 1, cap: capOf(u, L), avail: Math.max(0, capOf(u, L) - (a ? a.principal : 0)), rate: L.rates[Math.min(cnt, L.rates.length - 1)], active: a ? Object.assign({}, a, { debt: debtOne(a), expired: Date.now() - a.at > LOAN_TERM }) : null }; });
 }
 // one summary for screens that only need totals
 function loanSummary(u) {
@@ -567,6 +570,10 @@ const DUN = {
          ['[블랙문] {name}님 연락 좀 받으세요. {left} 안에 {debt} 입금 안 되면 다음 단계로 넘어갑니다.', '[블랙문] 게임할 돈은 있으시고 갚을 돈은 없으세요? {debt}.'],
          ['[블랙문] {name}님 {left} 남았어요. {debt} 못 갚으면 저희도 어쩔 수 없습니다.', '[블랙문 추심] 마감 {left} 전. {debt}. 지금 게임하실 때가 아닙니다.'],
          ['[블랙문 추심] {name}님, 기한 지났습니다. 지금 당장 {debt} 갚으세요. 계속 피하시면 주변 분들께 연락드립니다.']],
+  dark: [['[심연] …{name}. 우리는 기다린다. {debt}.', '[심연] 시간당 90%. 숫자는 거짓말을 안 한다. {debt}.'],
+         ['[심연] {left}. 그 뒤엔 우리가 간다. {debt}.', '[심연] 더 떨어질 곳이 없다고 생각하나? {debt}.'],
+         ['[심연] {name}. {left} 남았다. 어둠은 이자를 잊지 않는다. {debt}.', '[심연 회수반] 마지막 {left}. {debt}. 지금 갚아라.'],
+         ['[심연 회수반] 기한은 끝났다, {name}. {debt}. 이제 너는 우리 것이다.', '[심연] 도망칠 곳은 없다. {debt}. 지금 당장.']],
   red: [['[레드라인] {name}. {debt}. 잊지 마.', '[레드라인] 이자 붙는 중. {debt}.'],
         ['[레드라인] {name}, {left} 남았다. {debt} 준비해. 전화 피하지 마라.', '[레드라인] 지금 게임할 때야? {debt} 갚아.', '[레드라인] 우리 기다리는 거 별로 안 좋아해. {debt}.'],
         ['[레드라인] {name}. {left} 남았다. {debt}. 그 안에 안 들어오면 각오해.', '[레드라인 추심팀] 마감 {left} 전이다. {debt}. 지금 당장 갚아.'],
@@ -1252,6 +1259,7 @@ wss.on('connection', ws => {
       case 'loan': {
         if (!u) return;
         const L = LENDER[String(m.k || 'gold')]; if (!L) return;
+        if (L.hidden && !darkOpen(u)) return send(c, { t: 'loanerr', msg: '그런 대출소는 없습니다.' });
         u.loanBy = u.loanBy || {};
         const cur = u.loanBy[L.k];
         checkLate(u);
@@ -1261,6 +1269,7 @@ wss.on('connection', ws => {
         if (Date.now() < nextLoanAt(u, L.k)) { const d = new Date(nextLoanAt(u, L.k)); return send(c, { t: 'loanerr', msg: L.name + '은(는) 하루에 한 번만 빌려줍니다. ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' 이후에 다시 빌릴 수 있습니다.' }); }
         const ti = Math.min(loanCount(u, L.k), L.rates.length - 1), rate = L.rates[ti], amount = Math.floor(+m.amount), avail = capOf(u, L) - (cur ? cur.principal : 0);
         if (!(amount >= LOAN_MIN)) return send(c, { t: 'loanerr', msg: '빌릴 금액을 ' + LOAN_MIN.toLocaleString() + 'P 이상으로 적으세요.' });
+        if (amount > avail && L.cap) return send(c, { t: 'loanerr', msg: L.name + '은(는) 최대 ' + L.cap.toLocaleString() + 'P까지만 빌려줍니다. 지금 더 빌릴 수 있는 돈은 ' + Math.max(0, avail).toLocaleString() + 'P입니다.' });
         if (amount > avail) return send(c, { t: 'loanerr', msg: '한도를 넘었습니다. ' + gradeOf(creditOf(u)) + '등급이 ' + L.name + '에서 빌릴 수 있는 한도는 ' + capOf(u, L).toLocaleString() + 'P이고, 지금 더 빌릴 수 있는 돈은 ' + Math.max(0, avail).toLocaleString() + 'P입니다.' });
         const n = loanCount(u, L.k) + 1, at = Date.now();
         if (activeLoans(u).length) addCredit(u, -5, '빚이 있는데 또 대출');
@@ -1511,6 +1520,7 @@ wss.on('connection', ws => {
             for (const l of bu.loans || []) if (!l.repaidAt && !l.forgivenAt && act.some(a => a.at === l.at)) l.forgivenAt = Date.now();
             bu.loanBy = {}; bu.loan = null; bu.bal = 0; bu.credit = 0; bu.bkCount = (bu.bkCount || 0) + 1;
             b.lost = lost; b.cleared = debt;
+            const darkNew = !bu.dark && ['gold', 'moon', 'red'].every(k => loanCount(bu, k) > 0); if (darkNew) { bu.dark = Date.now(); logEv(bu, 'admin', '암흑 루트 열림: 심연 캐피탈 이용 가능', 0); notifyAdmins('암흑 루트 열림', disp(bu) + ' (' + bu.sid + ') 이(가) 세 대출소를 모두 쓰고 파산해서 심연 캐피탈(시간당 90%)이 열렸습니다.', 'dark-' + bu.sid); setTimeout(() => { for (const cc of userConns(bu.sid)) send(cc, { t: 'darkopen' }); }, 4500); }
             logEv(bu, 'admin', '파산 결정: 빚 ' + debt.toLocaleString() + 'P 없앰, 보유 포인트 압류, 신용 0점', -lost);
             adminPush(bu, { by: 'admin', loanMsg: '파산 신청이 받아들여졌습니다. 빚 ' + debt.toLocaleString() + 'P가 없어졌지만, 남은 ' + lost.toLocaleString() + 'P는 압류되고 신용 점수는 0점이 되었습니다.' });
           } else {

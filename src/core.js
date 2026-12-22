@@ -214,6 +214,7 @@ function onServer(m){
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
     case 'daily':if(S.me)whenIdle('daily',()=>{showDaily(m);if(typeof sfxCoins==='function')sfxCoins(8);});break;
     case 'dun':if(S.me)whenIdle('dun',()=>showDun(m));break;
+    case 'darkopen':if(S.me&&typeof darkOpenFx==='function')whenIdle('darkopen',darkOpenFx);break;
     case 'att':if(S.me){S.me.att=m.att;if(typeof attPaint==='function')attPaint();}break;
     case 'rename':if(S.me){S.me.name=m.name;paintWho();toast('관리자가 이름을 '+m.name+'(으)로 바꿨습니다');}break;
     case 'dbinfo':DBINFO=m;paintDbInfo();break;

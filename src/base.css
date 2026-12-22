@@ -814,3 +814,26 @@ body.mfx-on .banner{opacity:0!important}
 @keyframes attStamp{from{transform:translate(-50%,-50%) rotate(-14deg) scale(2.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){.ac.today.on .stamp{animation:none}}
 .att-btn[hidden]{display:none}
+
+/* 암흑 루트: 심연 캐피탈 */
+.tellers.n4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:640px){.tellers.n4{grid-template-columns:repeat(2,1fr)}}
+.bn.dark{background:radial-gradient(120% 140% at 80% 10%,#2a0710 0,#0a0a0e 55%,#000 100%);color:#e8e2ea;border-color:#5a0a18}
+.bn.dark .bn-en{color:#ff3a52;letter-spacing:.3em}.bn.dark .bn-mark{color:#ff2a44;text-shadow:0 0 18px #ff2a44}
+.teller.dark{background:linear-gradient(180deg,#0e0d12,#050507);border-color:#3a0a14}.teller.dark.on{box-shadow:inset 0 3px 0 #ff2a44,0 0 18px #ff2a4433}
+.teller.dark .t-ava{background:#14060a}.teller.dark .t-led{color:#ff2a44;text-shadow:0 0 8px #ff2a44}
+.counter.dark .glass{background:linear-gradient(180deg,#09080c,#140910)}
+.lc-say.dark .lc-ava{border-color:#ff2a44;background:#14060a}.lc-say.dark .lc-bub{background:#0d0b10;color:#e8dfe6;border:1px solid #4a0c18}.lc-say.dark .lc-bub small{color:#ff6a7a}
+.dun-wrap.k-dark .dun-box{background:linear-gradient(180deg,#0c0a10,#000);border-color:#7a0a1e;color:#eee;box-shadow:0 0 50px #ff1a3a55}
+.dun-wrap.k-dark .dun-char{background:#14060a;border-color:#ff2a44}
+.dark-open{position:fixed;inset:0;z-index:320;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 40%,#2a0510cc,#000f 70%);animation:doBg 1.6s ease}
+.do-box{width:min(420px,100%);text-align:center;color:#e8e2ea;background:linear-gradient(180deg,#0e0b12,#030304);border:1px solid #7a0a1e;border-radius:14px;padding:22px 18px 18px;box-shadow:0 0 60px #ff1a3a44;animation:doIn 1.2s cubic-bezier(.2,1,.3,1)}
+.do-char{width:120px;height:120px;margin:0 auto 6px;border-radius:50%;background:#14060a;border:2px solid #ff2a44;overflow:hidden;box-shadow:0 0 30px #ff2a4466}.do-char svg{width:100%;height:100%}
+.do-eye{font:600 11px var(--f-num);letter-spacing:.35em;color:#ff3a52}
+.do-box h3{margin:6px 0 8px;font-size:22px}.do-box p{margin:6px 0;font-size:14px;line-height:1.6;color:#cbc2cc}.do-box b{color:#ff6a7a}
+.do-terms{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0}.do-terms span{border:1px solid #4a0c18;background:#14060a;border-radius:20px;padding:4px 10px;font-size:12.5px}
+.do-sub{font-size:13px!important}.do-acts{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.do-go{background:#7a0a1e;border-color:#ff2a44;color:#fff}
+@keyframes doBg{from{background:#000}}
+@keyframes doIn{from{opacity:0;transform:scale(.85);filter:blur(6px)}}
+@media (prefers-reduced-motion:reduce){.dark-open,.do-box{animation:none}}

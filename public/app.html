@@ -819,6 +819,29 @@ body.mfx-on .banner{opacity:0!important}
 @media (prefers-reduced-motion:reduce){.ac.today.on .stamp{animation:none}}
 .att-btn[hidden]{display:none}
 
+/* 암흑 루트: 심연 캐피탈 */
+.tellers.n4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:640px){.tellers.n4{grid-template-columns:repeat(2,1fr)}}
+.bn.dark{background:radial-gradient(120% 140% at 80% 10%,#2a0710 0,#0a0a0e 55%,#000 100%);color:#e8e2ea;border-color:#5a0a18}
+.bn.dark .bn-en{color:#ff3a52;letter-spacing:.3em}.bn.dark .bn-mark{color:#ff2a44;text-shadow:0 0 18px #ff2a44}
+.teller.dark{background:linear-gradient(180deg,#0e0d12,#050507);border-color:#3a0a14}.teller.dark.on{box-shadow:inset 0 3px 0 #ff2a44,0 0 18px #ff2a4433}
+.teller.dark .t-ava{background:#14060a}.teller.dark .t-led{color:#ff2a44;text-shadow:0 0 8px #ff2a44}
+.counter.dark .glass{background:linear-gradient(180deg,#09080c,#140910)}
+.lc-say.dark .lc-ava{border-color:#ff2a44;background:#14060a}.lc-say.dark .lc-bub{background:#0d0b10;color:#e8dfe6;border:1px solid #4a0c18}.lc-say.dark .lc-bub small{color:#ff6a7a}
+.dun-wrap.k-dark .dun-box{background:linear-gradient(180deg,#0c0a10,#000);border-color:#7a0a1e;color:#eee;box-shadow:0 0 50px #ff1a3a55}
+.dun-wrap.k-dark .dun-char{background:#14060a;border-color:#ff2a44}
+.dark-open{position:fixed;inset:0;z-index:320;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 40%,#2a0510cc,#000f 70%);animation:doBg 1.6s ease}
+.do-box{width:min(420px,100%);text-align:center;color:#e8e2ea;background:linear-gradient(180deg,#0e0b12,#030304);border:1px solid #7a0a1e;border-radius:14px;padding:22px 18px 18px;box-shadow:0 0 60px #ff1a3a44;animation:doIn 1.2s cubic-bezier(.2,1,.3,1)}
+.do-char{width:120px;height:120px;margin:0 auto 6px;border-radius:50%;background:#14060a;border:2px solid #ff2a44;overflow:hidden;box-shadow:0 0 30px #ff2a4466}.do-char svg{width:100%;height:100%}
+.do-eye{font:600 11px var(--f-num);letter-spacing:.35em;color:#ff3a52}
+.do-box h3{margin:6px 0 8px;font-size:22px}.do-box p{margin:6px 0;font-size:14px;line-height:1.6;color:#cbc2cc}.do-box b{color:#ff6a7a}
+.do-terms{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0}.do-terms span{border:1px solid #4a0c18;background:#14060a;border-radius:20px;padding:4px 10px;font-size:12.5px}
+.do-sub{font-size:13px!important}.do-acts{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.do-go{background:#7a0a1e;border-color:#ff2a44;color:#fff}
+@keyframes doBg{from{background:#000}}
+@keyframes doIn{from{opacity:0;transform:scale(.85);filter:blur(6px)}}
+@media (prefers-reduced-motion:reduce){.dark-open,.do-box{animation:none}}
+
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
 .coin{width:170px;height:170px;position:relative;transform-style:preserve-3d;transition:transform 1.8s cubic-bezier(.2,.8,.25,1)}
@@ -2011,6 +2034,7 @@ function onServer(m){
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
     case 'daily':if(S.me)whenIdle('daily',()=>{showDaily(m);if(typeof sfxCoins==='function')sfxCoins(8);});break;
     case 'dun':if(S.me)whenIdle('dun',()=>showDun(m));break;
+    case 'darkopen':if(S.me&&typeof darkOpenFx==='function')whenIdle('darkopen',darkOpenFx);break;
     case 'att':if(S.me){S.me.att=m.att;if(typeof attPaint==='function')attPaint();}break;
     case 'rename':if(S.me){S.me.name=m.name;paintWho();toast('관리자가 이름을 '+m.name+'(으)로 바꿨습니다');}break;
     case 'dbinfo':DBINFO=m;paintDbInfo();break;
@@ -3423,8 +3447,9 @@ function syncOps(){const el=$('#opStart');if(el&&el!==document.activeElement)el.
 const LENDER_ART={
   gold:{en:'GOLD BRIDGE CAPITAL',copy:'다음 판이 당신을 기다립니다',fine:'업계 최저 금리 시간당 10%부터 · 3분 입금',mark:'⛩'},
   moon:{en:'BLACKMOON CREDIT',copy:'심사 없이 3초 입금',fine:'다른 곳에서 거절당해도 OK · 시간당 20%부터',mark:'☾'},
-  red:{en:'REDLINE LOAN',copy:'어디서도 안 될 때, 여기선 됩니다',fine:'신용 무관 · 연체자 환영 · 시간당 40%부터',mark:'☎'}};
-const LENDER_NAME={gold:'골드브릿지 캐피탈',moon:'블랙문 크레딧',red:'레드라인 대부'};
+  red:{en:'REDLINE LOAN',copy:'어디서도 안 될 때, 여기선 됩니다',fine:'신용 무관 · 연체자 환영 · 시간당 40%부터',mark:'☎'},
+  dark:{en:'ABYSS CAPITAL',copy:'모든 문이 닫힌 자에게만',fine:'파산자 전용 · 신용 무관 · 시간당 90% · 최대 500만P',mark:'◉'}};
+const LENDER_NAME={gold:'골드브릿지 캐피탈',moon:'블랙문 크레딧',red:'레드라인 대부',dark:'심연 캐피탈'};
 function lenderBanner(k,ad){const A=LENDER_ART[k];return`<div class="bn ${k}"><span class="bn-en">${A.en}</span><span class="bn-name">${LENDER_NAME[k]}</span><span class="bn-copy">${A.copy}</span><span class="bn-fine">${A.fine}</span><span class="bn-mark" aria-hidden="true">${A.mark}</span>${ad?'<span class="bn-cta">지금 바로 빌리기 →</span>':''}</div>`;}
 let loanTimer=null,loanSel=null;
 // 대출소 창구 직원 캐릭터 (직접 그린 SVG)
@@ -3434,9 +3459,11 @@ gold:{name:'황금수 지배인',role:'골드브릿지 캐피탈',svg:'<svg view
 moon:{name:'문 실장',role:'블랙문 크레딧',svg:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M10 120c2-30 22-46 50-46s48 16 50 46z" fill="#241a4a"/><path d="M60 92a9 9 0 1 0 7 15a7 7 0 1 1-7-15z" fill="#c9b8ff"/><path d="M26 64c0-28 15-46 34-46s34 18 34 46c0 12-5 20-9 24H35c-4-4-9-12-9-24z" fill="#1a1238"/><path d="M34 64c0-22 11-36 26-36s26 14 26 36" fill="#120c2a"/><ellipse cx="60" cy="60" rx="19" ry="22" fill="#eadff3"/><path d="M40 52c5-12 13-17 20-17s15 5 20 17c-5-4-9-6-13-6l-7 6-7-6c-4 0-8 2-13 6z" fill="#0d0820"/><path d="M47 60q5-4 10 0" stroke="#5b2a9a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M63 60q5-4 10 0" stroke="#5b2a9a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M53 72q8 4 14-3" stroke="#7a2a6a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M80 66a5 5 0 1 0 4 7a4 4 0 1 1-4-7z" fill="#ffe14d"/><circle cx="46" cy="66" r="3" fill="#c9a0e6" opacity=".5"/><circle cx="74" cy="66" r="3" fill="#c9a0e6" opacity=".5"/></svg>',
   say:{ok:['다른 데서 거절당하셨죠? 괜찮아요. 저희는 안 물어봐요.','심사요? 그런 거 없어요. 3초면 들어갑니다.','쉿… 조용히, 빠르게. 그게 블랙문 방식이죠.'],busy:['기한… 기억하시죠? 저희는 잊지 않거든요.','조금 더 필요하세요? 이자는 좀 오르지만요.'],hot:['시간 얼마 없는 거 아시죠? 저 지금 웃는 거 아니에요.','이자 계속 붙어요. 빨리요.'],late:['기한이 지났네요. 이제 주변 분들께 연락드려야 할까요?','장난은 여기까지예요. 당장 갚으세요.'],off:['C등급 이상만 받아요. 신용 좀 올리고 오세요.']}},
 red:{name:'강철두 팀장',role:'레드라인 대부',svg:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M12 120c4-28 22-40 48-40s44 12 48 40z" fill="#9a0f14"/><path d="M22 120c3-18 10-28 20-33l-4 33zM98 120c-3-18-10-28-20-33l4 33z" fill="#6e0a0e"/><path d="M44 84l16 20 16-20z" fill="#111"/><path d="M46 88q14 16 28 0" stroke="#ffcf4a" stroke-width="3" fill="none"/><rect x="49" y="66" width="22" height="20" rx="6" fill="#d39e76"/><path d="M33 50c0-20 12-30 27-30s27 10 27 30v6c0 16-12 26-27 26S33 72 33 56z" fill="#e0b08a"/><ellipse cx="33" cy="56" rx="4" ry="6" fill="#d8a680"/><ellipse cx="87" cy="56" rx="4" ry="6" fill="#d8a680"/><path d="M33 46c1-17 13-25 27-25s26 8 27 25c-5-6-13-9-27-9s-22 3-27 9z" fill="#262626"/><path d="M37 49h46v4c0 7-4 10-10 10h-5c-5 0-7-3-8-6-1 3-3 6-8 6h-5c-6 0-10-3-10-10z" fill="#0b0b0b"/><path d="M42 52h7M66 52h7" stroke="#ffffff55" stroke-width="2" stroke-linecap="round"/><path d="M74 64l7 9M76 67l-3 2M78 70l-3 2" stroke="#a5523a" stroke-width="1.6" stroke-linecap="round"/><path d="M51 74q9-5 18 0" stroke="#6b2a1a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 42l10 3M76 42l-10 3" stroke="#262626" stroke-width="3" stroke-linecap="round"/></svg>',
-  say:{ok:['돈 필요해? 등급 같은 건 안 따진다. 빌려 가.','어디서도 안 되지? 여기선 된다. 대신 이자는 세다.','망설이지 마. 다음 판에서 다 찾으면 되잖아.'],busy:['6시간이다. 1분이라도 넘기면 그때부턴 내가 찾아간다.','갚을 돈 준비는 되고 있겠지?'],hot:['시간 다 돼 간다. 지금 갚아. 두 번 말 안 한다.','표정 보면 모르겠냐? 빨리 갚아.'],late:['기한 지났다. 오늘 안에 해결 못 하면 각오해.','너 지금 장난하냐?! 당장 가져와!!'],off:['…오늘은 장사 안 한다.']}}};
+  say:{ok:['돈 필요해? 등급 같은 건 안 따진다. 빌려 가.','어디서도 안 되지? 여기선 된다. 대신 이자는 세다.','망설이지 마. 다음 판에서 다 찾으면 되잖아.'],busy:['6시간이다. 1분이라도 넘기면 그때부턴 내가 찾아간다.','갚을 돈 준비는 되고 있겠지?'],hot:['시간 다 돼 간다. 지금 갚아. 두 번 말 안 한다.','표정 보면 모르겠냐? 빨리 갚아.'],late:['기한 지났다. 오늘 안에 해결 못 하면 각오해.','너 지금 장난하냐?! 당장 가져와!!'],off:['…오늘은 장사 안 한다.']}},
+dark:{name:'흑묵 회장',role:'심연 캐피탈',svg:'<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M8 120c4-30 24-44 52-44s48 14 52 44z" fill="#0b0b10"/><path d="M44 80l16 26 16-26z" fill="#1c1c26"/><path d="M57 84h6l2 20-5 5-5-5z" fill="#7a0010"/><path d="M24 64C24 32 40 12 60 12s36 20 36 52c0 10-3 18-7 24H31c-4-6-7-14-7-24z" fill="#040406"/><ellipse cx="60" cy="56" rx="21" ry="24" fill="#2b2b33"/><path d="M38 52c4-15 12-22 22-22s18 7 22 22c-6-7-13-10-22-10s-16 3-22 10z" fill="#040406"/><ellipse cx="50" cy="55" rx="9" ry="5" fill="#ff1f3a" opacity=".22"/><ellipse cx="70" cy="55" rx="9" ry="5" fill="#ff1f3a" opacity=".22"/><ellipse cx="50" cy="55" rx="4.5" ry="2" fill="#ff2a44"/><ellipse cx="70" cy="55" rx="4.5" ry="2" fill="#ff2a44"/><path d="M51 70q9 5 18 0" stroke="#8a8a98" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M84 96l8-2M86 102l8-1" stroke="#3a3a48" stroke-width="2" stroke-linecap="round"/></svg>',
+  say:{ok:['…여기까지 왔군. 다들 결국 여기로 온다.','세 곳 다 등을 돌렸지? 우리는 안 돌린다. 대신 대가는 크다.','500만. 한 번에 다 되찾을 수 있다… 그렇게 믿고 싶겠지.'],busy:['시간당 90%. 여섯 시간이면 원금의 여섯 배가 넘는다.','도망칠 곳은 없다. 여기가 마지막이니까.'],hot:['시계 소리가 들리나? 우리는 들린다.','웃음이 사라졌군. 갚을 시간이다.'],late:['기한은 끝났다. 이제 너는 우리 것이다.','어둠 속에서는 아무도 너를 못 찾는다… 우리 빼고!!'],off:['…아직 네가 올 곳이 아니다.']}}};
 // 표정 단계: 0 평소 · 1 언짢음 · 2 화남 · 3 폭발
-const LFACE={gold:{f:'#f6d2b0',e:[50,70],ey:54,by:44,m:[60,69,11],v:[78,30]},moon:{f:'#eadff3',e:[52,68],ey:60,by:54,m:[60,71,9],v:[76,40]},red:{f:'#e0b08a',e:[49,71],ey:52,by:44,m:[60,74,11],v:[78,30]}};
+const LFACE={gold:{f:'#f6d2b0',e:[50,70],ey:54,by:44,m:[60,69,11],v:[78,30]},moon:{f:'#eadff3',e:[52,68],ey:60,by:54,m:[60,71,9],v:[76,40]},red:{f:'#e0b08a',e:[49,71],ey:52,by:44,m:[60,74,11],v:[78,30]},dark:{f:'#2b2b33',e:[50,70],ey:55,by:46,m:[60,70,10],v:[78,34]}};
 function lcSvg(k,mood){const s=LCHAR[k].svg;if(!mood)return s;const F=LFACE[k],[x1,x2]=F.e,by=F.by,[mx,my,mr]=F.m,[vx,vy]=F.v,sw=mood>=2?3.6:3;
   let o='';
   if(mood>=2)o+='<ellipse cx="60" cy="'+(F.ey+6)+'" rx="22" ry="20" fill="#ff2a1a" opacity="'+(mood>=3?.42:.24)+'"/>';
@@ -3461,8 +3488,8 @@ function borrowForm(L,more){const cr=S.me.credit||{},lmin=cr.min||1000,avail=L.a
   return `<div class="row"><span>${more?'더 빌릴 금액':'빌릴 금액'} <b style="color:var(--brass2)">최대 ${fmt(avail)}</b></span><span class="loan-in"><input type="number" data-amt="${L.k}" min="${lmin}" max="${avail}" step="1000" value="${amt||''}" aria-label="${L.name} 빌릴 금액" ${off?'disabled':''}>P</span></div>
           <div class="row"><span>${more?'더 빌리면 바뀌는 이자 (빚 전체)':'시간당 이자'}</span><b>시간당 ${Math.round(rate*100)}%</b></div>
           ${more?'':`<div class="row"><span>6시간 뒤 갚을 돈</span><b style="color:#e08a80" data-due="${L.k}">${fmt(amt*(1+rate*6))}</b></div>
-          <div class="row"><span>필요한 신용 등급</span><b style="color:${lock?'#e08a80':'inherit'}">${L.min?L.minGrade+' 이상':'누구나'}</b></div>`}
-          <div class="row"><span>이 대출소 한도 (등급 한도 × ${L.mult||1})</span><b>${fmt(L.cap==null?avail:L.cap)}</b></div>
+          <div class="row"><span>필요한 신용 등급</span><b style="color:${lock?'#e08a80':'inherit'}">${L.fixed?'파산자 전용':L.min?L.minGrade+' 이상':'누구나'}</b></div>`}
+          <div class="row"><span>${L.fixed?'이 대출소 한도 (고정)':'이 대출소 한도 (등급 한도 × '+(L.mult||1)+')'}</span><b>${fmt(L.cap==null?avail:L.cap)}</b></div>
           <div class="hint" style="text-align:right">최소 ${fmt(lmin)}부터 · <button type="button" class="linkbtn" data-fill="${L.k}" data-max="${avail}" ${off?'disabled':''}>최대 금액 넣기</button></div>
           <button class="btn ${more?'':'primary'}" type="button" data-loan="${L.k}" data-rate="${rate}" data-max="${avail}" ${can?'':'disabled'}>${lock?'신용 등급 부족':exp?'만기 지남 · 먼저 갚기':full?'한도를 모두 썼습니다':more?'더 빌리기':'빌리기'}</button>
           <div class="hint">${lock?'지금 등급('+(cr.grade||'B')+')으로는 여기서 빌릴 수 없습니다.':exp?'만기가 지난 대출은 갚아야 더 빌릴 수 있습니다.':full?'이 대출소의 한도('+fmt(L.cap||0)+')를 모두 빌렸습니다.':can?(more?'기한은 처음 빌린 때부터 6시간 그대로입니다.':''):'판이 끝난 뒤에 빌릴 수 있습니다.'}</div>`;}
@@ -3494,7 +3521,7 @@ function renderLoan(){
       return{L,st,mood,no:li+1,html:`<div class="lender counter ${L.k}"><div class="glass">${lenderBanner(L.k)}<div class="lc-big mood${mood}">${lcSvg(L.k,mood)}</div><div class="grill" aria-hidden="true"></div><div class="glass-plate">${li+1}번 창구</div></div><div class="ledge" aria-hidden="true"></div><div class="lc-say ${L.k} mood${mood}"><span class="lc-ava mood${mood}">${lcSvg(L.k,mood)}</span><div class="lc-bub"><b>${LCHAR[L.k].name}</b><small>${LCHAR[L.k].role} · ${li+1}번 창구</small><p>${lcSay(L.k,st.c)}</p></div></div><div class="lbody slip"><div class="slip-h"><b>${a?'대출 거래 내역':'대출 신청서'}</b><span>${LENDER_NAME[L.k]} · ${li+1}번 창구</span></div>${body}</div></div>`};
     });
     const sel=parts.find(p=>p.L.k===loanSel)||parts[0];
-    el.innerHTML=`<div class="bank-hall"><div class="bank-sign"><span>HOUSE EDGE 금융센터</span><b>대출 상담 창구</b><small>원하는 창구를 눌러 상담을 받으세요</small></div><div class="tellers" role="tablist" aria-label="대출 창구">${parts.map(p=>`<button type="button" role="tab" class="teller ${p.L.k}${p===sel?' on':''}" data-teller="${p.L.k}" aria-selected="${p===sel}"><span class="t-ava mood${p.mood}">${lcSvg(p.L.k,p.mood)}</span><span class="t-led">0${p.no}</span><span class="t-no">${p.no}번 창구</span><b class="t-name">${LENDER_NAME[p.L.k]}</b><span class="t-rate">지금 이자 시간당 ${Math.round((p.L.active?p.L.active.rate:p.L.rates[Math.min(p.L.count||0,2)])*100)}%</span><span class="t-st ${p.st.c}"><i></i>${p.st.t}</span></button>`).join('')}</div>${sel?sel.html:''}</div>`;
+    el.innerHTML=`<div class="bank-hall"><div class="bank-sign"><span>HOUSE EDGE 금융센터</span><b>대출 상담 창구</b><small>원하는 창구를 눌러 상담을 받으세요</small></div><div class="tellers n${parts.length}" role="tablist" aria-label="대출 창구">${parts.map(p=>`<button type="button" role="tab" class="teller ${p.L.k}${p===sel?' on':''}" data-teller="${p.L.k}" aria-selected="${p===sel}"><span class="t-ava mood${p.mood}">${lcSvg(p.L.k,p.mood)}</span><span class="t-led">0${p.no}</span><span class="t-no">${p.no}번 창구</span><b class="t-name">${LENDER_NAME[p.L.k]}</b><span class="t-rate">지금 이자 시간당 ${Math.round((p.L.active?p.L.active.rate:p.L.rates[Math.min(p.L.count||0,2)])*100)}%</span><span class="t-st ${p.st.c}"><i></i>${p.st.t}</span></button>`).join('')}</div>${sel?sel.html:''}</div>`;
   };
   paint();loanTimer=setInterval(()=>{if(view!=='loan'){clearInterval(loanTimer);return;}if(!el.contains(document.activeElement))paint();},1000);
 }
@@ -4129,6 +4156,12 @@ function attRender(){const box=document.querySelector('#attModal .att-box');if(!
    +'<div class="daily-sub">'+(done?'오늘 출석 완료! 내일 오면 <b>'+fmt(next)+'</b>':'오늘 접속하면 출석 보너스 <b>'+fmt(next)+'</b>')+' · 하루라도 빠지면 1일부터 다시 시작합니다.</div>';}
 function attPrev(day){return new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);}
 $('#attBtn').onclick=attOpen;
+
+/* ---------- 암흑 루트: 파산 후 심연 캐피탈이 연락해 온다 ---------- */
+function darkOpenFx(){const w=document.createElement('div');w.className='dark-open';
+  w.innerHTML='<div class="do-box" role="alertdialog" aria-label="심연 캐피탈"><div class="do-char">'+lcSvg('dark',0)+'</div><div class="do-eye">UNKNOWN CALLER</div><h3>…모든 문이 닫혔군.</h3><p>골드브릿지, 블랙문, 레드라인. 세 곳 모두 너를 버렸다.<br>하지만 <b>심연 캐피탈</b>은 다르다.</p><div class="do-terms"><span>시간당 <b>90%</b></span><span>최대 <b>5,000,000P</b></span><span>신용 무관</span></div><p class="do-sub">대출 탭에 <b>4번 창구</b>가 열렸다. 들어올지는 너의 선택이다.</p><div class="do-acts"><button type="button" class="btn" data-dox>나중에</button><button type="button" class="btn do-go" data-dogo>4번 창구로 가기</button></div></div>';
+  document.body.appendChild(w);try{if(SFX.on){const ac=sfxCtx();if(ac){const o=sfxBus(ac,.5),t0=ac.currentTime+.05;tone(ac,o,55,t0,2.4,'sawtooth',.25,41);tone(ac,o,82,t0+.2,2,'sine',.3,61);tone(ac,o,1244,t0+.9,.5,'sine',.08);}}}catch(e){}
+  w.addEventListener('click',e=>{if(e.target.closest('[data-dox]'))w.remove();else if(e.target.closest('[data-dogo]')){w.remove();loanSel='dark';show('loan');}});}
 
 /* ---------------- 3D 경주 화면 (경마 · 달팽이) ----------------
    경주 결과와 위치 계산은 기존 엔진(startRace · 함께 경주)이 그대로 한다.
