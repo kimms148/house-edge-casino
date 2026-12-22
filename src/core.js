@@ -342,6 +342,7 @@ $('#backBtn').onclick=()=>show('lobby');
 /* balance */
 let shownBal=0,shownBalPending=false;
 function updateBal(){
+  if(balHold){shownBalPending=true;return;}
   shownBalPending=false;
   const el=$('#bal');const from=shownBal,to=S.bal;shownBal=to;
   el.classList.remove('up','down');void el.offsetWidth;if(to>from)el.classList.add('up');else if(to<from)el.classList.add('down');
@@ -436,21 +437,45 @@ function showResult(bet,pay,text){
   el.innerHTML=`<b>${esc(text||'')}${text?' · ':''}${pay>0?(net>0?'당첨 ':net===0?'원금 반환 ':'일부 당첨 ')+fmt(pay):'꽝 '+sfmt(-bet)}</b>`;
   if(net!==0)moneyFx(bet,pay);
 }
-// 결과 금액 연출: 건 돈에서 시작해 이기면 받은 돈까지 올라가고, 지면 0(또는 돌려받은 돈)까지 내려간다
-function moneyFx(bet,pay,host){host=host||stage;if(!host)return;
-  const old=host.querySelector('.mfx');if(old)old.remove();
+// 결과 금액 연출: 화면 가운데에서 건 돈 → 받은 돈으로 숫자가 오르고(지면 0까지 내려가고),
+// 이기면 코인이 위쪽 보유 금액으로 날아가 닿을 때 보유 금액이 오른다
+let balHold=false;
+function moneyFx(bet,pay){
+  document.querySelectorAll('.mfx').forEach(x=>x.remove());
   const win=pay>bet,el=document.createElement('div');el.className='mfx '+(win?'up':'down');
-  el.innerHTML='<b>'+fmt(bet)+'</b><em></em>';
-  host.appendChild(el);const num=el.querySelector('b'),tag=el.querySelector('em');
+  el.innerHTML='<b>'+fmt(bet)+'</b><em></em>';document.body.appendChild(el);document.body.classList.add('mfx-on');
+  const num=el.querySelector('b'),tag=el.querySelector('em');
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dur=reduce?0:win?Math.min(2200,1100+Math.log10(Math.max(10,pay/Math.max(1,bet)))*600):1000,t0=performance.now();
-  const ease=win?(k=>1-Math.pow(1-k,3)):(k=>k*k*(3-2*k));let last=-1;
-  function done(){num.textContent=fmt(pay);tag.textContent=sfmt(pay-bet);el.classList.add('done');}
+  if(win&&!reduce){balHold=true;setTimeout(releaseBal,6000);}
+  const dur=reduce?0:win?Math.min(2000,1000+Math.log10(Math.max(10,pay/Math.max(1,bet)))*500):1000,t0=performance.now();
+  const ease=win?(k=>1-Math.pow(1-k,3)):(k=>k*k*(3-2*k));let last=-1,ended=false;
+  const close=d=>setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();if(!document.querySelector('.mfx'))document.body.classList.remove('mfx-on');},450);},d);
+  function done(){if(ended)return;ended=true;num.textContent=fmt(pay);tag.textContent=sfmt(pay-bet);el.classList.add('done');
+    if(win&&!reduce){setTimeout(()=>coinFly(num,pay-bet),350);close(1500);}else{releaseBal();close(win?1600:1300);}}
   function step(now){if(!el.isConnected)return;const k=dur?Math.min(1,(now-t0)/dur):1,v=Math.round(bet+(pay-bet)*ease(k));
     if(v!==last){last=v;num.textContent=fmt(v);if(win&&!reduce)num.style.transform='scale('+(1+.18*Math.sin(k*Math.PI))+')';}
     if(k<1)requestAnimationFrame(step);else done();}
-  requestAnimationFrame(step);if(!dur)done();
-  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),450);},(dur||0)+(win?1700:1300));
+  if(dur)requestAnimationFrame(step);else done();
+}
+function releaseBal(){if(!balHold)return;balHold=false;updateBal();}
+// 코인이 금액에서 튀어나와 곡선을 그리며 보유 금액 칩으로 빨려 들어간다
+function coinFly(from,gain){
+  const to=$('#bal .chip')||$('#bal');const fr=from.getBoundingClientRect(),tr=to&&to.getBoundingClientRect();
+  if(!tr||!tr.width){releaseBal();return;}
+  const n=Math.max(8,Math.min(22,Math.round(6+Math.log10(Math.max(10,gain))*2.4))),x0=fr.left+fr.width/2,y0=fr.top+fr.height/2,x1=tr.left+tr.width/2,y1=tr.top+tr.height/2;
+  if(typeof sfxCoins==='function')sfxCoins(Math.min(16,n));
+  let landed=0;const bal=$('#bal');
+  for(let i=0;i<n;i++){
+    const c=document.createElement('i');c.className='fly-coin';document.body.appendChild(c);
+    const sx=x0+(Math.random()-.5)*fr.width*.8,sy=y0+(Math.random()-.5)*24,burstX=sx+(Math.random()-.5)*160,burstY=sy-40-Math.random()*90;
+    const cx=(burstX+x1)/2+(Math.random()-.5)*120,cy=Math.min(burstY,y1)-60-Math.random()*80,frames=[];
+    frames.push({transform:`translate(${sx}px,${sy}px) scale(.4)`,opacity:0,offset:0});
+    frames.push({transform:`translate(${burstX}px,${burstY}px) scale(1.15)`,opacity:1,offset:.22});
+    for(let k=1;k<=8;k++){const t=k/8,u=1-t,x=u*u*burstX+2*u*t*cx+t*t*x1,y=u*u*burstY+2*u*t*cy+t*t*y1;frames.push({transform:`translate(${x}px,${y}px) scale(${1.1-t*.55})`,opacity:1,offset:.22+.78*t});}
+    const an=c.animate(frames,{duration:900+Math.random()*250,delay:i*55,easing:'cubic-bezier(.45,.05,.55,.95)',fill:'forwards'});
+    an.onfinish=()=>{c.remove();landed++;if(bal){bal.classList.remove('coin-hit');void bal.offsetWidth;bal.classList.add('coin-hit');}
+      if(landed===1)releaseBal();};
+  }
 }
 function banner(text,cls){const b=document.createElement('div');b.className='banner show '+cls;b.textContent=text;stage.appendChild(b);setTimeout(()=>b.remove(),cls==='win'?2300:1700);if(cls==='win')winFx();}
 // winning: a flash, a ring of light, confetti and coins over the stage
