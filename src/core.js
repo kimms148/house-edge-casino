@@ -161,7 +161,7 @@ function onServer(m){
     case 'nickok':if(S.me){S.me.nick=m.nick;paintWho();$('#nickModal').hidden=true;toast(m.nick?'닉네임을 '+m.nick+'(으)로 바꿨습니다'+(m.cost?' (−'+fmt(m.cost)+')':''):'닉네임을 지웠습니다. 실명이 보입니다');}break;
     case 'xferchk':if(m.to===$('#xfTo').value.trim()){XF.ok=m.ok;$('#xfWho').textContent=m.ok?'받는 사람: '+m.who:m.msg;$('#xfWho').className='note'+(m.ok?' ok':' bad');xferCalc();}break;
     case 'xfererr':$('#xfErr').textContent=m.msg;$('#xfSend').disabled=false;break;
-    case 'xferok':$('#xferModal').hidden=true;$('#xfSend').disabled=false;toast('💸 '+m.who+' 에게 '+fmt(m.amt)+' 보냈습니다. 수수료 '+fmt(m.fee)+' 떼고 '+fmt(m.got)+' 도착');break;
+    case 'xferok':$('#xferModal').hidden=true;$('#xfSend').disabled=false;toast('💸 '+m.who+' 에게 '+fmt(m.amt)+' 보냈습니다. 수수료 '+fmt(m.fee)+' 떼고 '+fmt(m.got)+' 도착');if(m.cUp)setTimeout(()=>toast('📈 송금으로 신용 점수 +'+m.cUp+'점'),1200);break;
     case 'xferin':adminNote?adminNote('💸 '+m.from+' 님이 '+fmt(m.amt)+'를 보냈습니다. 수수료 90%를 떼고 '+fmt(m.got)+'를 받았습니다.'+(m.reason?' (사유: '+m.reason+')':'')):toast('💸 '+m.from+' 님에게서 '+fmt(m.got)+' 받음');if(typeof sfxCoins==='function')sfxCoins(8);break;
     case 'nickerr':$('#nickErr').textContent=m.msg;break;
     case 'invinfo':if(S.me)S.me.inviteReward=m.inviteReward;break;
