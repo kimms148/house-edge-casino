@@ -430,6 +430,27 @@ const bkList = () => (DB.meta.bk = Array.isArray(DB.meta.bk) ? DB.meta.bk : []);
 const bkMine = sid => { const l = bkList().filter(b => b.sid === sid); return l.length ? l[l.length - 1] : null; };
 function bkView(b) { const u = DB.users[b.sid]; return Object.assign({}, b, { name: u ? u.name : b.name, grade: u ? u.grade : 0, cls: u ? u.cls : 0, num: u ? u.num : 0, nowDebt: u ? debtOf(u) : 0, nowBal: u ? u.bal : 0 }); }
 const bkMsg = () => ({ t: 'bk', list: bkList().slice(-60).reverse().map(bkView) });
+// 파산 신청 결정 (관리자 또는 5분 뒤 자동)
+const BK_AUTO = +process.env.BK_AUTO_MS || 5 * 60 * 1000;
+function bkDecide(b, bu, ok, by) {
+  b.st = ok ? 'ok' : 'no'; b.doneAt = Date.now(); b.by = by; if (by === 'auto') b.auto = true;
+  if (b.st === 'ok') {
+    const act = activeLoans(bu), lost = bu.bal, debt = debtOf(bu), hadDark = act.some(a => a.k === 'dark');
+    for (const l of bu.loans || []) if (!l.repaidAt && !l.forgivenAt && act.some(a => a.at === l.at)) l.forgivenAt = Date.now();
+    bu.loanBy = {}; bu.loan = null; bu.bal = 0; bu.credit = 0; bu.bkCount = (bu.bkCount || 0) + 1;
+    b.lost = lost; b.cleared = debt;
+    if (hadDark) { bu.loanBan = Date.now(); logEv(bu, 'admin', '심연 캐피탈 빚을 남기고 파산: 모든 대출 영구 금지', 0); notifyAdmins('대출 영구 금지', disp(bu) + ' (' + bu.sid + ') 이(가) 심연 캐피탈 빚을 남기고 파산해서 이제 어떤 대출소도 이용할 수 없습니다.', 'ban-' + bu.sid); }
+    const darkNew = !bu.dark && !hadDark; if (darkNew) { bu.dark = Date.now(); logEv(bu, 'admin', '암흑 루트 열림: 심연 캐피탈 이용 가능', 0); notifyAdmins('암흑 루트 열림', disp(bu) + ' (' + bu.sid + ') 이(가) 파산해서 심연 캐피탈(시간당 90%)이 열렸습니다.', 'dark-' + bu.sid); darkCall(bu, 4500); }
+    logEv(bu, 'admin', (by === 'auto' ? '파산 자동 수락 (5분 경과): 빚 ' : '파산 결정: 빚 ') + debt.toLocaleString() + 'P 없앰, 보유 포인트 압류, 신용 0점', -lost);
+    adminPush(bu, { by: 'admin', loanMsg: (by === 'auto' ? '관리자가 5분 안에 결정하지 않아 파산 신청이 자동으로 받아들여졌습니다. 빚 ' : '파산 신청이 받아들여졌습니다. 빚 ') + debt.toLocaleString() + 'P가 없어졌지만, 남은 ' + lost.toLocaleString() + 'P는 압류되고 신용 점수는 0점이 되었습니다.' + (hadDark ? ' 심연 캐피탈 빚까지 떼먹어서 이제 어떤 대출소도 돈을 빌려주지 않습니다. 친구 초대와 출석 보너스로만 다시 시작할 수 있습니다.' : '') });
+  } else {
+    logEv(bu, 'admin', '파산 신청 거절', 0);
+    adminPush(bu, { by: 'admin', loanMsg: '파산 신청이 거절되었습니다. 빚은 그대로 남아 있습니다.' });
+  }
+  store.saveMeta('bk', DB.meta.bk); store.saveUser(bu); pushBk(bu.sid); scheduleUsers(); scheduleRank();
+}
+// 5분 동안 아무 관리자도 결정하지 않으면 자동으로 받아들인다 (게임 중이면 판이 끝날 때까지 기다림)
+setInterval(() => { for (const b of bkList()) if (b.st === 'wait' && Date.now() - b.at >= BK_AUTO) { const bu = DB.users[b.sid]; if (!bu) { b.st = 'no'; b.doneAt = Date.now(); store.saveMeta('bk', DB.meta.bk); pushBk(); continue; } if (bu.pending) continue; bkDecide(b, bu, true, 'auto'); notifyAdmins('파산 자동 수락', disp(bu) + ' (' + bu.sid + ') 의 파산 신청을 5분 동안 아무도 결정하지 않아 자동으로 받아들였습니다.', 'bk-' + b.id); } }, 5000);
 function pushBk(sid) { const m = bkMsg(); for (const c of admins()) send(c, m); if (sid) { const mine = bkMine(sid); for (const c of userConns(sid)) send(c, { t: 'bkme', mine }); } }
 
 /* ---------- 관리자 알리미: 웹 푸시 ---------- */
@@ -779,8 +800,11 @@ setInterval(lottoTick, 5000);
 function usersMsg() {
   const online = {};
   for (const c of conns) if (c.sid) { const o = online[c.sid] || (online[c.sid] = { n: 0, presence: {} }); o.n++; if (c.presence && (c.presence.st === 'play' || !o.presence.game)) o.presence = c.presence; }
+  // 누구 초대로 가입했는지 / 내가 초대한 친구 (관리자만 봄)
+  const refName = sid => { const iv = sid && DB.users[sid]; return sid ? (iv ? iv.name + ' (' + iv.sid + ')' : sid + ' (탈퇴)') : ''; };
+  const kids = {}; for (const x of Object.values(DB.users)) if (x.ref) (kids[x.ref] = kids[x.ref] || []).push(x.name);
   const users = approvedUsers().map(u => ({
-    sid: u.sid, name: u.name, practice: !!u.practice, nick: u.nick || '', invites: u.invites || 0, bk: u.bkCount || 0, bust: u.bustCount || 0, credit: creditInfo(u), grade: u.grade, cls: u.cls, num: u.num, bal: u.bal, start: userStart(u), loan: loanSummary(u), loanCount: loanCount(u), chatOpen: !!(chatOf(u.sid) && chatOf(u.sid).open), stats: { rounds: u.stats.rounds, wins: u.stats.wins, net: u.stats.net, wag: u.stats.wag, manip: u.stats.manip, md: u.stats.md },
+    sid: u.sid, name: u.name, practice: !!u.practice, nick: u.nick || '', invites: u.invites || 0, refBy: refName(u.ref), refKids: kids[u.sid] || [], bk: u.bkCount || 0, bust: u.bustCount || 0, credit: creditInfo(u), grade: u.grade, cls: u.cls, num: u.num, bal: u.bal, start: userStart(u), loan: loanSummary(u), loanCount: loanCount(u), chatOpen: !!(chatOf(u.sid) && chatOf(u.sid).open), stats: { rounds: u.stats.rounds, wins: u.stats.wins, net: u.stats.net, wag: u.stats.wag, manip: u.stats.manip, md: u.stats.md },
     pending: u.pending ? { g: u.pending.g, bet: u.pending.bet } : null, online: online[u.sid] ? online[u.sid].n : 0, presence: online[u.sid] ? online[u.sid].presence : null,
     last: u.hist.length ? u.hist[u.hist.length - 1] : null, created: u.created,
     loanStats: (u.loansArchived || []).concat(u.loans || []).reduce((a, l) => { a.n++; a.lent += l.principal; if (l.repaidAt) { a.repaid += l.principal; a.interest += (l.paid || l.principal) - l.principal; } if (l.forgivenAt) a.forgiven += l.principal; return a; }, { n: 0, lent: 0, repaid: 0, interest: 0, forgiven: 0 }),
@@ -1309,12 +1333,12 @@ wss.on('connection', ws => {
         if (mine && mine.st === 'wait') return send(c, { t: 'loanerr', msg: '이미 파산을 신청했습니다. 관리자가 결정할 때까지 기다리세요.' });
         if (!activeLoans(u).length) return send(c, { t: 'loanerr', msg: '갚을 빚이 없으면 파산을 신청할 수 없습니다.' });
         if (u.pending) return send(c, { t: 'loanerr', msg: '판이 끝난 뒤에 신청할 수 있습니다.' });
-        const reason = String(m.reason || '').trim().slice(0, 300);
-        const b = { id: crypto.randomBytes(5).toString('hex'), sid: u.sid, name: u.name, at: Date.now(), reason, debt: debtOf(u), bal: u.bal, st: 'wait' };
+        const reason = String(m.reason || '').trim().slice(0, 700);
+        const b = { id: crypto.randomBytes(5).toString('hex'), sid: u.sid, name: u.name, at: Date.now(), autoAt: Date.now() + BK_AUTO, reason, debt: debtOf(u), bal: u.bal, st: 'wait' };
         bkList().push(b); DB.meta.bk = bkList().slice(-200); store.saveMeta('bk', DB.meta.bk);
         logEv(u, 'admin', '파산 신청 (빚 ' + b.debt.toLocaleString() + 'P)', 0); store.saveUser(u);
-        pushBk(u.sid); send(c, { t: 'loanok', msg: '파산을 신청했습니다. 관리자가 받아들이면 빚이 없어지는 대신 남은 돈과 신용 점수를 모두 잃습니다.' });
-        notifyAdmins('파산 신청', disp(u) + ' (' + u.sid + ') · 빚 ' + b.debt.toLocaleString() + 'P, 보유 ' + b.bal.toLocaleString() + 'P' + (reason ? '\n사유: ' + reason : ''), 'bk-' + b.id);
+        pushBk(u.sid); send(c, { t: 'loanok', msg: '파산을 신청했습니다. 5분 안에 관리자가 결정하지 않으면 자동으로 받아들여집니다. 받아들여지면 빚이 없어지는 대신 남은 돈과 신용 점수를 모두 잃습니다.' });
+        notifyAdmins('파산 신청 (5분 뒤 자동 수락)', disp(u) + ' (' + u.sid + ') · 빚 ' + b.debt.toLocaleString() + 'P, 보유 ' + b.bal.toLocaleString() + 'P' + (reason ? '\n사유: ' + reason : '') + '\n5분 안에 아무도 결정하지 않으면 자동으로 받아들여집니다.', 'bk-' + b.id);
         break;
       }
       case 'repay': {
@@ -1523,21 +1547,8 @@ wss.on('connection', ws => {
         if (m.op === 'bkok' || m.op === 'bkno') {
           const b = bkList().find(x => x.id === m.id); if (!b) return ack(false, '없는 신청입니다.'); if (b.st !== 'wait') return ack(false, '이미 처리한 신청입니다.');
           const bu = DB.users[b.sid]; if (!bu) { b.st = 'no'; b.doneAt = Date.now(); store.saveMeta('bk', DB.meta.bk); pushBk(); return ack(false, '탈퇴한 학생입니다.'); }
-          b.st = m.op === 'bkok' ? 'ok' : 'no'; b.doneAt = Date.now();
-          if (b.st === 'ok') {
-            const act = activeLoans(bu), lost = bu.bal, debt = debtOf(bu), hadDark = act.some(a => a.k === 'dark');
-            for (const l of bu.loans || []) if (!l.repaidAt && !l.forgivenAt && act.some(a => a.at === l.at)) l.forgivenAt = Date.now();
-            bu.loanBy = {}; bu.loan = null; bu.bal = 0; bu.credit = 0; bu.bkCount = (bu.bkCount || 0) + 1;
-            b.lost = lost; b.cleared = debt;
-            if (hadDark) { bu.loanBan = Date.now(); logEv(bu, 'admin', '심연 캐피탈 빚을 남기고 파산: 모든 대출 영구 금지', 0); notifyAdmins('대출 영구 금지', disp(bu) + ' (' + bu.sid + ') 이(가) 심연 캐피탈 빚을 남기고 파산해서 이제 어떤 대출소도 이용할 수 없습니다.', 'ban-' + bu.sid); }
-            const darkNew = !bu.dark && !hadDark; if (darkNew) { bu.dark = Date.now(); logEv(bu, 'admin', '암흑 루트 열림: 심연 캐피탈 이용 가능', 0); notifyAdmins('암흑 루트 열림', disp(bu) + ' (' + bu.sid + ') 이(가) 세 대출소를 모두 쓰고 파산해서 심연 캐피탈(시간당 90%)이 열렸습니다.', 'dark-' + bu.sid); darkCall(bu, 4500); }
-            logEv(bu, 'admin', '파산 결정: 빚 ' + debt.toLocaleString() + 'P 없앰, 보유 포인트 압류, 신용 0점', -lost);
-            adminPush(bu, { by: 'admin', loanMsg: '파산 신청이 받아들여졌습니다. 빚 ' + debt.toLocaleString() + 'P가 없어졌지만, 남은 ' + lost.toLocaleString() + 'P는 압류되고 신용 점수는 0점이 되었습니다.' + (hadDark ? ' 심연 캐피탈 빚까지 떼먹어서 이제 어떤 대출소도 돈을 빌려주지 않습니다. 친구 초대와 출석 보너스로만 다시 시작할 수 있습니다.' : '') });
-          } else {
-            logEv(bu, 'admin', '파산 신청 거절', 0);
-            adminPush(bu, { by: 'admin', loanMsg: '파산 신청이 거절되었습니다. 빚은 그대로 남아 있습니다.' });
-          }
-          store.saveMeta('bk', DB.meta.bk); store.saveUser(bu); pushBk(bu.sid); scheduleUsers(); scheduleRank();
+          if (m.op === 'bkok' && bu.pending) return ack(false, '이 학생이 지금 게임 중입니다. 판이 끝난 뒤에 받아들이세요.');
+          bkDecide(b, bu, m.op === 'bkok', c.aid || 'master');
           return ack(true, bu.name + ' 학생의 파산 신청을 ' + (b.st === 'ok' ? '받아들였습니다.' : '거절했습니다.'));
         }
         if (!tu) return ack(false, '없는 학생입니다.');
