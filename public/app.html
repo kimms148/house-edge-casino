@@ -1458,7 +1458,7 @@ body.is-busy .lt-claimbar{padding:6px 14px;font-size:13px}
       </div>
       <div class="abox master-only">
         <h3>🎲 로또 조작 <span class="hint" style="font-weight:400" id="ltRigNow"></span></h3>
-        <div class="filters"><select id="ltRigMode"><option value="random">조작 없음 (무작위)</option><option value="fixed">번호 직접 정하기</option><option value="nojack">1등 안 나오게</option><option value="min">당첨금 가장 적게</option><option value="max">당첨금 가장 많게</option></select><button type="button" class="abtn" id="ltRigSave">적용</button></div>
+        <div class="filters"><select id="ltRigMode"><option value="random">조작 없음 (무작위)</option><option value="fixed">번호 직접 정하기</option><option value="nojack">1등 안 나오게</option><option value="min">당첨금 가장 적게</option><option value="max">당첨금 가장 많게</option></select><button type="button" class="abtn" id="ltRigSave">적용</button><button type="button" class="abtn" id="ltRigReset" hidden>↩ 조작 취소 (무작위로)</button></div>
         <div class="lt-pick sm" id="ltRigPick" hidden></div>
         <p class="hint">다음 추첨 한 번에만 적용되고, 추첨이 끝나면 무작위로 돌아갑니다. 학생 화면에서는 평소처럼 공이 뽑히는 것처럼 보입니다.</p>
       </div>
@@ -2122,7 +2122,7 @@ function moneyFx(bet,pay,host){host=host||stage;if(!host)return;
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dur=reduce?0:win?Math.min(2200,1100+Math.log10(Math.max(10,pay/Math.max(1,bet)))*600):1000,t0=performance.now();
   const ease=win?(k=>1-Math.pow(1-k,3)):(k=>k*k*(3-2*k));let last=-1;
-  function done(){num.textContent=fmt(pay);tag.textContent=win?'+'+fmt(pay-bet)+' 이득':sfmt(pay-bet);el.classList.add('done');}
+  function done(){num.textContent=fmt(pay);tag.textContent=sfmt(pay-bet);el.classList.add('done');}
   function step(now){if(!el.isConnected)return;const k=dur?Math.min(1,(now-t0)/dur):1,v=Math.round(bet+(pay-bet)*ease(k));
     if(v!==last){last=v;num.textContent=fmt(v);if(win&&!reduce)num.style.transform='scale('+(1+.18*Math.sin(k*Math.PI))+')';}
     if(k<1)requestAnimationFrame(step);else done();}
@@ -4442,12 +4442,13 @@ function paintLtAdm(m){const st=m;LT.adm=m;
     <p class="hint">${L.sold}장 판매 · 받은 돈 ${fmt(L.take)} · 1등 ${L.cnt?L.cnt[4]:0}장 · 2등 ${L.cnt?L.cnt[3]:0}장 · 3등 ${L.cnt?L.cnt[2]:0}장 · 당첨금 ${fmt(L.payout)} (세금 ${fmt(L.tax||0)}) · 받아 감 ${fmt(L.claimed||0)}${L.expired?' · 미수령 '+fmt(L.lost||0)+' (같은 등수에게 '+fmt(L.moved||0)+(L.house?', 하우스 '+fmt(L.house):'')+')':' · 받기 마감 '+new Date(L.deadline).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</p>
     ${L.list.length?'<details class="lt-adm-tk"><summary>지난 회차 참여자 결과</summary><div class="lt-adm-rows">'+L.list.map(x=>`<div><span class="num">${esc(x.sid)}</span><b>${esc(x.name)}</b><span class="bs">${x.n.map(n=>ltBall(n,L.nums.includes(n)?'hit':'miss')).join('')}</span><small>${LT_RANK[x.m]?LT_RANK[x.m]+' +'+fmt(x.pay)+(x.paid==='lost'?' · <b class="lt-lost">미수령 → 같은 등수</b>':x.paid===true?' · <b class="lt-got">받음'+(x.bonus?' +'+fmt(x.bonus):'')+'</b>':' · 아직 안 받음'):x.m+'개 꽝'}</small></div>`).join('')+'</div></details>':''}`:'<p class="hint">아직 추첨한 적이 없습니다.</p>';
   const r=st.rig||{mode:'random'};$('#ltRigNow').innerHTML=r.mode==='random'?'지금: 조작 없음':'<b class="lt-rigged">지금: '+esc(RIG_LAB[r.mode])+(r.nums?' → '+r.nums.join(' · '):'')+'</b> (다음 추첨 한 번만)';
-  if(!LT.rigTouched){$('#ltRigMode').value=r.mode;LT.rigSel=(r.nums||[]).slice();ltRigPaint();}}
+  $('#ltRigReset').hidden=r.mode==='random';if(!LT.rigTouched){$('#ltRigMode').value=r.mode;LT.rigSel=(r.nums||[]).slice();ltRigPaint();}}
 $('#ltRigPick').innerHTML=Array.from({length:LT_N},(_,i)=>`<button type="button" data-n="${i+1}">${ltBall(i+1)}</button>`).join('');
 LT.rigSel=[];
 function ltRigPaint(){document.querySelectorAll('#ltRigPick button').forEach(b=>b.classList.toggle('on',(LT.rigSel||[]).includes(+b.dataset.n)));$('#ltRigPick').hidden=$('#ltRigMode').value!=='fixed';}
 $('#ltRigPick').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n;LT.rigTouched=true;if(LT.rigSel.includes(n))LT.rigSel=LT.rigSel.filter(x=>x!==n);else if(LT.rigSel.length<4)LT.rigSel.push(n);ltRigPaint();});
 $('#ltRigMode').onchange=()=>{LT.rigTouched=true;ltRigPaint();};
+$('#ltRigReset').onclick=()=>{LT.rigTouched=false;LT.rigSel=[];$('#ltRigMode').value='random';ltRigPaint();svSend({t:'adm',op:'lottorig',mode:'random',nums:[]});};
 $('#ltRigSave').onclick=()=>{const mode=$('#ltRigMode').value;if(mode==='fixed'&&LT.rigSel.length!==4){toast('번호 4개를 고르세요');return;}LT.rigTouched=false;svSend({t:'adm',op:'lottorig',mode,nums:LT.rigSel});};
 function syncLtOps(){if(!SETTINGS)return;const set=(id,v)=>{const e=$(id);if(e&&e!==document.activeElement&&v!=null)e.value=v;};
   set('#ltAdmPrice',SETTINGS.lottoPrice);set('#ltAdmMax',SETTINGS.lottoMax);set('#ltAdmTax',SETTINGS.lottoTax);set('#ltAdmP4',SETTINGS.lottoP4);set('#ltAdmP3',SETTINGS.lottoP3);set('#ltAdmP2',SETTINGS.lottoP2);

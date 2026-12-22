@@ -445,7 +445,7 @@ function moneyFx(bet,pay,host){host=host||stage;if(!host)return;
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dur=reduce?0:win?Math.min(2200,1100+Math.log10(Math.max(10,pay/Math.max(1,bet)))*600):1000,t0=performance.now();
   const ease=win?(k=>1-Math.pow(1-k,3)):(k=>k*k*(3-2*k));let last=-1;
-  function done(){num.textContent=fmt(pay);tag.textContent=win?'+'+fmt(pay-bet)+' 이득':sfmt(pay-bet);el.classList.add('done');}
+  function done(){num.textContent=fmt(pay);tag.textContent=sfmt(pay-bet);el.classList.add('done');}
   function step(now){if(!el.isConnected)return;const k=dur?Math.min(1,(now-t0)/dur):1,v=Math.round(bet+(pay-bet)*ease(k));
     if(v!==last){last=v;num.textContent=fmt(v);if(win&&!reduce)num.style.transform='scale('+(1+.18*Math.sin(k*Math.PI))+')';}
     if(k<1)requestAnimationFrame(step);else done();}

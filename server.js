@@ -1361,7 +1361,8 @@ wss.on('connection', ws => {
           DB.meta.lottoRig = r; store.saveMeta('lottoRig', r); pushLottoAdm();
           const lab = { random: '조작 없음 (무작위)', fixed: '당첨 번호를 ' + (r.nums || []).join(' · ') + '(으)로 정함', nojack: '1등이 나오지 않게', min: '당첨금이 가장 적게 나가게', max: '당첨금이 가장 많이 나가게' };
           addRigLog(c, [{ label: '다음 로또 추첨', f: '', t: lab[mode] }]);
-          return ack(true, '다음 로또 추첨: ' + lab[mode] + '. 추첨이 끝나면 자동으로 무작위로 돌아갑니다.');
+          if (mode === 'random') return ack(true, '로또 조작을 취소했습니다. 다음 추첨은 무작위로 뽑습니다.');
+          return ack(true, '다음 로또 추첨: ' + lab[mode] + '. 추첨이 끝나면 자동으로 무작위로 돌아갑니다. 되돌리려면 [조작 취소]를 누르세요.');
         }
         if (m.op === 'roster') {
           if (c.role !== 'master') return ack(false, 'master 계정만 명단을 바꿀 수 있습니다.');
