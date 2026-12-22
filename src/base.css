@@ -679,3 +679,20 @@ body.role-manager .master-only{display:none!important}
 .rl-it{display:flex;flex-wrap:wrap;gap:4px 6px;padding-left:4px}.rl-it span{color:var(--smute,#aaa)}.rl-it span::after{content:':'}
 .rl-it s{opacity:.6}.rl-it em{font-style:normal;font-weight:700}
 .rl-filter{font-size:12.5px;display:flex;gap:12px}
+
+/* 결과 금액 연출 (moneyFx) */
+.mfx{position:absolute;left:50%;top:74%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;padding:8px 20px 10px;border-radius:12px;background:#0d0e0fd9;border:1px solid #ffffff1a;min-width:200px;animation:mfxIn .35s cubic-bezier(.2,1.4,.4,1) both;transition:opacity .4s,transform .4s}
+.mfx small{display:block;font-size:12px;color:#c9c2b0;letter-spacing:.02em}
+.mfx b{display:block;font-size:clamp(28px,6vw,46px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;will-change:transform}
+.mfx em{display:block;font-style:normal;font-weight:700;font-size:15px;min-height:1.2em;opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s}
+.mfx.done em{opacity:1;transform:none}
+.mfx.up{border-color:#e9c46a66;box-shadow:0 0 28px #e9c46a44}
+.mfx.up b{color:var(--brass2,#f1d98a);text-shadow:0 0 16px #e9c46a,0 0 38px #e9c46a77}
+.mfx.up em{color:#9be0a8}
+.mfx.down b{color:#e48b80}
+.mfx.down.done b{animation:mfxShake .4s ease}
+.mfx.down em{color:#e48b80}
+.mfx.out{opacity:0;transform:translate(-50%,-30%)}
+@keyframes mfxIn{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes mfxShake{0%,100%{transform:none}25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+@media (prefers-reduced-motion: reduce){.mfx,.mfx.down.done b{animation:none}}

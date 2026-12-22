@@ -434,6 +434,23 @@ function showResult(bet,pay,text){
   const el=$('#result');const net=pay-bet;
   el.className='result '+(net>0?'win':net<0?(pay>0?'push':'lose'):'push');
   el.innerHTML=`<b>${esc(text||'')}${text?' · ':''}${pay>0?(net>0?'당첨 ':net===0?'원금 반환 ':'일부 당첨 ')+fmt(pay):'꽝 '+sfmt(-bet)}</b>`;
+  if(net!==0)moneyFx(bet,pay);
+}
+// 결과 금액 연출: 건 돈에서 시작해 이기면 받은 돈까지 올라가고, 지면 0(또는 돌려받은 돈)까지 내려간다
+function moneyFx(bet,pay,host){host=host||stage;if(!host)return;
+  const old=host.querySelector('.mfx');if(old)old.remove();
+  const win=pay>bet,el=document.createElement('div');el.className='mfx '+(win?'up':'down');
+  el.innerHTML='<small>'+(win?'건 돈 '+fmt(bet)+' → 받은 돈':'건 돈 '+fmt(bet)+(pay>0?' → 돌려받은 돈':' → 남은 돈'))+'</small><b>'+fmt(bet)+'</b><em></em>';
+  host.appendChild(el);const num=el.querySelector('b'),tag=el.querySelector('em');
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dur=reduce?0:win?Math.min(2200,1100+Math.log10(Math.max(10,pay/Math.max(1,bet)))*600):1000,t0=performance.now();
+  const ease=win?(k=>1-Math.pow(1-k,3)):(k=>k*k*(3-2*k));let last=-1;
+  function done(){num.textContent=fmt(pay);tag.textContent=win?'+'+fmt(pay-bet)+' 이득':sfmt(pay-bet);el.classList.add('done');}
+  function step(now){if(!el.isConnected)return;const k=dur?Math.min(1,(now-t0)/dur):1,v=Math.round(bet+(pay-bet)*ease(k));
+    if(v!==last){last=v;num.textContent=fmt(v);if(win&&!reduce)num.style.transform='scale('+(1+.18*Math.sin(k*Math.PI))+')';}
+    if(k<1)requestAnimationFrame(step);else done();}
+  requestAnimationFrame(step);if(!dur)done();
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),450);},(dur||0)+(win?1700:1300));
 }
 function banner(text,cls){const b=document.createElement('div');b.className='banner show '+cls;b.textContent=text;stage.appendChild(b);setTimeout(()=>b.remove(),cls==='win'?2300:1700);if(cls==='win')winFx();}
 // winning: a flash, a ring of light, confetti and coins over the stage

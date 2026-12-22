@@ -684,6 +684,23 @@ body.role-manager .master-only{display:none!important}
 .rl-it s{opacity:.6}.rl-it em{font-style:normal;font-weight:700}
 .rl-filter{font-size:12.5px;display:flex;gap:12px}
 
+/* 결과 금액 연출 (moneyFx) */
+.mfx{position:absolute;left:50%;top:74%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;padding:8px 20px 10px;border-radius:12px;background:#0d0e0fd9;border:1px solid #ffffff1a;min-width:200px;animation:mfxIn .35s cubic-bezier(.2,1.4,.4,1) both;transition:opacity .4s,transform .4s}
+.mfx small{display:block;font-size:12px;color:#c9c2b0;letter-spacing:.02em}
+.mfx b{display:block;font-size:clamp(28px,6vw,46px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;will-change:transform}
+.mfx em{display:block;font-style:normal;font-weight:700;font-size:15px;min-height:1.2em;opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s}
+.mfx.done em{opacity:1;transform:none}
+.mfx.up{border-color:#e9c46a66;box-shadow:0 0 28px #e9c46a44}
+.mfx.up b{color:var(--brass2,#f1d98a);text-shadow:0 0 16px #e9c46a,0 0 38px #e9c46a77}
+.mfx.up em{color:#9be0a8}
+.mfx.down b{color:#e48b80}
+.mfx.down.done b{animation:mfxShake .4s ease}
+.mfx.down em{color:#e48b80}
+.mfx.out{opacity:0;transform:translate(-50%,-30%)}
+@keyframes mfxIn{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes mfxShake{0%,100%{transform:none}25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+@media (prefers-reduced-motion: reduce){.mfx,.mfx.down.done b{animation:none}}
+
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
 .coin{width:170px;height:170px;position:relative;transform-style:preserve-3d;transition:transform 1.8s cubic-bezier(.2,.8,.25,1)}
@@ -2094,6 +2111,23 @@ function showResult(bet,pay,text){
   const el=$('#result');const net=pay-bet;
   el.className='result '+(net>0?'win':net<0?(pay>0?'push':'lose'):'push');
   el.innerHTML=`<b>${esc(text||'')}${text?' · ':''}${pay>0?(net>0?'당첨 ':net===0?'원금 반환 ':'일부 당첨 ')+fmt(pay):'꽝 '+sfmt(-bet)}</b>`;
+  if(net!==0)moneyFx(bet,pay);
+}
+// 결과 금액 연출: 건 돈에서 시작해 이기면 받은 돈까지 올라가고, 지면 0(또는 돌려받은 돈)까지 내려간다
+function moneyFx(bet,pay,host){host=host||stage;if(!host)return;
+  const old=host.querySelector('.mfx');if(old)old.remove();
+  const win=pay>bet,el=document.createElement('div');el.className='mfx '+(win?'up':'down');
+  el.innerHTML='<small>'+(win?'건 돈 '+fmt(bet)+' → 받은 돈':'건 돈 '+fmt(bet)+(pay>0?' → 돌려받은 돈':' → 남은 돈'))+'</small><b>'+fmt(bet)+'</b><em></em>';
+  host.appendChild(el);const num=el.querySelector('b'),tag=el.querySelector('em');
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dur=reduce?0:win?Math.min(2200,1100+Math.log10(Math.max(10,pay/Math.max(1,bet)))*600):1000,t0=performance.now();
+  const ease=win?(k=>1-Math.pow(1-k,3)):(k=>k*k*(3-2*k));let last=-1;
+  function done(){num.textContent=fmt(pay);tag.textContent=win?'+'+fmt(pay-bet)+' 이득':sfmt(pay-bet);el.classList.add('done');}
+  function step(now){if(!el.isConnected)return;const k=dur?Math.min(1,(now-t0)/dur):1,v=Math.round(bet+(pay-bet)*ease(k));
+    if(v!==last){last=v;num.textContent=fmt(v);if(win&&!reduce)num.style.transform='scale('+(1+.18*Math.sin(k*Math.PI))+')';}
+    if(k<1)requestAnimationFrame(step);else done();}
+  requestAnimationFrame(step);if(!dur)done();
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),450);},(dur||0)+(win?1700:1300));
 }
 function banner(text,cls){const b=document.createElement('div');b.className='banner show '+cls;b.textContent=text;stage.appendChild(b);setTimeout(()=>b.remove(),cls==='win'?2300:1700);if(cls==='win')winFx();}
 // winning: a flash, a ring of light, confetti and coins over the stage
@@ -2992,7 +3026,7 @@ function renderAdmin(){
   const users=USERS||[];
   const lent=users.reduce((a,u)=>a+(u.loan?u.loan.principal:0),0),owed=users.reduce((a,u)=>a+(u.loan?u.loan.debt:0),0),nLoan=users.filter(u=>u.loan).length;
   const ls=users.reduce((a,u)=>{const s=u.loanStats||{};a.lent+=s.lent||0;a.repaid+=s.repaid||0;a.interest+=s.interest||0;a.forgiven+=s.forgiven||0;return a;},{lent:0,repaid:0,interest:0,forgiven:0});
-  const tot=users.reduce((a,u)=>a+u.bal,0),house=users.reduce((a,u)=>a-u.stats.net,0),online=users.filter(u=>u.online).length,live=users.filter(u=>u.pending).length,man=users.reduce((a,u)=>a+u.stats.manip,0),broke=users.filter(u=>u.bal<1).length;
+  const tot=users.reduce((a,u)=>a+u.bal,0),house=users.reduce((a,u)=>u.practice?a:a-u.stats.net,0),online=users.filter(u=>u.online).length,live=users.filter(u=>u.pending).length,man=users.reduce((a,u)=>a+u.stats.manip,0),broke=users.filter(u=>u.bal<1).length;
   $('#akpis').innerHTML=`<div class="akpi"><span>가입 학생</span><b>${users.length}명</b></div><div class="akpi"><span>접속 중</span><b>${online}명</b></div><div class="akpi"><span>진행 중인 판</span><b>${live}</b></div><div class="akpi"><span>학생 자산 합계</span><b>${fmt(tot)}</b></div><div class="akpi"><span>하우스 수익 (게임만)</span><b class="${house>=0?'pos':'neg'}">${sfmt(house)}</b><small>대출은 포함하지 않음</small></div><div class="akpi"><span>빌려준 돈 (아직 못 받음)</span><b>${fmt(lent)}</b><small>${nLoan}명 · 이자 포함 받을 돈 ${fmt(owed)}</small></div><div class="akpi"><span>대출 누적</span><b>${fmt(ls.lent)}</b><small>상환 ${fmt(ls.repaid)} · 받은 이자 ${fmt(ls.interest)}${ls.forgiven?' · 탕감 '+fmt(ls.forgiven):''}</small></div><div class="akpi"><span>조작된 판 · 파산</span><b>${man} · ${broke}명</b></div>`;
   renderReqs();
   if(view!=='admin')return;
