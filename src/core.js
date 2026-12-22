@@ -214,6 +214,7 @@ function onServer(m){
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
     case 'daily':if(S.me)whenIdle('daily',()=>{showDaily(m);if(typeof sfxCoins==='function')sfxCoins(8);});break;
     case 'dun':if(S.me)whenIdle('dun',()=>showDun(m));break;
+    case 'att':if(S.me){S.me.att=m.att;if(typeof attPaint==='function')attPaint();}break;
     case 'rename':if(S.me){S.me.name=m.name;paintWho();toast('관리자가 이름을 '+m.name+'(으)로 바꿨습니다');}break;
     case 'dbinfo':DBINFO=m;paintDbInfo();break;
     case 'admack':toast(m.msg||(m.ok?'완료':'실패'));break;
@@ -302,7 +303,7 @@ function enterPlayer(me,mymail){
   if(!['lobby','rank','stats','mail','game','rooms'].includes(view)||view==='game'&&!cur)view='lobby';
   show(view==='game'?'game':view);pushPresence();checkReveal();handleChat();
 }
-function paintWho(){const me=S.me;if(!me)return;$('#whoText').innerHTML=`<b>${esc(dispName(me))}</b> · ${esc(clsLabel(me))}`;}
+function paintWho(){const me=S.me;if(!me)return;if(typeof attPaint==='function')attPaint();$('#whoText').innerHTML=`<b>${esc(dispName(me))}</b> · ${esc(clsLabel(me))}`;}
 function enterAdmin(){
   S.me=null;S.admin=true;reqGreeted=false;NQ=[];enterShell();$('#ticker').hidden=true;$('#whoText').innerHTML='<b>관리자</b>';if(S.aid)paintRole();
   if(!rigBuilt){buildRigPanel();rigBuilt=true;}

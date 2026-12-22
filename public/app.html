@@ -791,6 +791,34 @@ body.mfx-on .banner{opacity:0!important}
 @media (max-width:420px){.dun-char{width:52px;height:52px}.dun-wrap.lv1 .dun-char{width:64px;height:64px}.dun-wrap.lv2 .dun-char,.dun-wrap.lv2 .dun-char.mood3{width:76px;height:76px}}
 @media (prefers-reduced-motion: reduce){.lc-big[class*=mood],.lc-ava[class*=mood],.t-ava[class*=mood],.dun-char,.lc-steam{animation:none!important}}
 
+/* 출석 달력 */
+.att-btn{position:relative;display:inline-grid;place-items:center;padding:0 10px;color:var(--brass2)}
+.att-dot{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#e0322b;box-shadow:0 0 0 2px var(--bg)}
+.att-wrap{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(0,0,0,.72);padding:16px;animation:fadeIn .25s}
+.att-box{position:relative;width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,#2a1f10,#15110b);border:1px solid var(--brass);border-radius:12px;padding:20px 16px 16px;text-align:center;box-shadow:0 0 40px rgba(201,165,96,.35)}
+.att-box h3{margin:2px 0 10px;font-size:20px}
+.att-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:1px solid #4a3b22;background:#0006;color:#d8c8a4;cursor:pointer}
+.att-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.att-stats div{background:#0005;border:1px solid #4a3b22;border-radius:8px;padding:6px 2px;display:grid;gap:2px}
+.att-stats small{font-size:11px;color:#a8946c}.att-stats b{font:500 15px var(--f-num);color:var(--brass2)}
+.att-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 8px}
+.att-nav button{width:30px;height:30px;border-radius:50%;border:1px solid #4a3b22;background:#0005;color:#f0d28a;font-size:18px;cursor:pointer}
+.att-nav button:disabled{opacity:.3;cursor:default}
+.att-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.att-cal>span{font-size:11px;color:#a8946c;padding:2px 0}.att-cal .sun{color:#e07a6f}.att-cal .sat{color:#7fa8e0}
+.ac{position:relative;aspect-ratio:1;border:1px solid #3a2e1a;border-radius:6px;background:#0004;display:grid;align-content:space-between;padding:3px 2px;font-size:11px;color:#c8b48c;overflow:hidden}
+.ac small{font:500 11px var(--f-num);text-align:left;padding-left:2px}
+.ac.sun small{color:#e07a6f}.ac.sat small{color:#7fa8e0}
+.ac.empty{border:0;background:none}.ac.fut{opacity:.4}
+.ac.today{box-shadow:0 0 0 2px #ffd34d}
+.ac.on{background:linear-gradient(160deg,#5a4216,#33250d);border-color:var(--brass)}
+.ac .stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-14deg);font-style:normal;font-size:10px;font-weight:700;color:#ff6b5e;border:2px solid #ff6b5e;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;opacity:.85;letter-spacing:-.02em}
+.ac b{font:500 9px var(--f-num);color:#f3e3c0;position:relative}
+.ac.today.on .stamp{animation:attStamp .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes attStamp{from{transform:translate(-50%,-50%) rotate(-14deg) scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ac.today.on .stamp{animation:none}}
+.att-btn[hidden]{display:none}
+
 /* coin */
 .coin-scene{position:absolute;inset:0;display:grid;place-items:center;perspective:900px}
 .coin{width:170px;height:170px;position:relative;transform-style:preserve-3d;transition:transform 1.8s cubic-bezier(.2,.8,.25,1)}
@@ -1326,7 +1354,7 @@ body.is-busy .lt-livebar,body.is-busy .lt-claimbar{pointer-events:none;opacity:.
 
 <main>
   <section class="view" id="v-lobby" hidden>
-    <div class="lobby-head"><h1>오늘의 테이블</h1><div class="lobby-acts"><button type="button" class="btn invite-btn" id="inviteBtn">친구 초대하기</button><button type="button" class="btn lotto-btn" id="lobbyLottoBtn">🎟 로또<span class="lt-livepill">LIVE</span></button><button type="button" class="btn xfer-btn" id="xferBtn">💸 송금하기</button><button type="button" class="btn" id="nickBtn">닉네임 변경</button></div></div>
+    <div class="lobby-head"><h1>오늘의 테이블</h1><div class="lobby-acts"><button type="button" class="btn invite-btn" id="inviteBtn">친구 초대하기</button><button type="button" class="btn lotto-btn" id="lobbyLottoBtn">🎟 로또<span class="lt-livepill">LIVE</span></button><button type="button" class="btn xfer-btn" id="xferBtn">💸 송금하기</button><button type="button" class="btn" id="nickBtn">닉네임 변경</button><button type="button" class="btn att-btn" id="attBtn" title="출석 달력" aria-label="출석 달력 보기"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18" stroke="currentColor" stroke-width="1.8"/><path d="M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8.5 15.2l2.3 2.2 4.7-4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="att-dot" id="attDot" hidden></i></button></div></div>
     <div class="repay-call" id="repayLobby" data-repay hidden></div>
     <button type="button" class="ad-slot" id="lobbyAd" hidden aria-label="대출소 광고"></button>
     <button type="button" class="pvp-card" id="pvpBtn"><span class="pvp-ic" aria-hidden="true">🐎🐌</span><span><b>함께 경주</b><small>학생끼리 판돈을 걸고 달립니다. 이긴 한 명이 판돈을 모두 가져갑니다.</small></span><span class="pvp-n" id="pvpN"></span></button>
@@ -1983,6 +2011,7 @@ function onServer(m){
     case 'ads':if(S.me)S.me.ads=m.on;adsPaint();break;
     case 'daily':if(S.me)whenIdle('daily',()=>{showDaily(m);if(typeof sfxCoins==='function')sfxCoins(8);});break;
     case 'dun':if(S.me)whenIdle('dun',()=>showDun(m));break;
+    case 'att':if(S.me){S.me.att=m.att;if(typeof attPaint==='function')attPaint();}break;
     case 'rename':if(S.me){S.me.name=m.name;paintWho();toast('관리자가 이름을 '+m.name+'(으)로 바꿨습니다');}break;
     case 'dbinfo':DBINFO=m;paintDbInfo();break;
     case 'admack':toast(m.msg||(m.ok?'완료':'실패'));break;
@@ -2071,7 +2100,7 @@ function enterPlayer(me,mymail){
   if(!['lobby','rank','stats','mail','game','rooms'].includes(view)||view==='game'&&!cur)view='lobby';
   show(view==='game'?'game':view);pushPresence();checkReveal();handleChat();
 }
-function paintWho(){const me=S.me;if(!me)return;$('#whoText').innerHTML=`<b>${esc(dispName(me))}</b> · ${esc(clsLabel(me))}`;}
+function paintWho(){const me=S.me;if(!me)return;if(typeof attPaint==='function')attPaint();$('#whoText').innerHTML=`<b>${esc(dispName(me))}</b> · ${esc(clsLabel(me))}`;}
 function enterAdmin(){
   S.me=null;S.admin=true;reqGreeted=false;NQ=[];enterShell();$('#ticker').hidden=true;$('#whoText').innerHTML='<b>관리자</b>';if(S.aid)paintRole();
   if(!rigBuilt){buildRigPanel();rigBuilt=true;}
@@ -4074,6 +4103,32 @@ function mgrLinkRes(m){
     $('#mgrForm button[type=submit]').textContent='🎟 '+m.slot+' 권한 받기';},50);}
 
 $('#xfRetc').addEventListener('change',()=>{$('#xfEtc').hidden=!$('#xfRetc').checked;if($('#xfRetc').checked)$('#xfEtc').focus();});
+
+/* ---------- 출석 달력 (닉네임 변경 옆 📅) ---------- */
+let attMon=null;
+function attBonusFor(streak,base){return base>0?Math.round(base*(1+0.5*(Math.min(streak,7)-1))):0;}
+function attPaint(){const a=S.me&&S.me.att,dot=$('#attDot'),b=$('#attBtn');if(!b)return;b.hidden=!a;if(dot)dot.hidden=!a||a.last===a.today;if(document.getElementById('attModal'))attRender();}
+function attOpen(){if(!S.me||!S.me.att){toast('연습 계정은 출석 보너스가 없습니다');return;}const a=S.me.att;attMon=a.today.slice(0,7);
+  const w=document.createElement('div');w.id='attModal';w.className='att-wrap';w.innerHTML='<div class="att-box" role="dialog" aria-modal="true" aria-label="출석 달력"></div>';document.body.appendChild(w);
+  w.addEventListener('click',e=>{if(e.target===w||e.target.closest('[data-attx]'))w.remove();const mv=e.target.closest('[data-attm]');if(mv){const[y,m]=attMon.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+(+mv.dataset.attm),1));attMon=d.toISOString().slice(0,7);attRender();}});
+  attRender();}
+function attRender(){const box=document.querySelector('#attModal .att-box');if(!box)return;const a=S.me.att,map=new Map((a.list||[]).map(x=>[x.d,x]));
+  const[y,m]=attMon.split('-').map(Number),first=new Date(Date.UTC(y,m-1,1)).getUTCDay(),n=new Date(Date.UTC(y,m,0)).getUTCDate();
+  const cnt=[...map.keys()].filter(d=>d.startsWith(attMon)).length;
+  let cells='';for(let i=0;i<first;i++)cells+='<div class="ac empty"></div>';
+  for(let d=1;d<=n;d++){const key=attMon+'-'+String(d).padStart(2,'0'),e=map.get(key),dow=(first+d-1)%7,fut=key>a.today;
+    cells+='<div class="ac'+(e?' on':'')+(key===a.today?' today':'')+(fut?' fut':'')+(dow===0?' sun':dow===6?' sat':'')+'"><small>'+d+'</small>'+(e?'<i class="stamp">출석</i>'+(e.b?'<b>+'+fmt(e.b).replace('P','')+'</b>':''):'')+'</div>';}
+  const done=a.last===a.today,streak=done?a.streak:(a.last&&a.last===attPrev(a.today)?a.streak:0),next=attBonusFor(done?streak+1:streak+1,a.base);
+  const strip=[1,2,3,4,5,6,7].map(d=>'<div class="dd'+(d<=Math.min(streak,7)?' on':'')+'"><small>'+d+'일</small>'+(a.base?'<b>'+fmt(attBonusFor(d,a.base)).replace('P','')+'</b>':'')+'</div>').join('');
+  const canNext=attMon<a.today.slice(0,7);
+  box.innerHTML='<button type="button" class="att-x" data-attx aria-label="닫기">✕</button><div class="daily-eye">ATTENDANCE</div><h3>출석 달력</h3>'
+   +'<div class="att-stats"><div><small>연속 출석</small><b>'+streak+'일</b></div><div><small>총 출석</small><b>'+(a.days||map.size)+'일</b></div><div><small>받은 보너스</small><b>'+fmt(a.tot||0)+'</b></div></div>'
+   +'<div class="att-nav"><button type="button" data-attm="-1" aria-label="이전 달">‹</button><b>'+y+'년 '+m+'월</b> <span class="hint">'+cnt+'일 출석</span><button type="button" data-attm="1" aria-label="다음 달"'+(canNext?'':' disabled')+'>›</button></div>'
+   +'<div class="att-cal"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>'+cells+'</div>'
+   +'<div class="daily-days">'+strip+'</div>'
+   +'<div class="daily-sub">'+(done?'오늘 출석 완료! 내일 오면 <b>'+fmt(next)+'</b>':'오늘 접속하면 출석 보너스 <b>'+fmt(next)+'</b>')+' · 하루라도 빠지면 1일부터 다시 시작합니다.</div>';}
+function attPrev(day){return new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);}
+$('#attBtn').onclick=attOpen;
 
 /* ---------------- 3D 경주 화면 (경마 · 달팽이) ----------------
    경주 결과와 위치 계산은 기존 엔진(startRace · 함께 경주)이 그대로 한다.

@@ -140,7 +140,7 @@ const byInv = code => Object.values(DB.users).find(x => x.inv && x.inv === code 
 function newStats() { const g = {}; for (const k of GAMES) g[k] = { n: 0, w: 0, net: 0, wag: 0 }; return { rounds: 0, wins: 0, net: 0, wag: 0, manip: 0, md: 0, games: g }; }
 function publicUser(u) {
   const ch = chatOf(u.sid);
-  return { sid: u.sid, name: u.name, practice: !!u.practice, nick: u.nick || '', inv: invOf(u), invites: u.invites || 0, inviteReward: settings().inviteReward, ads: settings().ads !== false, nickCost: NICK_COST, credit: creditInfo(u), garnish: settings().garnish, grade: u.grade, cls: u.cls, num: u.num, bal: u.bal, start: userStart(u), loan: loanSummary(u), lenders: lenderState(u), stats: u.stats, bkc: { bk: u.bkCount || 0, bust: u.bustCount || 0 }, hist: u.hist.slice(-300), chat: ch && ch.open ? { open: true, msgs: ch.msgs } : null };
+  return { sid: u.sid, name: u.name, practice: !!u.practice, nick: u.nick || '', inv: invOf(u), invites: u.invites || 0, inviteReward: settings().inviteReward, ads: settings().ads !== false, nickCost: NICK_COST, att: u.practice ? null : attInfo(u), credit: creditInfo(u), garnish: settings().garnish, grade: u.grade, cls: u.cls, num: u.num, bal: u.bal, start: userStart(u), loan: loanSummary(u), lenders: lenderState(u), stats: u.stats, bkc: { bk: u.bkCount || 0, bust: u.bustCount || 0 }, hist: u.hist.slice(-300), chat: ch && ch.open ? { open: true, msgs: ch.msgs } : null };
 }
 function issueToken(payload) {
   const t = crypto.randomBytes(24).toString('base64url');
@@ -530,11 +530,20 @@ function fakeWin() {
 
 // 출석 보너스(연속 출석일수만큼 커짐, 7일까지) + 전날 잃은 돈의 일부를 돌려주는 캐시백. 매일 처음 접속할 때 한 번.
 const kday = t => new Date(t + 9 * 3600000).toISOString().slice(0, 10);
+// 출석 달력: 날짜별 기록 (예전 기록은 활동 로그의 '출석 보너스'에서 되살림)
+function attList(u) {
+  if (!Array.isArray(u.att)) { const m = new Map();
+    for (const e of u.events || []) if (/^출석 보너스/.test(e.x || '')) m.set(kday(e.t), { d: kday(e.t), b: e.d || 0 });
+    if (u.lastDaily && !m.has(u.lastDaily)) m.set(u.lastDaily, { d: u.lastDaily, b: 0 });
+    u.att = [...m.values()].sort((a, b) => a.d < b.d ? -1 : 1).slice(-400); }
+  return u.att;
+}
+function attInfo(u) { const st = settings(); return { list: attList(u), streak: u.streak || 0, last: u.lastDaily || null, days: u.days || 0, base: st.daily, today: kday(Date.now()), tot: u.bonusTot || 0 }; }
 function dailyCheck(u) {
   if (!u || u.practice || !isApproved(u)) return;
   const st = settings(), today = kday(Date.now()); if (u.lastDaily === today) return;
   const yest = kday(Date.now() - 86400000), streak = u.lastDaily === yest ? Math.min(30, (u.streak || 0) + 1) : 1;
-  const prev = u.lastDaily; u.lastDaily = today; u.streak = streak; u.days = (u.days || 0) + 1;
+  attList(u); const prev = u.lastDaily; u.lastDaily = today; u.streak = streak; u.days = (u.days || 0) + 1;
   const bonus = st.daily > 0 ? Math.round(st.daily * (1 + 0.5 * (Math.min(streak, 7) - 1))) : 0;
   // 캐시백: 마지막 출석한 날 이후 어제까지 게임에서 잃은 돈
   let loss = 0, cash = 0;
@@ -542,7 +551,9 @@ function dailyCheck(u) {
     const net = (u.hist || []).filter(h => h.t >= from && h.t < to).reduce((s, h) => s + h.p - h.b, 0); loss = Math.max(0, -net); cash = Math.floor(loss * st.cashback / 100); }
   if (bonus) { u.bal += bonus; u.bonusTot = (u.bonusTot || 0) + bonus; logEv(u, 'give', '출석 보너스 (' + streak + '일 연속)', bonus); }
   if (cash) { u.bal += cash; u.cashTot = (u.cashTot || 0) + cash; logEv(u, 'give', '손실 캐시백 ' + st.cashback + '%', cash); }
+  u.att = u.att.filter(a => a.d !== today).concat([{ d: today, b: bonus, c: cash }]).slice(-400);
   store.saveUser(u);
+  for (const c of userConns(u.sid)) send(c, { t: 'att', att: attInfo(u) });
   if (bonus || cash) { for (const c of userConns(u.sid)) send(c, { t: 'daily', streak, bonus, cash, loss, pct: st.cashback, base: st.daily }); pushBal(u.sid, {}); scheduleUsers(); scheduleRank(); }
 }
 

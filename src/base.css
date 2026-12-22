@@ -786,3 +786,31 @@ body.mfx-on .banner{opacity:0!important}
 .dun-wrap.lv2 .dun-box{width:min(480px,100%)}
 @media (max-width:420px){.dun-char{width:52px;height:52px}.dun-wrap.lv1 .dun-char{width:64px;height:64px}.dun-wrap.lv2 .dun-char,.dun-wrap.lv2 .dun-char.mood3{width:76px;height:76px}}
 @media (prefers-reduced-motion: reduce){.lc-big[class*=mood],.lc-ava[class*=mood],.t-ava[class*=mood],.dun-char,.lc-steam{animation:none!important}}
+
+/* 출석 달력 */
+.att-btn{position:relative;display:inline-grid;place-items:center;padding:0 10px;color:var(--brass2)}
+.att-dot{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#e0322b;box-shadow:0 0 0 2px var(--bg)}
+.att-wrap{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(0,0,0,.72);padding:16px;animation:fadeIn .25s}
+.att-box{position:relative;width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,#2a1f10,#15110b);border:1px solid var(--brass);border-radius:12px;padding:20px 16px 16px;text-align:center;box-shadow:0 0 40px rgba(201,165,96,.35)}
+.att-box h3{margin:2px 0 10px;font-size:20px}
+.att-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:1px solid #4a3b22;background:#0006;color:#d8c8a4;cursor:pointer}
+.att-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.att-stats div{background:#0005;border:1px solid #4a3b22;border-radius:8px;padding:6px 2px;display:grid;gap:2px}
+.att-stats small{font-size:11px;color:#a8946c}.att-stats b{font:500 15px var(--f-num);color:var(--brass2)}
+.att-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 8px}
+.att-nav button{width:30px;height:30px;border-radius:50%;border:1px solid #4a3b22;background:#0005;color:#f0d28a;font-size:18px;cursor:pointer}
+.att-nav button:disabled{opacity:.3;cursor:default}
+.att-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.att-cal>span{font-size:11px;color:#a8946c;padding:2px 0}.att-cal .sun{color:#e07a6f}.att-cal .sat{color:#7fa8e0}
+.ac{position:relative;aspect-ratio:1;border:1px solid #3a2e1a;border-radius:6px;background:#0004;display:grid;align-content:space-between;padding:3px 2px;font-size:11px;color:#c8b48c;overflow:hidden}
+.ac small{font:500 11px var(--f-num);text-align:left;padding-left:2px}
+.ac.sun small{color:#e07a6f}.ac.sat small{color:#7fa8e0}
+.ac.empty{border:0;background:none}.ac.fut{opacity:.4}
+.ac.today{box-shadow:0 0 0 2px #ffd34d}
+.ac.on{background:linear-gradient(160deg,#5a4216,#33250d);border-color:var(--brass)}
+.ac .stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-14deg);font-style:normal;font-size:10px;font-weight:700;color:#ff6b5e;border:2px solid #ff6b5e;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;opacity:.85;letter-spacing:-.02em}
+.ac b{font:500 9px var(--f-num);color:#f3e3c0;position:relative}
+.ac.today.on .stamp{animation:attStamp .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes attStamp{from{transform:translate(-50%,-50%) rotate(-14deg) scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ac.today.on .stamp{animation:none}}
+.att-btn[hidden]{display:none}

@@ -1174,3 +1174,29 @@ function mgrLinkRes(m){
     $('#mgrForm button[type=submit]').textContent='🎟 '+m.slot+' 권한 받기';},50);}
 
 $('#xfRetc').addEventListener('change',()=>{$('#xfEtc').hidden=!$('#xfRetc').checked;if($('#xfRetc').checked)$('#xfEtc').focus();});
+
+/* ---------- 출석 달력 (닉네임 변경 옆 📅) ---------- */
+let attMon=null;
+function attBonusFor(streak,base){return base>0?Math.round(base*(1+0.5*(Math.min(streak,7)-1))):0;}
+function attPaint(){const a=S.me&&S.me.att,dot=$('#attDot'),b=$('#attBtn');if(!b)return;b.hidden=!a;if(dot)dot.hidden=!a||a.last===a.today;if(document.getElementById('attModal'))attRender();}
+function attOpen(){if(!S.me||!S.me.att){toast('연습 계정은 출석 보너스가 없습니다');return;}const a=S.me.att;attMon=a.today.slice(0,7);
+  const w=document.createElement('div');w.id='attModal';w.className='att-wrap';w.innerHTML='<div class="att-box" role="dialog" aria-modal="true" aria-label="출석 달력"></div>';document.body.appendChild(w);
+  w.addEventListener('click',e=>{if(e.target===w||e.target.closest('[data-attx]'))w.remove();const mv=e.target.closest('[data-attm]');if(mv){const[y,m]=attMon.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+(+mv.dataset.attm),1));attMon=d.toISOString().slice(0,7);attRender();}});
+  attRender();}
+function attRender(){const box=document.querySelector('#attModal .att-box');if(!box)return;const a=S.me.att,map=new Map((a.list||[]).map(x=>[x.d,x]));
+  const[y,m]=attMon.split('-').map(Number),first=new Date(Date.UTC(y,m-1,1)).getUTCDay(),n=new Date(Date.UTC(y,m,0)).getUTCDate();
+  const cnt=[...map.keys()].filter(d=>d.startsWith(attMon)).length;
+  let cells='';for(let i=0;i<first;i++)cells+='<div class="ac empty"></div>';
+  for(let d=1;d<=n;d++){const key=attMon+'-'+String(d).padStart(2,'0'),e=map.get(key),dow=(first+d-1)%7,fut=key>a.today;
+    cells+='<div class="ac'+(e?' on':'')+(key===a.today?' today':'')+(fut?' fut':'')+(dow===0?' sun':dow===6?' sat':'')+'"><small>'+d+'</small>'+(e?'<i class="stamp">출석</i>'+(e.b?'<b>+'+fmt(e.b).replace('P','')+'</b>':''):'')+'</div>';}
+  const done=a.last===a.today,streak=done?a.streak:(a.last&&a.last===attPrev(a.today)?a.streak:0),next=attBonusFor(done?streak+1:streak+1,a.base);
+  const strip=[1,2,3,4,5,6,7].map(d=>'<div class="dd'+(d<=Math.min(streak,7)?' on':'')+'"><small>'+d+'일</small>'+(a.base?'<b>'+fmt(attBonusFor(d,a.base)).replace('P','')+'</b>':'')+'</div>').join('');
+  const canNext=attMon<a.today.slice(0,7);
+  box.innerHTML='<button type="button" class="att-x" data-attx aria-label="닫기">✕</button><div class="daily-eye">ATTENDANCE</div><h3>출석 달력</h3>'
+   +'<div class="att-stats"><div><small>연속 출석</small><b>'+streak+'일</b></div><div><small>총 출석</small><b>'+(a.days||map.size)+'일</b></div><div><small>받은 보너스</small><b>'+fmt(a.tot||0)+'</b></div></div>'
+   +'<div class="att-nav"><button type="button" data-attm="-1" aria-label="이전 달">‹</button><b>'+y+'년 '+m+'월</b> <span class="hint">'+cnt+'일 출석</span><button type="button" data-attm="1" aria-label="다음 달"'+(canNext?'':' disabled')+'>›</button></div>'
+   +'<div class="att-cal"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>'+cells+'</div>'
+   +'<div class="daily-days">'+strip+'</div>'
+   +'<div class="daily-sub">'+(done?'오늘 출석 완료! 내일 오면 <b>'+fmt(next)+'</b>':'오늘 접속하면 출석 보너스 <b>'+fmt(next)+'</b>')+' · 하루라도 빠지면 1일부터 다시 시작합니다.</div>';}
+function attPrev(day){return new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);}
+$('#attBtn').onclick=attOpen;
