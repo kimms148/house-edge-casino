@@ -444,8 +444,9 @@ function renderInbox(){
 }
 
 /* ---------------- admin top-up: coins fly into the balance ---------------- */
-function adminNote(text){const wrap=document.createElement("div");wrap.className="gift";wrap.innerHTML="<div class=\"gbox\"><span>"+esc(text)+"</span></div>";document.body.appendChild(wrap);setTimeout(()=>wrap.remove(),3500);}
+function adminNote(text){if(busy){whenIdle('note'+Math.random(),()=>adminNote(text));return;}const wrap=document.createElement("div");wrap.className="gift";wrap.innerHTML="<div class=\"gbox\"><span>"+esc(text)+"</span></div>";document.body.appendChild(wrap);setTimeout(()=>wrap.remove(),3500);}
 function giftArrive(amount,text){
+  if(busy){whenIdle('gift'+Math.random(),()=>giftArrive(amount,text));return;}
   const wrap=document.createElement('div');wrap.className='gift';wrap.innerHTML='<div class="gbox"><span>'+esc(text||'관리자가 용돈을 지급했습니다')+'</span><b>+'+fmt(amount)+'</b></div>';document.body.appendChild(wrap);
   const box=wrap.querySelector('.gbox'),bal=$('#bal');
   setTimeout(()=>{const a=box.getBoundingClientRect(),b=bal.getBoundingClientRect();const n=Math.min(18,6+Math.floor(Math.log10(Math.max(10,amount))*3));
@@ -821,7 +822,8 @@ function showDaily(m){
 
 /* ---------- 대출소 독촉 메시지: 오래될수록 더 자주, 더 크게 화면을 가린다 ---------- */
 function showDun(m){
-  const old=document.getElementById('dunBox');if(old)old.remove();
+  if(busy){whenIdle('dun',()=>showDun(m));return;}
+  const old=document.getElementById('dunBox');if(old){if(old.querySelector('#dunClose').disabled)return;old.remove();}
   const lv=m.lv||0,wait=m.late?15000:[3000,6000,10000][lv]||3000;
   const w=document.createElement('div');w.id='dunBox';w.className='dun-wrap lv'+lv+' k-'+(m.k||'gold');
   const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');

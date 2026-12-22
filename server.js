@@ -561,7 +561,7 @@ const DUN = {
         ['[레드라인] {name}. {left} 남았다. {debt}. 그 안에 안 들어오면 각오해.', '[레드라인 추심팀] 마감 {left} 전이다. {debt}. 지금 당장 갚아.'],
         ['[레드라인 추심팀] {name}. 기한 지났다. {debt}. 오늘 안에 해결 안 되면 직접 찾아간다.', '[레드라인] 마지막 경고. {debt}. 연락 안 받으면 가족한테 연락한다.']],
 };
-const DUN_GAP = [100000, 60000, 35000, 30000]; // 단계별로 메시지 간격
+const DUN_GAP = [45000, 30000, 20000, 20000]; // 단계별로 메시지 간격 (닫기 잠금 3·6·10·15초보다 길게)
 const dunAt = new Map();
 function dunTick() {
   if (!settings().dun) return;
@@ -585,7 +585,7 @@ function dunTick() {
     u.dunCount = (u.dunCount || 0) + 1;
   }
 }
-setInterval(dunTick, 10000);
+setInterval(dunTick, 5000);
 setInterval(() => { for (const c of conns) if (c.sid && DB.users[c.sid]) dailyCheck(DB.users[c.sid]); }, 60000);
 
 // 결과 내보내기: 학생별 결과를 엑셀에서 열 수 있는 CSV로

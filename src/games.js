@@ -372,15 +372,16 @@ GAMES.crash={id:'crash',running:false,m:1,playLabel:'베팅하고 시작',
     return{pay:0,fairPay:fp,manip:manip&&this.crash!==fair,text:result.bust.toFixed(2)+'x에서 터짐'};
   },
   async ghost(t,out){ // after cashout, the curve continues to the bust point
-    const cm=$('#cm');const tc=Math.log(this.crash)/K/1000;let tt=t;const sp=Math.max(1,(tc-t)/1.2);
-    while(tt<tc&&tt-t<4){tt+=1/60*sp;const m=Math.min(this.crash,Math.exp(K*tt*1000));this.draw(tt,m,false);await wait(16);}
+    const cm=$('#cm');const tc=Math.log(this.crash)/K/1000;let tt=t;const sp=Math.max(1,(tc-t)/1.2),span=Math.max(0,Math.min(tc-t,4)),dur=span/sp*1000,st=performance.now();
+    while(dur>0){const k=Math.min(1,(performance.now()-st)/dur);tt=t+span*k;const m=Math.min(this.crash,Math.exp(K*tt*1000));this.draw(tt,m,false);if(k>=1||!$('#cv'))break;await wait(16);}
     await this.explode(Math.min(tt,tc),this.crash,true);cm.textContent=out.toFixed(2)+'x';
   },
   async explode(t,m,quiet){
     this.draw(t,m,true);const tip=this.tip;const parts=[];
     for(let i=0;i<46;i++){const a=rnd()*Math.PI*2,s=1+rnd()*5;parts.push({x:tip.x,y:tip.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:2+rnd()*4,l:1,c:['#b4473e','#c99561','#c9a560','#fff'][i%4]});}
     if(!quiet)banner('펑!','lose');
-    for(let k=0;k<45;k++){for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.l-=.022;}this.draw(t,m,true,parts);await wait(16);}
+    const st=performance.now();let done=0;
+    while(done<45){await wait(16);if(!$('#cv'))break;const want=Math.min(45,Math.max(done+1,Math.floor((performance.now()-st)/16)));while(done<want){for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.l-=.022;}done++;}this.draw(t,m,true,parts);}
     this.draw(t,m,true);
   }};
 const K=0.00006; // multiplier = e^(K·ms): 2x ≈ 11.6s, 5x ≈ 26.8s
