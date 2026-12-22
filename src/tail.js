@@ -807,7 +807,7 @@ function showDaily(m){
 /* ---------- 대출소 독촉 메시지: 오래될수록 더 자주, 더 크게 화면을 가린다 ---------- */
 function showDun(m){
   const old=document.getElementById('dunBox');if(old)old.remove();
-  const lv=m.lv||0,wait=[1500,3000,5000][lv]||1500;
+  const lv=m.lv||0,wait=m.late?15000:[3000,6000,10000][lv]||3000;
   const w=document.createElement('div');w.id='dunBox';w.className='dun-wrap lv'+lv+' k-'+(m.k||'gold');
   const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   w.innerHTML='<div class="dun-box" role="alertdialog" aria-label="독촉 메시지"><div class="dun-top"><span class="dun-ic">'+(lv===2?'⚠️':'✉️')+'</span><b>'+esc(m.from)+'</b><small>'+(m.late?'추심 통보':lv===2?'최종 독촉':'문자 메시지')+' · '+hm+'</small></div>'
