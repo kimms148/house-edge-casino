@@ -2117,7 +2117,7 @@ function showResult(bet,pay,text){
 function moneyFx(bet,pay,host){host=host||stage;if(!host)return;
   const old=host.querySelector('.mfx');if(old)old.remove();
   const win=pay>bet,el=document.createElement('div');el.className='mfx '+(win?'up':'down');
-  el.innerHTML='<small>'+(win?'건 돈 '+fmt(bet)+' → 받은 돈':'건 돈 '+fmt(bet)+(pay>0?' → 돌려받은 돈':' → 남은 돈'))+'</small><b>'+fmt(bet)+'</b><em></em>';
+  el.innerHTML='<b>'+fmt(bet)+'</b><em></em>';
   host.appendChild(el);const num=el.querySelector('b'),tag=el.querySelector('em');
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dur=reduce?0:win?Math.min(2200,1100+Math.log10(Math.max(10,pay/Math.max(1,bet)))*600):1000,t0=performance.now();
