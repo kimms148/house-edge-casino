@@ -168,7 +168,11 @@ const LENDERS = [
   // 암흑 루트: 세 곳 모두에서 빌린 뒤 파산이 받아들여진 학생에게만 열린다. 시간당 90%, 신용 무관, 최대 500만P.
   { k: 'dark', name: '심연 캐피탈', rates: [0.90, 0.90, 0.90], min: 0, cap: 5000000, hidden: true },
 ];
-const darkOpen = u => !!u.dark || ((u.bkCount || 0) > 0 && ['gold', 'moon', 'red'].every(k => loanCount(u, k) > 0));
+// 관리자가 대출을 초기화해서 보관된 기록도 센다
+const usedAll3 = u => ['gold', 'moon', 'red'].every(k => (u.loans || []).concat(u.loansArchived || []).some(l => lenderOf(l) === k));
+const darkOpen = u => !!u.dark || ((u.bkCount || 0) > 0 && usedAll3(u));
+// 심연 캐피탈의 연락: 접속해 있으면 바로, 아니면 다음 접속 때 한 번
+function darkCall(u, ms) { if (!u.dark || u.darkSeen || !userConns(u.sid).length) return; u.darkSeen = Date.now(); store.saveUser(u); setTimeout(() => { for (const cc of userConns(u.sid)) send(cc, { t: 'darkopen' }); }, ms); }
 const LENDER = Object.fromEntries(LENDERS.map(L => [L.k, L]));
 const LOAN_TIERS = LOAN_AMOUNTS.map((amount, i) => ({ amount, rate: LENDERS[0].rates[i] }));
 const LOAN_TERM = 6 * 3600 * 1000; // 갚을 기한 6시간
@@ -948,6 +952,7 @@ function login(c, payload) {
   else if (c.sid && DB.users[c.sid]) {
     const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices(lu) }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
     setTimeout(() => { if (c.sid === lu.sid) dailyCheck(lu); }, 1500);
+    if (lu.dark && !lu.darkSeen) setTimeout(() => darkCall(lu, 0), 2500 + (lu.inbox || []).length * 3800);
     if (lu.inbox && lu.inbox.length) { const l = lu.inbox; lu.inbox = []; store.saveUser(lu); l.forEach((x, i) => setTimeout(() => pushBal(lu.sid, x), 900 + i * 3800)); }
   }
   send(c, rankData(c.admin)); send(c, roomsMsg(c.admin));
@@ -1295,7 +1300,7 @@ wss.on('connection', ws => {
         break;
       }
       case 'bankrupt': {
-        if (!u || u.practice) return;
+        if (!u) return; // 연습 계정도 암흑 루트까지 시험해 볼 수 있게 파산 신청을 받는다
         const mine = bkMine(u.sid);
         if (mine && mine.st === 'wait') return send(c, { t: 'loanerr', msg: '이미 파산을 신청했습니다. 관리자가 결정할 때까지 기다리세요.' });
         if (!activeLoans(u).length) return send(c, { t: 'loanerr', msg: '갚을 빚이 없으면 파산을 신청할 수 없습니다.' });
@@ -1520,7 +1525,7 @@ wss.on('connection', ws => {
             for (const l of bu.loans || []) if (!l.repaidAt && !l.forgivenAt && act.some(a => a.at === l.at)) l.forgivenAt = Date.now();
             bu.loanBy = {}; bu.loan = null; bu.bal = 0; bu.credit = 0; bu.bkCount = (bu.bkCount || 0) + 1;
             b.lost = lost; b.cleared = debt;
-            const darkNew = !bu.dark && ['gold', 'moon', 'red'].every(k => loanCount(bu, k) > 0); if (darkNew) { bu.dark = Date.now(); logEv(bu, 'admin', '암흑 루트 열림: 심연 캐피탈 이용 가능', 0); notifyAdmins('암흑 루트 열림', disp(bu) + ' (' + bu.sid + ') 이(가) 세 대출소를 모두 쓰고 파산해서 심연 캐피탈(시간당 90%)이 열렸습니다.', 'dark-' + bu.sid); setTimeout(() => { for (const cc of userConns(bu.sid)) send(cc, { t: 'darkopen' }); }, 4500); }
+            const darkNew = !bu.dark && usedAll3(bu); if (darkNew) { bu.dark = Date.now(); logEv(bu, 'admin', '암흑 루트 열림: 심연 캐피탈 이용 가능', 0); notifyAdmins('암흑 루트 열림', disp(bu) + ' (' + bu.sid + ') 이(가) 세 대출소를 모두 쓰고 파산해서 심연 캐피탈(시간당 90%)이 열렸습니다.', 'dark-' + bu.sid); darkCall(bu, 4500); }
             logEv(bu, 'admin', '파산 결정: 빚 ' + debt.toLocaleString() + 'P 없앰, 보유 포인트 압류, 신용 0점', -lost);
             adminPush(bu, { by: 'admin', loanMsg: '파산 신청이 받아들여졌습니다. 빚 ' + debt.toLocaleString() + 'P가 없어졌지만, 남은 ' + lost.toLocaleString() + 'P는 압류되고 신용 점수는 0점이 되었습니다.' });
           } else {

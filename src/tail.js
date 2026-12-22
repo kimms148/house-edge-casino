@@ -766,7 +766,7 @@ fillRepay();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rc]');if(!b)return;e.stopPropagation();if(b.dataset.rc==='invite'){$('#inviteBtn').click();}else show('loan');},true);
 /* ---------- 파산 신청 ---------- */
 let BKME=null,BKLIST=[];
-function paintBk(){const el=$('#bkBox');if(!el)return;if(!S.me||S.admin||S.me.practice){el.innerHTML='';return;}
+function paintBk(){const el=$('#bkBox');if(!el)return;if(!S.me||S.admin){el.innerHTML='';return;}
   const has=typeof activeOf==='function'&&activeOf().length>0,b=BKME;
   if(b&&b.st==='wait'){el.innerHTML='<div class="bk-card wait"><b>파산 신청 중</b><div class="hint">'+new Date(b.at).toLocaleString('ko-KR')+'에 신청했습니다. 관리자가 결정할 때까지 기다리세요. 그동안 빚과 이자는 그대로 늘어납니다.</div><button class="btn" id="bkCancel">신청 취소하기</button></div>';$('#bkCancel').onclick=()=>{if(!confirm('파산 신청을 취소할까요? 빚은 그대로 남습니다. 나중에 다시 신청할 수 있습니다.'))return;svSend({t:'bkcancel'});};return;}
   if(!has){el.innerHTML=b?'<div class="bk-card '+b.st+'"><b>지난 파산 신청: '+(b.st==='ok'?'받아들여짐':b.st==='cancel'?'내가 취소함':'거절됨')+'</b></div>'+(b.st==='ok'?'<div class="repay-call" data-repay></div>':''):'';fillRepay();return;}
