@@ -164,13 +164,14 @@ const LOAN_AMOUNTS = [10000, 50000, 100000];
 const LENDERS = [
   { k: 'gold', name: '골드브릿지 캐피탈', rates: [0.10, 0.20, 0.30], min: 50, mult: 1 },
   { k: 'moon', name: '블랙문 크레딧', rates: [0.20, 0.40, 0.60], min: 25, mult: 3 },
-  { k: 'red', name: '레드라인 대부', rates: [0.40, 0.60, 0.80], min: 0, mult: 5 },
-  // 암흑 루트: 세 곳 모두에서 빌린 뒤 파산이 받아들여진 학생에게만 열린다. 시간당 90%, 신용 무관, 최대 500만P.
+  { k: 'red', name: '레드라인 대부', rates: [0.40, 0.60, 0.80], min: 1, mult: 5 }, // 신용 1점 이상 (파산 직후 0점이면 못 빌림)
+  // 암흑 루트: 파산이 받아들여진 학생에게만 열린다. 여기 빚을 남기고 또 파산하면 모든 대출이 영구 금지된다. 시간당 90%, 신용 무관, 최대 500만P.
   { k: 'dark', name: '심연 캐피탈', rates: [0.90, 0.90, 0.90], min: 0, cap: 5000000, hidden: true },
 ];
 // 관리자가 대출을 초기화해서 보관된 기록도 센다
 const usedAll3 = u => ['gold', 'moon', 'red'].every(k => (u.loans || []).concat(u.loansArchived || []).some(l => lenderOf(l) === k));
-const darkOpen = u => !!u.dark || ((u.bkCount || 0) > 0 && usedAll3(u));
+// 파산이 받아들여진 학생에게는 모두 열린다
+const darkOpen = u => !!u.dark || (u.bkCount || 0) > 0;
 // 심연 캐피탈의 연락: 접속해 있으면 바로, 아니면 다음 접속 때 한 번
 function darkCall(u, ms) { if (!u.dark || u.darkSeen || !userConns(u.sid).length) return; u.darkSeen = Date.now(); store.saveUser(u); setTimeout(() => { for (const cc of userConns(u.sid)) send(cc, { t: 'darkopen' }); }, ms); }
 const LENDER = Object.fromEntries(LENDERS.map(L => [L.k, L]));
@@ -230,7 +231,7 @@ function garnish(u, profit) {
 // per-lender state the student's loan tab draws from
 function lenderState(u) {
   return LENDERS.filter(L => !L.hidden || darkOpen(u) || (u.loanBy || {})[L.k]).map(L => { const a = (u.loanBy || {})[L.k]; const cnt = loanCount(u, L.k);
-    return { k: L.k, name: L.name, fixed: !!L.cap, rates: L.rates, count: cnt, nextAt: nextLoanAt(u, L.k), min: L.min, minGrade: gradeOf(L.min), locked: creditOf(u) < L.min, mult: L.mult || 1, cap: capOf(u, L), avail: Math.max(0, capOf(u, L) - (a ? a.principal : 0)), rate: L.rates[Math.min(cnt, L.rates.length - 1)], active: a ? Object.assign({}, a, { debt: debtOne(a), expired: Date.now() - a.at > LOAN_TERM }) : null }; });
+    return { k: L.k, name: L.name, fixed: !!L.cap, ban: !!u.loanBan, rates: L.rates, count: cnt, nextAt: nextLoanAt(u, L.k), min: L.min, minGrade: gradeOf(L.min), locked: !!u.loanBan || creditOf(u) < L.min, mult: L.mult || 1, cap: capOf(u, L), avail: Math.max(0, capOf(u, L) - (a ? a.principal : 0)), rate: L.rates[Math.min(cnt, L.rates.length - 1)], active: a ? Object.assign({}, a, { debt: debtOne(a), expired: Date.now() - a.at > LOAN_TERM }) : null }; });
 }
 // one summary for screens that only need totals
 function loanSummary(u) {
@@ -952,6 +953,7 @@ function login(c, payload) {
   else if (c.sid && DB.users[c.sid]) {
     const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices(lu) }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
     setTimeout(() => { if (c.sid === lu.sid) dailyCheck(lu); }, 1500);
+    if (!lu.dark && !lu.loanBan && !lu.practice && darkOpen(lu)) { lu.dark = Date.now(); store.saveUser(lu); } // 예전에 파산한 학생도 연락을 받는다
     if (lu.dark && !lu.darkSeen) setTimeout(() => darkCall(lu, 0), 2500 + (lu.inbox || []).length * 3800);
     if (lu.inbox && lu.inbox.length) { const l = lu.inbox; lu.inbox = []; store.saveUser(lu); l.forEach((x, i) => setTimeout(() => pushBal(lu.sid, x), 900 + i * 3800)); }
   }
@@ -1265,10 +1267,12 @@ wss.on('connection', ws => {
         if (!u) return;
         const L = LENDER[String(m.k || 'gold')]; if (!L) return;
         if (L.hidden && !darkOpen(u)) return send(c, { t: 'loanerr', msg: '그런 대출소는 없습니다.' });
+        if (u.loanBan) return send(c, { t: 'loanerr', msg: '심연 캐피탈 빚을 남기고 파산한 기록이 있어 어떤 대출소도 돈을 빌려주지 않습니다. 친구 초대 보상과 출석 보너스로만 다시 시작할 수 있습니다.' });
         u.loanBy = u.loanBy || {};
         const cur = u.loanBy[L.k];
         checkLate(u);
         if (cur && Date.now() - cur.at > LOAN_TERM) return send(c, { t: 'loanerr', msg: L.name + '의 대출은 만기가 지났습니다. 먼저 갚아야 더 빌릴 수 있습니다.' });
+        if (creditOf(u) < L.min && L.min < 25) return send(c, { t: 'loanerr', msg: L.name + '은(는) 신용 점수 ' + L.min + '점 이상에게만 빌려줍니다. 지금 ' + creditOf(u) + '점입니다. (친구 초대나 빚을 제때 갚으면 점수가 오릅니다)' });
         if (creditOf(u) < L.min) return send(c, { t: 'loanerr', msg: L.name + '은(는) 신용 등급 ' + gradeOf(L.min) + ' 이상에게만 빌려줍니다. (지금 ' + gradeOf(creditOf(u)) + '등급, ' + creditOf(u) + '점)' });
         if (u.pending) return send(c, { t: 'loanerr', msg: '판이 끝난 뒤에 빌릴 수 있습니다.' });
         if (Date.now() < nextLoanAt(u, L.k)) { const d = new Date(nextLoanAt(u, L.k)); return send(c, { t: 'loanerr', msg: L.name + '은(는) 하루에 한 번만 빌려줍니다. ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' 이후에 다시 빌릴 수 있습니다.' }); }
@@ -1521,13 +1525,14 @@ wss.on('connection', ws => {
           const bu = DB.users[b.sid]; if (!bu) { b.st = 'no'; b.doneAt = Date.now(); store.saveMeta('bk', DB.meta.bk); pushBk(); return ack(false, '탈퇴한 학생입니다.'); }
           b.st = m.op === 'bkok' ? 'ok' : 'no'; b.doneAt = Date.now();
           if (b.st === 'ok') {
-            const act = activeLoans(bu), lost = bu.bal, debt = debtOf(bu);
+            const act = activeLoans(bu), lost = bu.bal, debt = debtOf(bu), hadDark = act.some(a => a.k === 'dark');
             for (const l of bu.loans || []) if (!l.repaidAt && !l.forgivenAt && act.some(a => a.at === l.at)) l.forgivenAt = Date.now();
             bu.loanBy = {}; bu.loan = null; bu.bal = 0; bu.credit = 0; bu.bkCount = (bu.bkCount || 0) + 1;
             b.lost = lost; b.cleared = debt;
-            const darkNew = !bu.dark && usedAll3(bu); if (darkNew) { bu.dark = Date.now(); logEv(bu, 'admin', '암흑 루트 열림: 심연 캐피탈 이용 가능', 0); notifyAdmins('암흑 루트 열림', disp(bu) + ' (' + bu.sid + ') 이(가) 세 대출소를 모두 쓰고 파산해서 심연 캐피탈(시간당 90%)이 열렸습니다.', 'dark-' + bu.sid); darkCall(bu, 4500); }
+            if (hadDark) { bu.loanBan = Date.now(); logEv(bu, 'admin', '심연 캐피탈 빚을 남기고 파산: 모든 대출 영구 금지', 0); notifyAdmins('대출 영구 금지', disp(bu) + ' (' + bu.sid + ') 이(가) 심연 캐피탈 빚을 남기고 파산해서 이제 어떤 대출소도 이용할 수 없습니다.', 'ban-' + bu.sid); }
+            const darkNew = !bu.dark && !hadDark; if (darkNew) { bu.dark = Date.now(); logEv(bu, 'admin', '암흑 루트 열림: 심연 캐피탈 이용 가능', 0); notifyAdmins('암흑 루트 열림', disp(bu) + ' (' + bu.sid + ') 이(가) 세 대출소를 모두 쓰고 파산해서 심연 캐피탈(시간당 90%)이 열렸습니다.', 'dark-' + bu.sid); darkCall(bu, 4500); }
             logEv(bu, 'admin', '파산 결정: 빚 ' + debt.toLocaleString() + 'P 없앰, 보유 포인트 압류, 신용 0점', -lost);
-            adminPush(bu, { by: 'admin', loanMsg: '파산 신청이 받아들여졌습니다. 빚 ' + debt.toLocaleString() + 'P가 없어졌지만, 남은 ' + lost.toLocaleString() + 'P는 압류되고 신용 점수는 0점이 되었습니다.' });
+            adminPush(bu, { by: 'admin', loanMsg: '파산 신청이 받아들여졌습니다. 빚 ' + debt.toLocaleString() + 'P가 없어졌지만, 남은 ' + lost.toLocaleString() + 'P는 압류되고 신용 점수는 0점이 되었습니다.' + (hadDark ? ' 심연 캐피탈 빚까지 떼먹어서 이제 어떤 대출소도 돈을 빌려주지 않습니다. 친구 초대와 출석 보너스로만 다시 시작할 수 있습니다.' : '') });
           } else {
             logEv(bu, 'admin', '파산 신청 거절', 0);
             adminPush(bu, { by: 'admin', loanMsg: '파산 신청이 거절되었습니다. 빚은 그대로 남아 있습니다.' });
@@ -1552,7 +1557,7 @@ wss.on('connection', ws => {
         if (m.op === 'loanreset') {
           const cur = tu.loans || [];
           for (const l of cur) if (!l.repaidAt && !l.forgivenAt && activeLoans(tu).some(a => a.at === l.at)) l.forgivenAt = Date.now();
-          tu.loansArchived = (tu.loansArchived || []).concat(cur).slice(-200); tu.loans = []; tu.loanBy = {}; tu.loan = null; tu.credit = 50; logEv(tu, 'admin', '관리자가 대출 초기화 (신용 점수 50)', 0);
+          tu.loansArchived = (tu.loansArchived || []).concat(cur).slice(-200); tu.loans = []; tu.loanBy = {}; tu.loan = null; tu.credit = 50; tu.loanBan = null; logEv(tu, 'admin', '관리자가 대출 초기화 (신용 점수 50)', 0);
           adminPush(tu, { by: 'admin', loanMsg: '관리자가 대출을 초기화했습니다' }); store.saveUser(tu); scheduleUsers(); scheduleRank();
           return ack(true, tu.name + ' 학생의 대출을 초기화했습니다. (빚 없음, 다음 대출 1차부터)');
         }

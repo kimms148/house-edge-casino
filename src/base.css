@@ -837,3 +837,8 @@ body.mfx-on .banner{opacity:0!important}
 @keyframes doBg{from{background:#000}}
 @keyframes doIn{from{opacity:0;transform:scale(.85);filter:blur(6px)}}
 @media (prefers-reduced-motion:reduce){.dark-open,.do-box{animation:none}}
+
+/* 대출 영구 금지 */
+.teller .t-st.ban{color:#ff6a5e}.teller .t-st.ban i{background:#ff2a2a;box-shadow:0 0 6px #ff2a2a}
+.loan-ban{flex-basis:100%;display:grid;gap:3px;margin-top:8px;padding:10px 12px;border:1px solid #ff3a3a;border-radius:8px;background:repeating-linear-gradient(135deg,#2a0606 0 12px,#1a0404 12px 24px);color:#ffd9d4;font-size:13px;line-height:1.5}
+.loan-ban>b{color:#ff6a5e;font-size:14px}
