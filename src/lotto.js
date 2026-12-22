@@ -5,7 +5,8 @@ function rosAsk(){clearTimeout(rosT);const sid=$('#suSid').value.trim(),name=$('
 $('#suSid').addEventListener('input',rosAsk);$('#suName').addEventListener('input',rosAsk);
 function rosChkRes(m){const n=$('#suRos');if(m.sid!==$('#suSid').value.trim()||m.name!==$('#suName').value.trim())return;
   if(m.st==='mismatch'){n.className='ros-note bad';n.textContent='⚠️ 학번과 이름이 학생 명단과 맞지 않습니다. 학번과 실명을 다시 확인하세요.';n.hidden=false;}
-  else if(m.st==='unknown'){n.className='ros-note warn';n.textContent='⚠️ 학생 명단에 없는 학번입니다. 학번을 다시 확인하세요.';n.hidden=false;}
+  else if(m.st==='unknown'){n.className='ros-note bad';n.textContent='⚠️ 학생 명단에 없는 학번이라 가입할 수 없습니다. 학번을 다시 확인하세요.';n.hidden=false;}
+  else if(m.st==='grade'){n.className='ros-note bad';n.textContent='⚠️ 2학년만 가입할 수 있습니다.';n.hidden=false;}
   else if(m.st==='ok'){n.className='ros-note ok';n.textContent='✓ 학생 명단과 일치합니다.';n.hidden=false;}
   else n.hidden=true;}
 

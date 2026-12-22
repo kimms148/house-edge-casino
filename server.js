@@ -1009,7 +1009,11 @@ wss.on('connection', ws => {
         if (nick) { const ne = nickError(nick, sid); if (ne) return send(c, { t: 'autherr', where: 'signup', msg: ne }); }
         if ((c.signups = (c.signups || 0) + 1) > 5) return send(c, { t: 'autherr', where: 'signup', msg: '가입 요청을 너무 많이 보냈습니다. 잠시 후 다시 시도하세요.' });
         if (!/^[가-힣A-Za-z ]{2,12}$/.test(name)) return send(c, { t: 'autherr', where: 'signup', msg: '이름은 한글 또는 영문 2~12자로 입력하세요.' });
-        if (rosterCheck(sid, name) === 'mismatch') return send(c, { t: 'autherr', where: 'signup', msg: '⚠️ 학번과 이름이 학생 명단과 맞지 않습니다. 학번과 실명을 다시 확인하세요.' });
+        // 2학년만, 그리고 관리자가 올린 학생 명단에 학번과 이름이 맞는 사람만 받는다 (명단이 비어 있으면 학년만 본다)
+        if (info.grade !== 2) return send(c, { t: 'autherr', where: 'signup', msg: '2학년만 가입할 수 있습니다.' });
+        const rc = rosterCheck(sid, name);
+        if (rc === 'mismatch') return send(c, { t: 'autherr', where: 'signup', msg: '⚠️ 학번과 이름이 학생 명단과 맞지 않습니다. 학번과 실명을 다시 확인하세요.' });
+        if (rc === 'unknown') return send(c, { t: 'autherr', where: 'signup', msg: '⚠️ 학생 명단에 없는 학번이라 가입할 수 없습니다. 학번을 다시 확인하세요.' });
         if (pw.length < 4 || pw.length > 64) return send(c, { t: 'autherr', where: 'signup', msg: '비밀번호는 4자 이상이어야 합니다.' });
         if (DB.users[sid]) return send(c, { t: 'autherr', where: 'signup', msg: '이미 가입된 학번입니다. 로그인하세요.' });
         const salt = crypto.randomBytes(16).toString('hex');
@@ -1026,7 +1030,7 @@ wss.on('connection', ws => {
       case 'rostchk': {
         if ((c.rcs = (c.rcs || 0) + 1) > 80) return;
         const sid = String(m.sid || '').trim(), name = String(m.name || '').trim();
-        return send(c, { t: 'rostchk', sid, name, st: parseSid(sid) && name.length >= 2 ? rosterCheck(sid, name) : 'off' });
+        return send(c, { t: 'rostchk', sid, name, st: !parseSid(sid) || name.length < 2 ? 'off' : parseSid(sid).grade !== 2 ? 'grade' : rosterCheck(sid, name) });
       }
       case 'lotto': { if (!u) return; return send(c, lottoState(u)); }
       case 'lottoclaim': { if (!u) return; const r = claimLotto(u, String(m.id || '')); send(c, Object.assign({ t: 'lottoclaimed', id: m.id }, r)); if (r.ok) send(c, lottoState(u)); return; }
