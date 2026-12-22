@@ -844,7 +844,7 @@ function finishRound(u, pay, manip, d, winner) {
   u.bal += pay; u.pending = null;
   if (!u.practice && u.bal < 1) u.bustCount = (u.bustCount || 0) + 1; // 포인트를 모두 잃은 횟수
   const h = record(u, g, bet, pay, manip, d);
-  if ((g === 'horse' || g === 'snail') && Number.isInteger(winner)) updateStable(g, winner);
+  if (!u.practice && (g === 'horse' || g === 'snail') && Number.isInteger(winner)) updateStable(g, winner); // 연습 계정 경주는 전적(배당)에 반영하지 않는다
   checkLate(u); const garn = garnish(u, pay - bet);
   // 진짜 학생이 따도 이름은 밝히지 않고 익명. fake 표시가 없어서 🔥 가 멈추는 것으로 master 만 알아본다
   if (!u.practice && pay - bet >= 10000) tickerSend({ n: '익명', g, amt: pay - bet });
