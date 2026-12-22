@@ -833,6 +833,7 @@ function showDun(m){
     +'<div class="dun-acts"><button type="button" class="btn primary" id="dunPay">대출 탭에서 갚기</button><button type="button" class="btn" id="dunClose" disabled>닫기 ('+Math.ceil(wait/1000)+')</button></div></div></div>';
   document.body.appendChild(w);
   try{if(navigator.vibrate)navigator.vibrate(lv===2?[300,100,300,100,600]:lv===1?[200,80,200]:[120]);}catch(e){}
+  if(typeof sfxDun==='function')sfxDun(lv,!!m.late);
   const cb=$('#dunClose');let left=Math.ceil(wait/1000);
   const iv=setInterval(()=>{left--;if(left<=0){clearInterval(iv);cb.disabled=false;cb.textContent='닫기';}else cb.textContent='닫기 ('+left+')';},1000);
   cb.onclick=()=>{clearInterval(iv);w.remove();};
@@ -1032,6 +1033,15 @@ const SFX={ac:null,on:LS.get('he.snd','1')!=='0'};
 function sfxCtx(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!SFX.ac)SFX.ac=new C();if(SFX.ac.state==='suspended')SFX.ac.resume();return SFX.ac;}catch(e){return null;}}
 function tone(ac,out,f,t,dur,type,vol,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+0.02);}
+// 독촉 효과음: 문자 알림 → 진동+삑삑 → 사이렌 → 문 쾅쾅 + 사이렌
+function sfxNoise(ac,out,t,dur,vol,freq){const n=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+  const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||800;const g=ac.createGain();g.gain.value=vol;s.connect(f);f.connect(g);g.connect(out);s.start(t);}
+function sfxDun(lv,late){if(!SFX.on)return;const ac=sfxCtx();if(!ac)return;const t=ac.currentTime+0.03;
+  if(late){const out=sfxBus(ac,0.9);for(let i=0;i<3;i++){const k=t+i*0.32;tone(ac,out,110,k,0.22,'sine',0.9,38);sfxNoise(ac,out,k,0.18,0.8,500);}
+    const s=t+1.05;for(let i=0;i<3;i++){tone(ac,out,520,s+i*0.5,0.25,'sawtooth',0.28,1150);tone(ac,out,1150,s+i*0.5+0.25,0.25,'sawtooth',0.28,520);}tone(ac,out,55,s,1.5,'sawtooth',0.18,45);return;}
+  if(lv>=2){const out=sfxBus(ac,0.6);for(let i=0;i<3;i++){tone(ac,out,600,t+i*0.5,0.25,'sawtooth',0.25,1200);tone(ac,out,1200,t+i*0.5+0.25,0.25,'sawtooth',0.25,600);}for(let i=0;i<8;i++)tone(ac,out,150,t+i*0.09,0.06,'square',0.12);return;}
+  if(lv===1){const out=sfxBus(ac,0.5);for(let i=0;i<6;i++)tone(ac,out,140,t+i*0.08,0.06,'sawtooth',0.22);tone(ac,out,1000,t+0.55,0.1,'square',0.18);tone(ac,out,1000,t+0.72,0.1,'square',0.18);return;}
+  const out=sfxBus(ac,0.45);tone(ac,out,1318,t,0.14,'sine',0.5);tone(ac,out,1760,t+0.13,0.22,'sine',0.5);}
 function sfxBus(ac,vol){const g=ac.createGain();g.gain.value=vol;const c=ac.createDynamicsCompressor();g.connect(c);c.connect(ac.destination);return g;}
 // 동전 하나 '찰' — 금속 배음 + 짧은 쇳소리 잡음
 function coinClink(ac,out,t,vol){const f=2400+Math.random()*1800;
