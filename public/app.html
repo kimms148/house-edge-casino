@@ -3381,7 +3381,7 @@ function renderLoan(){
       const tiers=`<div class="tiers">${L.rates.map((rt,i)=>`<span class="${!a&&i===ti?'next':i<ti?'used':''}">${i===2?'3번째~':(i+1)+'번째'}<br>시간당 ${Math.round(rt*100)}%</span>`).join('')}</div>`;
       let body;
       if(a){const debt=debtNow(a),left=a.at+LOAN_TERM-Date.now(),exp=left<=0,hrs=(Date.now()-a.at)/3600000;
-        body=`<div class="eyebrow" style="color:${exp?'#e08a80':'var(--mute)'}">${a.n}번째 대출 · ${exp?'만기 지남 · 게임 불가':'사용 중'}</div>
+        body=`<div class="eyebrow" style="color:${exp?'#e08a80':'var(--mute)'}">${exp?'만기 지남 · 게임 불가':'대출 사용 중'}</div>
           <div><div class="hint">지금 갚아야 할 금액</div><div class="loan-big">${fmt(debt)}</div></div>
           <div class="row"><span>빌린 돈</span><b>${fmt(a.principal)}</b></div>
           <div class="row"><span>지금까지 붙은 이자 (지금 시간당 ${Math.round(a.rate*100)}%)</span><b>${fmt(debt+(a.paid||0)-a.principal)}</b></div>
@@ -3389,13 +3389,13 @@ function renderLoan(){
           <div class="row"><span>${exp?'사용 기간':'게임에 쓸 수 있는 남은 시간'}</span><b style="color:${exp?'#e08a80':'inherit'}">${exp?'끝남':hm(left)}</b></div>
           <button class="btn primary" type="button" data-repay="${L.k}" ${S.bal>=debt&&!busy?'':'disabled'}>${fmt(debt)} 갚기</button>
           <div class="hint">${S.bal>=debt?'':'갚으려면 '+fmt(debt-S.bal)+'가 더 필요합니다.'}</div>
-          <div class="topup"><div class="eyebrow">더 빌리기 · ${cnt+1}번째</div>${borrowForm(L,true)}</div>`;}
-      else body=`<div class="eyebrow">${cnt}번 빌림 · 다음은 ${cnt+1}번째</div>${borrowForm(L,false)}`;
+          <div class="topup"><div class="eyebrow">더 빌리기</div>${borrowForm(L,true)}</div>`;}
+      else body=borrowForm(L,false);
       const st=a?(a.at+LOAN_TERM<=Date.now()?{c:'late',t:'만기 지남'}:{c:'busy',t:'빚 '+fmt(debtNow(a))}):L.locked?{c:'off',t:'등급 부족'}:{c:'ok',t:'바로 상담'};
-      return{L,st,no:li+1,html:`<div class="lender counter ${L.k}"><div class="glass">${lenderBanner(L.k)}<div class="grill" aria-hidden="true"></div><div class="glass-plate">${li+1}번 창구</div></div><div class="ledge" aria-hidden="true"></div><div class="lbody slip"><div class="slip-h"><b>${a?'대출 거래 내역':'대출 신청서'}</b><span>${LENDER_NAME[L.k]} · ${li+1}번 창구</span></div>${tiers}${body}</div></div>`};
+      return{L,st,no:li+1,html:`<div class="lender counter ${L.k}"><div class="glass">${lenderBanner(L.k)}<div class="grill" aria-hidden="true"></div><div class="glass-plate">${li+1}번 창구</div></div><div class="ledge" aria-hidden="true"></div><div class="lbody slip"><div class="slip-h"><b>${a?'대출 거래 내역':'대출 신청서'}</b><span>${LENDER_NAME[L.k]} · ${li+1}번 창구</span></div>${body}</div></div>`};
     });
     const sel=parts.find(p=>p.L.k===loanSel)||parts[0];
-    el.innerHTML=`<div class="bank-hall"><div class="bank-sign"><span>HOUSE EDGE 금융센터</span><b>대출 상담 창구</b><small>원하는 창구를 눌러 상담을 받으세요</small></div><div class="tellers" role="tablist" aria-label="대출 창구">${parts.map(p=>`<button type="button" role="tab" class="teller ${p.L.k}${p===sel?' on':''}" data-teller="${p.L.k}" aria-selected="${p===sel}"><span class="t-led">0${p.no}</span><span class="t-no">${p.no}번 창구</span><b class="t-name">${LENDER_NAME[p.L.k]}</b><span class="t-rate">시간당 ${Math.round(p.L.rates[0]*100)}%부터</span><span class="t-st ${p.st.c}"><i></i>${p.st.t}</span></button>`).join('')}</div>${sel?sel.html:''}</div>`;
+    el.innerHTML=`<div class="bank-hall"><div class="bank-sign"><span>HOUSE EDGE 금융센터</span><b>대출 상담 창구</b><small>원하는 창구를 눌러 상담을 받으세요</small></div><div class="tellers" role="tablist" aria-label="대출 창구">${parts.map(p=>`<button type="button" role="tab" class="teller ${p.L.k}${p===sel?' on':''}" data-teller="${p.L.k}" aria-selected="${p===sel}"><span class="t-led">0${p.no}</span><span class="t-no">${p.no}번 창구</span><b class="t-name">${LENDER_NAME[p.L.k]}</b><span class="t-rate">지금 이자 시간당 ${Math.round((p.L.active?p.L.active.rate:p.L.rates[Math.min(p.L.count||0,2)])*100)}%</span><span class="t-st ${p.st.c}"><i></i>${p.st.t}</span></button>`).join('')}</div>${sel?sel.html:''}</div>`;
   };
   paint();loanTimer=setInterval(()=>{if(view!=='loan'){clearInterval(loanTimer);return;}if(!el.contains(document.activeElement))paint();},1000);
 }
