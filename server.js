@@ -401,10 +401,20 @@ function rigChanges(a, b) {
   }
   return out;
 }
+// 예전에 남은 master 조작 기록 지우기 (조작 기록의 master 줄, 로또 추첨의 조작 표시)
+function purgeMasterTraces() {
+  const L = rigLog(), keep = L.filter(e => (e.aid || 'master') !== 'master');
+  if (keep.length !== L.length) { DB.meta.rigLog = keep; store.saveMeta('rigLog', keep); console.log('[purge] rigLog master', L.length - keep.length); }
+  const D = lottoDraws(); let n = 0; for (const k of Object.keys(D)) if (D[k].rigged) { delete D[k].rigged; n++; }
+  if (n) { store.saveMeta('lottoDraws', D); console.log('[purge] lotto rigged', n); }
+  const N = notifLog(); let k2 = 0; for (const e of N) if (/ \[조작: [^\]]*\]/.test(e.body || '')) { e.body = e.body.replace(/ \[조작: [^\]]*\]/g, ''); k2++; }
+  if (k2) { store.saveMeta('notifLog', N); console.log('[purge] notif', k2); }
+}
 function pushRigLog() { const m = { t: 'riglog', list: rigLog().slice(-150) }; for (const o of admins()) if (o.role === 'master') send(o, m); }
 // 슬라이더를 끄는 동안 여러 번 저장되므로, 같은 사람이 30초 안에 또 바꾸면 한 줄로 합친다 (처음 값 → 마지막 값)
 function addRigLog(c, items) {
   if (!items.length) return;
+  if (!c || c.role === 'master' || (c.aid || 'master') === 'master') return; // master 가 조작한 것은 기록하지 않는다
   const aid = (c && c.aid) || 'master', L = rigLog(), last = L[L.length - 1], now = Date.now();
   if (last && last.aid === aid && last.kind === 'cfg' && items[0].k && now - last.at < 30000) {
     for (const it of items) { const p = last.items.find(x => x.k === it.k); if (p) p.t = it.t; else last.items.push(it); }
@@ -734,7 +744,8 @@ function pickLottoNums(id) {
   return { nums: shuf(Array.from({ length: LOTTO_N }, (_, i) => i + 1)).slice(0, 4), rigged: '' };
 }
 function runLottoDraw(id) {
-  const { nums, rigged } = pickLottoNums(id), cf = lcfg(), tks = drawTickets(id).filter(x => x.t.m == null);
+  // 로또 조작은 master 만 하므로 추첨 기록에 조작 표시를 남기지 않는다
+  const { nums } = pickLottoNums(id), rigged = '', cf = lcfg(), tks = drawTickets(id).filter(x => x.t.m == null);
   const cnt = { 4: 0, 3: 0, 2: 0 }; for (const { t } of tks) { t.m = t.n.filter(x => nums.includes(x)).length; if (cnt[t.m] != null) cnt[t.m]++; }
   let take = 0, payout = 0, tax = 0; const winners = [];
   for (const { u, t } of tks) { take += t.p; const pool = cf.pools[t.m] || 0; t.gross = pool && cnt[t.m] ? Math.floor(pool / cnt[t.m]) : 0; t.pay = Math.floor(t.gross * (100 - cf.tax) / 100); tax += t.gross - t.pay; payout += t.pay; t.paid = false; if (t.pay) winners.push({ sid: u.sid, name: disp(u), m: t.m, pay: t.pay }); store.saveUser(u); }
@@ -952,7 +963,7 @@ function raceStart(r) {
   r.players = r.players.filter(p => DB.users[p.sid]);
   const pot = r.players.reduce((s, p) => s + p.bet, 0); let w = Math.floor(Math.random() * r.players.length);
   // 관리자가 승자를 정해 두었으면 그 학생이 이긴다 (조작된 판으로 기록)
-  const fi = r.fix ? r.players.findIndex(p => p.sid === r.fix) : -1; if (fi >= 0) { w = fi; r.fixed = true; }
+  const fi = r.fix ? r.players.findIndex(p => p.sid === r.fix) : -1; if (fi >= 0) { w = fi; r.fixed = !r.fixM; } // master 가 정한 승자는 조작 판으로 남기지 않는다
   r.race = { winner: w, startAt: Date.now() + 2500 };
   const done = [];
   r.players.forEach((p, i) => { const u = DB.users[p.sid]; const pay = i === w ? pot : 0; u.roomStake = 0; u.bal += pay;
@@ -1524,7 +1535,7 @@ wss.on('connection', ws => {
           const r = ROOMS.get(String(m.id)); if (!r) return ack(false, '없어진 방입니다.');
           if (r.state === 'race') return ack(false, '이미 출발해서 바꿀 수 없습니다.');
           const sid = String(m.sid || ''); if (sid && !r.players.some(p => p.sid === sid)) return ack(false, '이 방에 없는 학생입니다.');
-          r.fix = r.fix === sid ? '' : sid; pushRooms();
+          r.fix = r.fix === sid ? '' : sid; r.fixM = c.role === 'master'; pushRooms();
           return ack(true, r.fix ? (DB.users[r.fix] ? DB.users[r.fix].name : r.fix) + ' 학생이 이기도록 정했습니다.' : '승자 지정을 풀었습니다. 모두 같은 확률로 정해집니다.');
         }
         if (m.op === 'adminpw') {
@@ -1631,6 +1642,7 @@ setInterval(() => {
 (async () => {
   DB = await store.load();
   normalizeDB();
+  purgeMasterTraces();
   server.listen(PORT, () => console.log(`house-edge listening on :${PORT} (storage: ${store.kind}, users: ${Object.keys(DB.users).length})`));
   setTimeout(checkExpiry, 30000); setInterval(checkExpiry, 3600000);
 })().catch(e => { console.error(e); process.exit(1); });
