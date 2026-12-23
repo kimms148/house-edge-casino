@@ -171,7 +171,9 @@ const LENDERS = [
 // 관리자가 대출을 초기화해서 보관된 기록도 센다
 const usedAll3 = u => ['gold', 'moon', 'red'].every(k => (u.loans || []).concat(u.loansArchived || []).some(l => lenderOf(l) === k));
 // 파산이 받아들여진 학생에게는 모두 열린다
-const darkOpen = u => !!u.dark || (u.bkCount || 0) > 0;
+// 4번 창구(심연 캐피탈): 파산이 받아들여지면 열리고, 빚을 모두 갚으면 다시 닫힌다
+const darkOpen = u => !!u.dark;
+const credStuck = u => !u.dark && !u.loanBan && LENDERS.filter(L => !L.hidden).every(L => creditOf(u) < L.min);
 // 심연 캐피탈의 연락: 접속해 있으면 바로, 아니면 다음 접속 때 한 번
 function darkCall(u, ms) { if (!u.dark || u.darkSeen || !userConns(u.sid).length) return; u.darkSeen = Date.now(); store.saveUser(u); setTimeout(() => { for (const cc of userConns(u.sid)) send(cc, { t: 'darkopen' }); }, ms); }
 const LENDER = Object.fromEntries(LENDERS.map(L => [L.k, L]));
@@ -218,6 +220,8 @@ function closeLoan(u, k, extraPaid) {
   const total = (ln.paid || 0) + (extraPaid || 0), rest = recs.slice(1).reduce((s, x) => s + x.principal, 0);
   recs.forEach((rec, i) => { rec.repaidAt = Date.now(); rec.paid = i ? rec.principal : Math.max(rec.principal, total - rest); });
   addCredit(u, repayGain(u, ln, ln.late ? 5 : 15), LENDER[k].name + (ln.late ? ' 연체 후 상환' : ' 기한 안에 상환')); u.loanBy[k] = null;
+  if (u.dark && !u.loanBan && !activeLoans(u).length) { u.dark = null; u.darkSeen = null; logEv(u, 'admin', '빚을 모두 갚아 심연 캐피탈(4번 창구)이 닫힘', 0);
+    setTimeout(() => { for (const cc of userConns(u.sid)) send(cc, { t: 'loanok', msg: '🕳️ 빚을 모두 갚았습니다. 심연 캐피탈(4번 창구)이 문을 닫았습니다. 다시 파산하면 열립니다.' }); }, 1500); }
 }
 // 자동 상환: 빚이 있으면 딴 돈(순이익)의 일부가 대출소로 빠져나간다. 연체된 곳, 이자가 높은 곳부터.
 function garnish(u, profit) {
@@ -994,7 +998,6 @@ function login(c, payload) {
   else if (c.sid && DB.users[c.sid]) {
     const lu = DB.users[c.sid]; send(c, { t: 'notice', list: unreadNotices(lu), all: allNotices(lu) }); send(c, { t: 'bkme', mine: bkMine(lu.sid) });
     setTimeout(() => { if (c.sid === lu.sid) dailyCheck(lu); }, 1500);
-    if (!lu.dark && !lu.loanBan && !lu.practice && darkOpen(lu)) { lu.dark = Date.now(); store.saveUser(lu); } // 예전에 파산한 학생도 연락을 받는다
     if (lu.dark && !lu.darkSeen) setTimeout(() => darkCall(lu, 0), 2500 + (lu.inbox || []).length * 3800);
     if (lu.inbox && lu.inbox.length) { const l = lu.inbox; lu.inbox = []; store.saveUser(lu); l.forEach((x, i) => setTimeout(() => pushBal(lu.sid, x), 900 + i * 3800)); }
   }
@@ -1369,7 +1372,8 @@ wss.on('connection', ws => {
         if (!u) return; // 연습 계정도 암흑 루트까지 시험해 볼 수 있게 파산 신청을 받는다
         const mine = bkMine(u.sid);
         if (mine && mine.st === 'wait') return send(c, { t: 'loanerr', msg: '이미 파산을 신청했습니다. 관리자가 결정할 때까지 기다리세요.' });
-        if (!activeLoans(u).length) return send(c, { t: 'loanerr', msg: '갚을 빚이 없으면 파산을 신청할 수 없습니다.' });
+        // 빚이 없어도 신용 점수 때문에 1~3번 창구 어디서도 못 빌리면 파산을 신청할 수 있다 (받아들여지면 4번 창구가 열린다)
+        if (!activeLoans(u).length && !credStuck(u)) return send(c, { t: 'loanerr', msg: '갚을 빚이 없으면 파산을 신청할 수 없습니다. (신용 점수 때문에 어디서도 빌릴 수 없을 때는 빚이 없어도 신청할 수 있습니다)' });
         if (u.pending) return send(c, { t: 'loanerr', msg: '판이 끝난 뒤에 신청할 수 있습니다.' });
         const reason = String(m.reason || '').trim().slice(0, 700);
         const b = { id: crypto.randomBytes(5).toString('hex'), sid: u.sid, name: u.name, at: Date.now(), autoAt: Date.now() + BK_AUTO, reason, debt: debtOf(u), bal: u.bal, st: 'wait' };

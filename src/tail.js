@@ -1223,11 +1223,12 @@ const BK_AUTO_MS=5*60*1000;
 const BK_REASONS=['게임에서 돈을 다 잃었어요','이자가 너무 빨리 불어났어요','빚을 갚으려고 또 빌렸어요 (돌려막기)','한 번에 크게 따서 갚으려고 했어요','기한 안에 갚을 방법이 없어요','독촉 메시지가 너무 무서워요'];
 function bkLeftMs(){const b=BKME;return b&&b.st==='wait'?Math.max(0,(b.autoAt||b.at+BK_AUTO_MS)-Date.now()):0;}
 function bkLeftTxt(){const s=Math.ceil(bkLeftMs()/1000);return s<=0?'곧':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
-function bkLobby(){const b=$('#bkLobbyBtn');if(!b)return;const has=!!(S.me&&!S.admin&&typeof activeOf==='function'&&activeOf().length),wait=!!(BKME&&BKME.st==='wait');
+function bkLobby(){const b=$('#bkLobbyBtn');if(!b)return;const has=!!(S.me&&!S.admin&&typeof activeOf==='function'&&(activeOf().length||bkStuck())),wait=!!(BKME&&BKME.st==='wait');
   b.hidden=!(has||wait);b.classList.toggle('wait',wait);b.textContent=wait?'⏳ 파산 심사 중 · 자동 수락까지 '+bkLeftTxt():'🏳 파산 신청';}
 setInterval(()=>{if(!(BKME&&BKME.st==='wait'))return;bkLobby();document.querySelectorAll('[data-bkleft]').forEach(e=>e.textContent=bkLeftTxt());},1000);
 $('#bkLobbyBtn').onclick=()=>{if(BKME&&BKME.st==='wait'){show('loan');setTimeout(()=>{const x=$('#bkBox');if(x)x.scrollIntoView({block:'center',behavior:'smooth'});},200);return;}bkOpen();};
-function bkOpen(){if(!S.me)return;if(busy){toast('판이 끝난 뒤에 신청할 수 있습니다');return;}const act=activeOf();if(!act.length){toast('갚을 빚이 없으면 파산을 신청할 수 없습니다');return;}
+function bkStuck(){const Ls=(typeof myLenders==='function'?myLenders():[])||[];const reg=Ls.filter(L=>!L.fixed);return !!reg.length&&reg.every(L=>L.locked&&!L.ban)&&!Ls.some(L=>L.k==='dark');}
+function bkOpen(){if(!S.me)return;if(busy){toast('판이 끝난 뒤에 신청할 수 있습니다');return;}const act=activeOf();if(!act.length&&!bkStuck()){toast('갚을 빚이 없으면 파산을 신청할 수 없습니다');return;}
   document.getElementById('bkModal')?.remove();const dark=act.some(a=>a.k==='dark');
   const w=document.createElement('div');w.id='bkModal';w.className='bk-wrap';
   w.innerHTML='<form class="bk-box" role="dialog" aria-modal="true" aria-labelledby="bkT"><button type="button" class="att-x" data-bkx aria-label="닫기">✕</button><div class="bk-eye">BANKRUPTCY</div><h3 id="bkT">파산 신청서</h3>'
