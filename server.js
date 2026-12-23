@@ -194,6 +194,8 @@ const LOAN_MIN = 1000;
 const limitOf = u => LIMITS[gradeOf(creditOf(u))];
 // 대출소별 한도: 이자가 비싼 곳일수록 더 많이 빌려준다 (등급 한도 × 1, 3, 5). 한도 안에서는 빚이 있어도 더 빌릴 수 있다.
 const capOf = (u, L) => L.cap || limitOf(u) * (L.mult || 1);
+// 대출 영구 금지 풀기: 창구마다 신용 100점(A등급)일 때 빌릴 수 있는 최대 금액을 내야 한다. 모든 창구에 내면 금지가 풀린다.
+const banFee = L => L.cap || LIMITS.A * (L.mult || 1);
 const borrowed = u => activeLoans(u).reduce((s, l) => s + l.principal, 0);
 const creditInfo = u => ({ score: creditOf(u), grade: gradeOf(creditOf(u)), limit: limitOf(u), avail: limitOf(u), each: true, min: LOAN_MIN, limits: LIMITS });
 // 갚아서 오르는 점수: 한도에 비해 얼마나 빌렸는지 × 얼마나 오래 빌렸는지(1시간이면 전부). 하루에 최대 15점.
@@ -231,7 +233,7 @@ function garnish(u, profit) {
 // per-lender state the student's loan tab draws from
 function lenderState(u) {
   return LENDERS.filter(L => !L.hidden || darkOpen(u) || (u.loanBy || {})[L.k]).map(L => { const a = (u.loanBy || {})[L.k]; const cnt = loanCount(u, L.k);
-    return { k: L.k, name: L.name, fixed: !!L.cap, ban: !!u.loanBan, rates: L.rates, count: cnt, nextAt: nextLoanAt(u, L.k), min: L.min, minGrade: gradeOf(L.min), locked: !!u.loanBan || creditOf(u) < L.min, mult: L.mult || 1, cap: capOf(u, L), avail: Math.max(0, capOf(u, L) - (a ? a.principal : 0)), rate: L.rates[Math.min(cnt, L.rates.length - 1)], active: a ? Object.assign({}, a, { debt: debtOne(a), expired: Date.now() - a.at > LOAN_TERM }) : null }; });
+    return { k: L.k, name: L.name, fixed: !!L.cap, ban: !!u.loanBan, banFee: banFee(L), banPaid: !!(u.banPaid || {})[L.k], banN: LENDERS.filter(x => (u.banPaid || {})[x.k]).length, banTot: LENDERS.length, rates: L.rates, count: cnt, nextAt: nextLoanAt(u, L.k), min: L.min, minGrade: gradeOf(L.min), locked: !!u.loanBan || creditOf(u) < L.min, mult: L.mult || 1, cap: capOf(u, L), avail: Math.max(0, capOf(u, L) - (a ? a.principal : 0)), rate: L.rates[Math.min(cnt, L.rates.length - 1)], active: a ? Object.assign({}, a, { debt: debtOne(a), expired: Date.now() - a.at > LOAN_TERM }) : null }; });
 }
 // one summary for screens that only need totals
 function loanSummary(u) {
@@ -1256,6 +1258,21 @@ wss.on('connection', ws => {
         return send(c, { t: 'xferchk', to, ok: !!ok, who: ok ? tu.grade + '학년 ' + tu.cls + '반 ' + tu.num + '번 ' + disp(tu) : '', msg: to === u.sid ? '나에게는 보낼 수 없습니다.' : ok ? '' : '그 학번의 학생을 찾을 수 없습니다.' });
       }
       case 'xferhist': { if (!u) return; return send(c, { t: 'xferhist', list: xferLog().filter(e => e.f === u.sid || e.to === u.sid).slice(-50) }); }
+      case 'unban': {
+        if (!u) return; const err = msg => send(c, { t: 'loanerr', msg });
+        const L = LENDER[String(m.k || '')]; if (!L) return;
+        if (!u.loanBan) return err('대출 금지 상태가 아닙니다.');
+        if (u.pending) return err('판이 끝난 뒤에 낼 수 있습니다.');
+        u.banPaid = u.banPaid || {}; if (u.banPaid[L.k]) return err(L.name + '에는 이미 냈습니다.');
+        const fee = banFee(L); if (u.bal < fee) return err(L.name + '에 낼 ' + fee.toLocaleString() + 'P가 모자랍니다. (보유 ' + u.bal.toLocaleString() + 'P)');
+        u.bal -= fee; u.banPaid[L.k] = Date.now();
+        logEv(u, 'take', L.name + '에 거래 재개 비용 ' + fee.toLocaleString() + 'P 냄', -fee);
+        const left = LENDERS.filter(x => !u.banPaid[x.k]);
+        let msg = '💸 ' + L.name + '에 ' + fee.toLocaleString() + 'P를 냈습니다. 남은 창구 ' + left.length + '곳';
+        if (!left.length) { u.loanBan = null; u.banPaid = null; msg = '🔓 모든 창구에 냈습니다. 대출 금지가 풀려 다시 빌릴 수 있습니다!'; logEv(u, 'admin', '모든 대출소에 거래 재개 비용을 내서 대출 금지가 풀림', 0); notifyAdmins('대출 금지 해제', disp(u) + ' (' + u.sid + ') 이(가) 모든 대출소에 비용을 내고 대출 금지를 풀었습니다', 'loan'); }
+        store.saveUser(u); pushBal(u.sid, {}); scheduleUsers();
+        return send(c, { t: 'loanok', msg });
+      }
       case 'xfer': {
         if (!u) return; const err = msg => send(c, { t: 'xfererr', msg });
         if (u.practice) return err('연습 계정은 송금할 수 없습니다.');

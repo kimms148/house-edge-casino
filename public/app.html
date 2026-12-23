@@ -3535,8 +3535,8 @@ function borrowForm(L,more){const cr=S.me.credit||{},lmin=cr.min||1000,avail=L.a
           <div class="row"><span>필요한 신용 등급</span><b style="color:${lock?'#e08a80':'inherit'}">${L.fixed?'파산자 전용':L.min>0&&L.min<25?'신용 '+L.min+'점 이상':L.min?L.minGrade+' 이상':'누구나'}</b></div>`}
           <div class="row"><span>${L.fixed?'이 대출소 한도 (고정)':'이 대출소 한도 (등급 한도 × '+(L.mult||1)+')'}</span><b>${fmt(L.cap==null?avail:L.cap)}</b></div>
           <div class="hint" style="text-align:right">최소 ${fmt(lmin)}부터 · <button type="button" class="linkbtn" data-fill="${L.k}" data-max="${avail}" ${off?'disabled':''}>최대 금액 넣기</button></div>
-          <button class="btn ${more?'':'primary'}" type="button" data-loan="${L.k}" data-rate="${rate}" data-max="${avail}" ${can?'':'disabled'}>${L.ban?'거래 금지':lock?(L.min>0&&L.min<25?'신용 점수 부족':'신용 등급 부족'):exp?'만기 지남 · 먼저 갚기':full?'한도를 모두 썼습니다':more?'더 빌리기':'빌리기'}</button>
-          <div class="hint">${L.ban?'심연 캐피탈 빚을 남기고 파산해서 어떤 대출소도 빌려주지 않습니다.':lock?(L.min>0&&L.min<25?'신용 점수가 '+L.min+'점 이상이어야 합니다. 지금 '+(cr.score||0)+'점입니다.':'지금 등급('+(cr.grade||'B')+')으로는 여기서 빌릴 수 없습니다.'):exp?'만기가 지난 대출은 갚아야 더 빌릴 수 있습니다.':full?'이 대출소의 한도('+fmt(L.cap||0)+')를 모두 빌렸습니다.':can?(more?'기한은 처음 빌린 때부터 6시간 그대로입니다.':''):'판이 끝난 뒤에 빌릴 수 있습니다.'}</div>`;}
+          ${L.ban?`<button class="btn primary" type="button" data-unban="${L.k}" data-fee="${L.banFee}" ${L.banPaid||busy?'disabled':''}>${L.banPaid?'✅ 거래 재개 비용 냄':'💸 '+fmt(L.banFee)+' 내고 거래 재개'}</button>`:''}<button ${L.ban?'hidden':''} class="btn ${more?'':'primary'}" type="button" data-loan="${L.k}" data-rate="${rate}" data-max="${avail}" ${can?'':'disabled'}>${L.ban?'거래 금지':lock?(L.min>0&&L.min<25?'신용 점수 부족':'신용 등급 부족'):exp?'만기 지남 · 먼저 갚기':full?'한도를 모두 썼습니다':more?'더 빌리기':'빌리기'}</button>
+          <div class="hint">${L.ban?'모든 창구('+L.banTot+'곳)에 신용 100점 최대 한도만큼 내면 대출 금지가 풀립니다. 지금 '+L.banN+'/'+L.banTot+'곳 냄':lock?(L.min>0&&L.min<25?'신용 점수가 '+L.min+'점 이상이어야 합니다. 지금 '+(cr.score||0)+'점입니다.':'지금 등급('+(cr.grade||'B')+')으로는 여기서 빌릴 수 없습니다.'):exp?'만기가 지난 대출은 갚아야 더 빌릴 수 있습니다.':full?'이 대출소의 한도('+fmt(L.cap||0)+')를 모두 빌렸습니다.':can?(more?'기한은 처음 빌린 때부터 6시간 그대로입니다.':''):'판이 끝난 뒤에 빌릴 수 있습니다.'}</div>`;}
 function renderLoan(){
   paintBk();
   const el=$('#loanCard');if(!el||!S.me)return;clearInterval(loanTimer);
@@ -3545,7 +3545,7 @@ function renderLoan(){
     $('#loanTotal').textContent=td?'빚 합계 '+fmt(td)+' ('+activeOf().length+'곳)':'';
     const cr=S.me.credit||{score:50,grade:'B'},gp=S.me.garnish==null?30:S.me.garnish;
     $('#creditBar').innerHTML=`<span>신용 등급</span><span class="cg ${cr.grade}">${cr.grade}</span><span>${cr.score}점 / 100</span><span class="meter"><i style="width:${cr.score}%"></i></span><span><b>등급 한도 ${fmt(cr.limit||500000)}</b> · 대출소에 따라 1~5배</span><span class="hint">${td&&gp?'빚이 있는 동안 딴 돈의 '+gp+'%가 자동 상환됩니다':'등급이 오르면 한도가 늘어납니다'}</span>`;
-    if(Ls.some(L=>L.ban))$('#creditBar').insertAdjacentHTML('beforeend','<div class="loan-ban"><b>⛔ 대출 영구 금지</b><span>심연 캐피탈 빚을 남기고 파산해서 이제 어떤 대출소도 돈을 빌려주지 않습니다. <b>친구 초대 보상</b>과 <b>출석 보너스</b>로만 다시 시작할 수 있습니다.</span></div>');
+    if(Ls.some(L=>L.ban))$('#creditBar').insertAdjacentHTML('beforeend','<div class="loan-ban"><b>⛔ 대출 영구 금지</b><span>심연 캐피탈 빚을 남기고 파산해서 이제 어떤 대출소도 돈을 빌려주지 않습니다. 풀려면 <b>모든 창구에 각각 신용 100점 최대 한도</b>(골드 100만 · 블랙문 300만 · 레드라인 500만 · 심연 500만P)를 내야 합니다. 지금 '+(Ls[0].banN||0)+'/'+(Ls[0].banTot||4)+'곳 냄.</span></div>');
     if(!Ls.some(L=>L.k===loanSel))loanSel=(activeOf()[0]||Ls[0]||{}).k;
     const parts=Ls.map((L,li)=>{
       const a=L.active,cnt=L.count||0,ti=Math.min(cnt,2);
@@ -3577,6 +3577,7 @@ $('#loanCard').addEventListener('click',e=>{const b=e.target.closest('[data-pct]
 $('#loanCard').addEventListener('input',e=>{const i=e.target.closest('[data-amt]');if(!i)return;const k=i.dataset.amt;loanAmt[k]=Math.max(0,Math.floor(+i.value||0));
   $('#loanCard').querySelectorAll('[data-pct][data-k="'+k+'"]').forEach(b=>b.setAttribute('aria-pressed',String(loanAmt[k]===Math.max(+b.dataset.min,Math.floor(+b.dataset.max*(+b.dataset.pct)/100)))));
   const due=$('#loanCard').querySelector('[data-due="'+k+'"]'),btn=$('#loanCard').querySelector('[data-loan="'+k+'"]');if(due&&btn)due.textContent=fmt(loanAmt[k]*(1+(+btn.dataset.rate)*6));});
+$('#loanCard').addEventListener('click',e=>{const u=e.target.closest('[data-unban]');if(!u||u.disabled)return;const L=myLenders().find(x=>x.k===u.dataset.unban);if(!confirm((L?L.name:'')+'에 '+fmt(+u.dataset.fee)+'를 내고 거래 재개를 신청할까요?\n되돌릴 수 없습니다. 모든 창구에 내야 대출 금지가 풀립니다.'))return;if(!svSend({t:'unban',k:u.dataset.unban}))toast('서버에 연결되어 있지 않습니다');});
 $('#loanCard').addEventListener('click',e=>{const b=e.target.closest('[data-loan],[data-repay]');if(!b||b.disabled)return;
   if(b.dataset.loan){const cr=S.me.credit||{},a=Math.floor(+loanAmt[b.dataset.loan]||0);if(a<(cr.min||1000)){toast('빌릴 금액을 '+fmt(cr.min||1000)+' 이상으로 적으세요');return;}if(a>+b.dataset.max){toast('이 대출소에서 더 빌릴 수 있는 돈은 '+fmt(+b.dataset.max)+'까지입니다');return;}}
   const m=b.dataset.loan?{t:'loan',k:b.dataset.loan,amount:Math.floor(+loanAmt[b.dataset.loan]||0)}:{t:'repay',k:b.dataset.repay};if(!svSend(m))toast('서버에 연결되어 있지 않습니다');});
@@ -3938,7 +3939,7 @@ const AD_GAMES=[
  {go:'game:coin',art:'🪙',bg:'linear-gradient(160deg,#6b4a12,#2a1c05)',deco:'radial-gradient(circle at 80% 40%,rgba(255,230,140,.3),transparent 50%)',c:'#fff3c4',a:'#ffe14d',t:'동전 뒤집기',s:'앞? 뒤? 1.95배'},
  {go:'game:rps',art:'✌️',bg:'linear-gradient(160deg,#0a3d91,#04214f)',deco:'repeating-radial-gradient(circle at 85% 50%,rgba(255,255,255,.08) 0 4px,transparent 4px 14px)',c:'#fff',a:'#7fd8ff',t:'가위바위보',s:'이기면 1.95배'},
  {go:'game:oddeven',art:'🎲',bg:'linear-gradient(160deg,#8a1c00,#3a0b00)',deco:'radial-gradient(circle,rgba(255,255,255,.12) 2px,transparent 3px) 0 0/14px 14px',c:'#fff',a:'#ffd34d',t:'홀짝',s:'주사위 합 맞히기'},
- {go:'lotto',art:'🎟️',bg:'linear-gradient(160deg,#a0005a,#3d0022)',deco:'radial-gradient(circle at 75% 30%,rgba(255,240,120,.35) 0 8px,transparent 9px),radial-gradient(circle at 90% 70%,rgba(120,220,255,.35) 0 7px,transparent 8px)',c:'#fff',a:'#ffef3a',t:'로또',s:'6시간마다 추첨'},
+ {go:'lotto',art:'🎟️',bg:'linear-gradient(160deg,#a0005a,#3d0022)',deco:'radial-gradient(circle at 75% 30%,rgba(255,240,120,.35) 0 8px,transparent 9px),radial-gradient(circle at 90% 70%,rgba(120,220,255,.35) 0 7px,transparent 8px)',c:'#fff',a:'#ffef3a',t:'로또',s:'매시 정각 추첨'},
  {go:'rooms',art:'🏁',bg:'linear-gradient(160deg,#2b2b2b,#0b0b0b)',deco:'repeating-conic-gradient(rgba(255,255,255,.1) 0 25%,transparent 0 50%) 0 0/16px 16px',c:'#fff',a:'#ffd34d',t:'함께 경주',s:'친구랑 판돈 걸기'}];
 function adWall(i){const g=AD_GAMES[i%AD_GAMES.length];
   return `<div class="ad-w ad-g" data-go="${g.go}" style="background:${g.deco},${g.bg};border-color:${g.a};animation-delay:${(Math.random()*1.6).toFixed(2)}s"><span class="ad-g-art" aria-hidden="true">${g.art}</span><div class="ad-g-tx"><b style="color:${g.c}">${g.t}</b><small style="color:${g.a}">${g.s}</small></div><span class="ad-g-go" style="background:${g.a}">PLAY▶</span><div class="ad-sh" style="animation-delay:${(Math.random()*2).toFixed(2)}s"></div></div>`;}
