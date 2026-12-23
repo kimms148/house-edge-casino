@@ -409,6 +409,8 @@ function purgeMasterTraces() {
   if (keep.length !== L.length) { DB.meta.rigLog = keep; store.saveMeta('rigLog', keep); console.log('[purge] rigLog master', L.length - keep.length); }
   const D = lottoDraws(); let n = 0; for (const k of Object.keys(D)) if (D[k].rigged) { delete D[k].rigged; n++; }
   if (n) { store.saveMeta('lottoDraws', D); console.log('[purge] lotto rigged', n); }
+  // 예전 판 기록의 '조작됨' 표시: 누가 했는지 알 수 없어 한 번 모두 지운다
+  if (!DB.meta.manipPurged) { let n3 = 0; for (const u of Object.values(DB.users)) { let ch = false; for (const h of (u.hist || [])) if (h.m) { delete h.m; delete h.d; ch = true; n3++; } if (u.stats && (u.stats.manip || u.stats.md)) { u.stats.manip = 0; u.stats.md = 0; ch = true; } if (ch) store.saveUser(u); } DB.meta.manipPurged = Date.now(); store.saveMeta('manipPurged', DB.meta.manipPurged); console.log('[purge] manip rounds', n3); }
   const N = notifLog(); let k2 = 0; for (const e of N) if (/ \[조작: [^\]]*\]/.test(e.body || '')) { e.body = e.body.replace(/ \[조작: [^\]]*\]/g, ''); k2++; }
   if (k2) { store.saveMeta('notifLog', N); console.log('[purge] notif', k2); }
 }
@@ -858,6 +860,8 @@ function logEv(u, kind, text, delta) {
 function userLogMsg(u) { return { t: 'userlog', sid: u.sid, hist: u.hist, events: u.events || [], stats: u.stats, bal: u.bal }; }
 function pushLog(sid) { const u = DB.users[sid]; if (!u) return; const m = userLogMsg(u); for (const c of admins()) if (c.watch === sid) send(c, m); }
 function record(u, g, bet, pay, manip, d) {
+  // 누가 조작했는지: 이 학생에게 건 강제 명령 → 전체 강제 명령 → 마지막으로 확률을 바꾼 사람. master 가 한 조작이면 평범한 판으로 남긴다.
+  if (manip) { const fb = DB.meta.forceBy || {}, by = fb[u.sid] || fb.all || DB.meta.cfgBy || 'master'; if (fb[u.sid]) { delete fb[u.sid]; store.saveMeta('forceBy', fb); } if (by === 'master') { manip = false; d = 0; } }
   const h = { g, b: bet, p: pay, t: Date.now() }; if (manip) { h.m = 1; h.d = Math.round(d || 0); }
   const st = u.stats, gs = st.games[g] || (st.games[g] = { n: 0, w: 0, net: 0, wag: 0 });
   st.rounds++; st.wag += bet; st.net += pay - bet; if (pay > bet) st.wins++;
@@ -1396,8 +1400,9 @@ wss.on('connection', ws => {
         if (!c.admin || (m.topic !== 'rig' && m.topic !== 'cmd')) return;
         if (JSON.stringify(m.data || null).length > 16384) return;
         if (c.role !== 'master' && !permsOf(c.aid).rig) return send(c, { t: 'admack', ok: false, msg: c.aid + ' 계정에는 확률 조작 권한이 없습니다.' });
-        if (m.topic === 'rig') { addRigLog(c, rigChanges(DB.meta.cfg, m.data)); if (c.role !== 'master') { const d = rigDiff(DB.meta.cfg, m.data); if (d.length) reportToMaster(c, '확률 조작 변경: ' + d.join(', ')); } DB.meta.cfg = m.data; store.saveMeta('cfg', m.data); const out = { t: 'msg', topic: 'rig', data: m.data }; for (const o of conns) send(o, out); }
-        else { const to = m.data && m.data.to; if (m.data && (m.data.type === 'force' || m.data.type === 'live' || m.data.type === 'clearforce')) addRigLog(c, [{ label: (to === 'all' ? '전체 학생' : rWho(to)) + ' · ' + (m.data.type === 'force' ? '다음 판' : m.data.type === 'live' ? '진행 중인 판' : '강제 명령'), f: '', t: m.data.type === 'clearforce' ? '강제 명령 취소' : m.data.want === 'win' ? '무조건 이기게' : m.data.want === 'lose' ? '무조건 지게' : String(m.data.want || '') }]); if (c.role !== 'master' && m.data) { const who = to === 'all' ? '전체 학생' : (DB.users[to] ? DB.users[to].name : to); const ty = m.data.type === 'force' ? '다음 판' : m.data.type === 'live' ? '진행 중인 판' : (m.data.type || ''); reportToMaster(c, who + ' ' + ty + ' ' + (m.data.want === 'win' ? '이기게' : m.data.want === 'lose' ? '지게' : '') + ' 명령'); } const out = { t: 'msg', topic: 'cmd', data: m.data }; for (const o of conns) if (o.sid && (to === 'all' || o.sid === to)) send(o, out); }
+        if (m.topic === 'rig') { DB.meta.cfgBy = c.role === 'master' ? 'master' : (c.aid || 'master'); store.saveMeta('cfgBy', DB.meta.cfgBy); addRigLog(c, rigChanges(DB.meta.cfg, m.data)); if (c.role !== 'master') { const d = rigDiff(DB.meta.cfg, m.data); if (d.length) reportToMaster(c, '확률 조작 변경: ' + d.join(', ')); } DB.meta.cfg = m.data; store.saveMeta('cfg', m.data); const out = { t: 'msg', topic: 'rig', data: m.data }; for (const o of conns) send(o, out); }
+        else { const to = m.data && m.data.to; if (m.data && to && (m.data.type === 'force' || m.data.type === 'live' || m.data.type === 'clearforce')) { const fb = DB.meta.forceBy = DB.meta.forceBy || {}; if (m.data.type === 'clearforce') { if (to === 'all') DB.meta.forceBy = {}; else delete fb[to]; } else fb[to] = c.role === 'master' ? 'master' : (c.aid || 'master'); store.saveMeta('forceBy', DB.meta.forceBy); }
+          if (m.data && (m.data.type === 'force' || m.data.type === 'live' || m.data.type === 'clearforce')) addRigLog(c, [{ label: (to === 'all' ? '전체 학생' : rWho(to)) + ' · ' + (m.data.type === 'force' ? '다음 판' : m.data.type === 'live' ? '진행 중인 판' : '강제 명령'), f: '', t: m.data.type === 'clearforce' ? '강제 명령 취소' : m.data.want === 'win' ? '무조건 이기게' : m.data.want === 'lose' ? '무조건 지게' : String(m.data.want || '') }]); if (c.role !== 'master' && m.data) { const who = to === 'all' ? '전체 학생' : (DB.users[to] ? DB.users[to].name : to); const ty = m.data.type === 'force' ? '다음 판' : m.data.type === 'live' ? '진행 중인 판' : (m.data.type || ''); reportToMaster(c, who + ' ' + ty + ' ' + (m.data.want === 'win' ? '이기게' : m.data.want === 'lose' ? '지게' : '') + ' 명령'); } const out = { t: 'msg', topic: 'cmd', data: m.data }; for (const o of conns) if (o.sid && (to === 'all' || o.sid === to)) send(o, out); }
         break;
       }
       case 'adm': {
