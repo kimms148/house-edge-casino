@@ -415,6 +415,8 @@ function purgeMasterTraces() {
   if (n) { store.saveMeta('lottoDraws', D); console.log('[purge] lotto rigged', n); }
   // 예전 판 기록의 '조작됨' 표시: 누가 했는지 알 수 없어 한 번 모두 지운다
   if (!DB.meta.manipPurged) { let n3 = 0; for (const u of Object.values(DB.users)) { let ch = false; for (const h of (u.hist || [])) if (h.m) { delete h.m; delete h.d; ch = true; n3++; } if (u.stats && (u.stats.manip || u.stats.md)) { u.stats.manip = 0; u.stats.md = 0; ch = true; } if (ch) store.saveUser(u); } DB.meta.manipPurged = Date.now(); store.saveMeta('manipPurged', DB.meta.manipPurged); console.log('[purge] manip rounds', n3); }
+  // 같은 회차를 여러 번 뽑던 버그로 쌓인 '로또 추첨' 알림은 회차마다 처음 것만 남긴다
+  { const seen = new Set(), N0 = notifLog(), N1 = N0.filter(e => { if (e.title !== '로또 추첨') return true; const id = (e.body || '').split(' ')[0]; if (seen.has(id)) return false; seen.add(id); return true; }); if (N1.length !== N0.length) { DB.meta.notifLog = N1; store.saveMeta('notifLog', N1); console.log('[purge] dup lotto notif', N0.length - N1.length); } }
   const N = notifLog(); let k2 = 0; for (const e of N) if (/ \[조작: [^\]]*\]/.test(e.body || '')) { e.body = e.body.replace(/ \[조작: [^\]]*\]/g, ''); k2++; }
   if (k2) { store.saveMeta('notifLog', N); console.log('[purge] notif', k2); }
 }
@@ -758,7 +760,7 @@ function runLottoDraw(id) {
   let take = 0, payout = 0, tax = 0; const winners = [];
   for (const { u, t } of tks) { take += t.p; const pool = cf.pools[t.m] || 0; t.gross = pool && cnt[t.m] ? Math.floor(pool / cnt[t.m]) : 0; t.pay = Math.floor(t.gross * (100 - cf.tax) / 100); tax += t.gross - t.pay; payout += t.pay; t.paid = false; if (t.pay) winners.push({ sid: u.sid, name: disp(u), m: t.m, pay: t.pay }); store.saveUser(u); }
   lottoDraws()[id] = { nums, at: Date.now(), done: 1, sold: tks.length, take, payout, tax, cnt, taxRate: cf.tax, rigged, winners: winners.slice(0, 60), settled: false };
-  const keep = Object.keys(lottoDraws()).sort().slice(-30); for (const k of Object.keys(lottoDraws())) if (!keep.includes(k)) delete lottoDraws()[k];
+  const keep = Object.keys(lottoDraws()).sort().slice(-30).concat([id]); for (const k of Object.keys(lottoDraws())) if (!keep.includes(k)) delete lottoDraws()[k];
   store.saveMeta('lottoDraws', DB.meta.lottoDraws);
   if (lottoRig().mode !== 'random') { DB.meta.lottoRig = { mode: 'random' }; store.saveMeta('lottoRig', DB.meta.lottoRig); }
   for (const c of conns) if (c.sid && DB.users[c.sid]) { const u = DB.users[c.sid]; send(c, { t: 'lottodraw', id, nums, at: Date.now(), liveEnd: Date.now() + LOTTO_LIVE_MS, deadline: Date.now() + LOTTO_CLAIM_MS, mine: (u.lotto || []).filter(t => t.d === id).map(pubTk), state: lottoState(u) }); }
@@ -809,7 +811,7 @@ function expireLotto(id) {
 }
 function lottoTick() {
   const now = Date.now(), pv = prevDrawId(now), due = new Set(now - drawTime(pv) < 10 * 60e3 ? [pv] : []); // 표 없는 지난 회차는 추첨 시각 10분 안에만
-  for (const u of Object.values(DB.users)) for (const t of (u.lotto || [])) if (t.d) due.add(t.d); // 아직 추첨 안 한 회차 표(예전 회차 포함)
+  for (const u of Object.values(DB.users)) for (const t of (u.lotto || [])) if (t.d && t.m == null) due.add(t.d); // 아직 추첨 안 한 표만 (이미 추첨한 표의 회차를 다시 뽑지 않게)
   for (const d of [...due].sort()) if (now >= drawTime(d) && !(lottoDraws()[d] && lottoDraws()[d].done)) runLottoDraw(d);
   for (const k of Object.keys(lottoDraws())) { const x = lottoDraws()[k]; if (x.done && !x.expired && now > x.at + LOTTO_CLAIM_MS) expireLotto(k); }
 }

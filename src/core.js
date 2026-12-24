@@ -447,6 +447,8 @@ function moneyFx(bet,pay){
   document.querySelectorAll('.mfx').forEach(x=>x.remove());
   const win=pay>bet,el=document.createElement('div');el.className='mfx '+(win?'up':'down');
   el.innerHTML='<b>'+fmt(bet)+'</b><em></em>';document.body.appendChild(el);document.body.classList.add('mfx-on');
+  // 컴퓨터처럼 게임 화면과 베팅 칸이 나란히 있으면 게임 화면(슬롯 릴 등)을 가리지 않게 베팅 칸 위에 띄운다
+  {const p=document.querySelector('.game-grid .panel'),sg=document.getElementById('stage');if(p&&sg&&p.offsetParent){const pr=p.getBoundingClientRect(),sr=sg.getBoundingClientRect();if(pr.left>=sr.right-4&&pr.width>=200){el.style.left=Math.round(pr.left+pr.width/2)+'px';el.style.top=Math.round(Math.min(innerHeight-110,Math.max(130,pr.top+pr.height*.45)))+'px';}}}
   const num=el.querySelector('b'),tag=el.querySelector('em');
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(win&&!reduce){balHold=true;setTimeout(releaseBal,6000);}
